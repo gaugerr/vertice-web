@@ -563,10 +563,10 @@ function field(label, name, value = '', type = 'text', extra = '') {
   return `<label class="field-${name}">${label}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`;
 }
 function categoryField(current, type) {
-  return `<label>Categoria<select name="categoryId" required data-current="${esc(current || '')}" data-category-type="${type}">${catalogOptions('categories', current, type)}</select></label><button type="button" class="text-button manage-link" data-catalog="categories" aria-label="Gerenciar categorias" title="Gerenciar categorias">${icon('settings')}Gerenciar</button>`;
+  return `<label>Categoria<select name="categoryId" required data-current="${esc(current || '')}" data-category-type="${type}">${catalogOptions('categories', current, type)}</select></label><button type="button" class="text-button manage-link" data-catalog="categories" aria-label="Editar categorias" title="Editar categorias">${icon('edit')}Editar</button>`;
 }
 function methodField(current, type = 'expense', allowUnknown = false) {
-  return `<label>${type === 'income' ? 'Forma de recebimento' : 'Forma de pagamento'}<select name="paymentMethodId" ${allowUnknown ? '' : 'required'} data-current="${esc(current || '')}">${catalogOptions('methods', current, undefined, !allowUnknown)}</select></label><button type="button" class="text-button manage-link" data-catalog="methods" aria-label="Gerenciar formas de pagamento" title="Gerenciar formas de pagamento">${icon('settings')}Gerenciar</button>`;
+  return `<label>${type === 'income' ? 'Forma de recebimento' : 'Forma de pagamento'}<select name="paymentMethodId" ${allowUnknown ? '' : 'required'} data-current="${esc(current || '')}">${catalogOptions('methods', current, undefined, !allowUnknown)}</select></label><button type="button" class="text-button manage-link" data-catalog="methods" aria-label="Editar formas de pagamento" title="Editar formas de pagamento">${icon('edit')}Editar</button>`;
 }
 const noteField = (value) =>
   `<label>Observação <span class="muted">(opcional)</span><textarea name="observation" rows="2" maxlength="1000">${esc(value || '')}</textarea></label>`;

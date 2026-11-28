@@ -739,10 +739,10 @@ label textarea:focus {
   border-radius: 0;
 }
 .form-fields .manage-link {
-  font-size: 11px;
-  min-height: 36px;
-  text-align: left;
-  justify-content: flex-start;
+  font-size: 13px;
+  min-height: 32px;
+  text-align: right;
+  justify-content: flex-end;
 }
 .entry-details {
   border: 1px solid var(--border);
@@ -991,13 +991,16 @@ footer {
   position: absolute;
   right: 0;
   top: 0;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 4px;
+  line-height: 20px;
 }
 .form-fields .manage-link .ui-icon {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
 }
 #financial-form[data-kind='entry'] .field-amount input {
   outline-offset: 4px;
