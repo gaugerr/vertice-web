@@ -1404,20 +1404,32 @@ dialog.area-drawer {
   inherits: true;
   initial-value: #b69bff;
 }
+@property --tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #b69bff;
+}
 #financial-dialog {
   --tone: #b69bff;
-  background: color-mix(in srgb, var(--tone) 7%, var(--surface));
-  border-color: color-mix(in srgb, var(--tone) 40%, #42384f);
+  --tint: #b69bff;
+  background: color-mix(in srgb, var(--tint) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--tint) 45%, #42384f);
   transition:
     --tone 0.35s ease,
+    --tint 0.35s ease,
     background-color 0.35s ease,
     border-color 0.35s ease;
 }
 #financial-dialog:has(input[name='type'][value='expense']:checked) {
   --tone: #f4a8b7;
+  --tint: #e0474c;
 }
 #financial-dialog:has(input[name='type'][value='income']:checked) {
   --tone: #a3e5c5;
+  --tint: #3ccf91;
+}
+#financial-dialog .dialog-actions {
+  background: transparent;
 }
 #financial-dialog .dialog-actions .primary {
   background: var(--tone);
