@@ -262,7 +262,20 @@
           ><button class="primary">Salvar cadastro</button>
         </div>
       </form>
-      <div id="catalog-list"></div>
+      <div class="catalog-tabs" id="catalog-tabs" role="group" aria-label="Filtrar cadastros">
+        <button type="button" class="catalog-tab" data-catalog-filter="active" aria-pressed="true">
+          Ativas <span id="catalog-count-active"></span>
+        </button>
+        <button
+          type="button"
+          class="catalog-tab"
+          data-catalog-filter="archived"
+          aria-pressed="false"
+        >
+          Arquivadas <span id="catalog-count-archived"></span>
+        </button>
+      </div>
+      <div id="catalog-list" class="catalog-list"></div>
     </dialog>
     <div class="toast" id="toast" role="status"></div>
     <script type="module" src="shell.js"></script>

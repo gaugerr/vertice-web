@@ -600,8 +600,54 @@ body.area-settings main#main {
   width: 16px;
   color: var(--muted);
 }
+.catalog-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 18px 0 12px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #141419;
+}
+.catalog-tab {
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.catalog-tab[aria-pressed='true'] {
+  background: var(--surface-raised);
+  color: var(--purple);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.catalog-list {
+  display: grid;
+  gap: 10px;
+}
 .catalog-row {
-  gap: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.catalog-actions {
+  display: flex;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.catalog-empty {
+  margin: 8px 0;
+  text-align: center;
 }
 .catalog-row strong {
   font-size: 14px;

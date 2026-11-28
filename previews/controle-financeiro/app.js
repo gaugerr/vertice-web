@@ -79,6 +79,7 @@ let view = 'overview',
   month = today().slice(0, 7),
   editing = null,
   catalogKind = 'categories',
+  catalogFilter = 'active',
   planningView = 'budget';
 const filters = {
   query: '',
@@ -801,6 +802,7 @@ function openDetails(id) {
 }
 function openCatalog(kind) {
   catalogKind = kind;
+  catalogFilter = 'active';
   $('#catalog-title').textContent =
     kind === 'categories' ? 'Categorias financeiras' : 'Formas de pagamento';
   $('#catalog-id').value = '';
@@ -813,14 +815,30 @@ function openCatalog(kind) {
   $('#catalog-dialog').showModal();
 }
 function renderCatalog() {
-  const list = state[catalogKind];
-  $('#catalog-list').innerHTML = list
-    .map(
-      (c) =>
-        `<div class="catalog-row"><div><strong>${esc(c.name)}</strong><small>${catalogKind === 'categories' ? (c.type === 'income' ? 'Receita' : 'Despesa') + ' · ' : ''}${c.active ? 'Ativa' : 'Arquivada'}</small></div><button class="text-button" data-catalog-edit="${c.id}">Renomear</button><button class="text-button" data-catalog-toggle="${c.id}">${c.active ? 'Arquivar' : 'Reativar'}</button></div>`,
-    )
-    .join('');
+  const all = state[catalogKind],
+    active = all.filter((c) => c.active),
+    archived = all.filter((c) => !c.active),
+    shown = catalogFilter === 'archived' ? archived : active;
+  $('#catalog-count-active').textContent = `(${active.length})`;
+  $('#catalog-count-archived').textContent = `(${archived.length})`;
+  document.querySelectorAll('[data-catalog-filter]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.catalogFilter === catalogFilter));
+  });
+  $('#catalog-list').innerHTML = shown.length
+    ? shown
+        .map(
+          (c) =>
+            `<div class="catalog-row"><div><strong>${esc(c.name)}</strong><small>${catalogKind === 'categories' ? (c.type === 'income' ? 'Receita' : 'Despesa') + ' · ' : ''}${c.active ? 'Ativa' : 'Arquivada'}</small></div><div class="catalog-actions"><button class="text-button" data-catalog-edit="${c.id}">Renomear</button><button class="text-button" data-catalog-toggle="${c.id}">${c.active ? 'Arquivar' : 'Reativar'}</button></div></div>`,
+        )
+        .join('')
+    : `<p class="muted catalog-empty">${catalogFilter === 'archived' ? 'Nenhum cadastro arquivado.' : 'Nenhum cadastro ativo.'}</p>`;
 }
+$('#catalog-tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-catalog-filter]');
+  if (!b) return;
+  catalogFilter = b.dataset.catalogFilter;
+  renderCatalog();
+});
 function refreshFormCatalogs() {
   const cat = $('#financial-form select[name=categoryId]');
   if (cat) {
