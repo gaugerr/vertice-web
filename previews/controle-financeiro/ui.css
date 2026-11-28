@@ -1446,6 +1446,70 @@ dialog.area-drawer {
   color: var(--tone);
   box-shadow: inset 0 0 0 1px var(--tone);
 }
+/* Lançamentos: cada um em card próprio, valor e situação à direita, ações em linha separada. */
+.transaction {
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.transaction > .txn-icon {
+  grid-column: 1;
+  grid-row: 1;
+}
+.transaction > .txn-info {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+.transaction > .txn-side {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+.transaction > .txn-actions {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.txn-state {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #2b2338;
+  color: var(--muted);
+}
+.txn-state .ui-icon {
+  width: 14px;
+  height: 14px;
+}
+.txn-state-paid,
+.txn-state-received {
+  background: #1e3a2e;
+  color: var(--mint);
+}
+.txn-state-credit {
+  color: var(--purple);
+}
+.txn-state-pending,
+.txn-state-partial {
+  background: #3a2c1f;
+  color: #f0c27b;
+}
 @media (prefers-reduced-motion: reduce) {
   #financial-dialog,
   .type-switch span {
