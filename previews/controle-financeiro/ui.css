@@ -1404,20 +1404,24 @@ dialog.area-drawer {
   inherits: true;
   initial-value: #b69bff;
 }
-#financial-form[data-kind='entry'] {
+#financial-dialog {
   --tone: #b69bff;
-  transition: --tone 0.35s ease;
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--tone) 12%, transparent),
-    transparent 240px
-  );
+  background: color-mix(in srgb, var(--tone) 7%, var(--surface));
+  border-color: color-mix(in srgb, var(--tone) 40%, #42384f);
+  transition:
+    --tone 0.35s ease,
+    background-color 0.35s ease,
+    border-color 0.35s ease;
 }
-#financial-form[data-kind='entry']:has(input[name='type'][value='expense']:checked) {
+#financial-dialog:has(input[name='type'][value='expense']:checked) {
   --tone: #f4a8b7;
 }
-#financial-form[data-kind='entry']:has(input[name='type'][value='income']:checked) {
+#financial-dialog:has(input[name='type'][value='income']:checked) {
   --tone: #a3e5c5;
+}
+#financial-dialog .dialog-actions .primary {
+  background: var(--tone);
+  transition: background-color 0.35s ease;
 }
 .type-switch span {
   transition:
@@ -1431,7 +1435,7 @@ dialog.area-drawer {
   box-shadow: inset 0 0 0 1px var(--tone);
 }
 @media (prefers-reduced-motion: reduce) {
-  #financial-form[data-kind='entry'],
+  #financial-dialog,
   .type-switch span {
     transition: none;
   }
