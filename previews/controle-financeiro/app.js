@@ -68,6 +68,9 @@ let store,
   workspaceClient,
   state,
   loadError = '';
+// Tempo mínimo do esqueleto: evita piscar quando os dados chegam quase na hora.
+const SKELETON_MIN_MS = 600;
+const loadStarted = performance.now();
 try {
   workspaceClient = await openPreviewWorkspace();
   store = new WorkspaceFinanceStore(workspaceClient);
@@ -75,6 +78,10 @@ try {
 } catch (e) {
   loadError = e.message || 'O armazenamento do navegador está indisponível. Nada foi apagado.';
 }
+await new Promise((r) =>
+  setTimeout(r, Math.max(0, SKELETON_MIN_MS - (performance.now() - loadStarted))),
+);
+document.getElementById('finance-tabs').classList.remove('loading');
 let view = 'overview',
   month = today().slice(0, 7),
   editing = null,

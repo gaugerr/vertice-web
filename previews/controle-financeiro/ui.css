@@ -1641,6 +1641,32 @@ dialog.area-drawer {
   width: 84px;
   height: 16px;
 }
+/* Barra inferior enquanto carrega: ícones e rótulos viram esqueleto e os botões ficam inativos. */
+#finance-tabs.loading button {
+  pointer-events: none;
+}
+#finance-tabs.loading [data-icon] svg {
+  visibility: hidden;
+}
+#finance-tabs.loading [data-icon],
+#finance-tabs.loading small {
+  display: block;
+  margin: 0 auto;
+  color: transparent;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #22202b 25%, #302c3e 37%, #22202b 63%);
+  background-size: 400% 100%;
+  animation: sk-shimmer 1.4s ease infinite;
+}
+#finance-tabs.loading [data-icon] {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+}
+#finance-tabs.loading small {
+  width: 52px;
+  height: 10px;
+}
 @keyframes sk-shimmer {
   0% {
     background-position: 100% 50%;
