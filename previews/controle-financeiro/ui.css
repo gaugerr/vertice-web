@@ -1524,12 +1524,14 @@ dialog.area-drawer {
 .transaction {
   grid-template-columns: 38px minmax(0, 1fr) auto auto;
   grid-template-rows: auto auto;
+  row-gap: 2px;
   align-items: start;
+  align-content: start;
 }
 .transaction > .txn-icon {
   grid-column: 1;
-  grid-row: 1 / span 2;
-  align-self: center;
+  grid-row: 1;
+  align-self: start;
 }
 .transaction > .txn-info {
   display: contents;
@@ -1539,25 +1541,32 @@ dialog.area-drawer {
   grid-row: 1;
   min-width: 0;
   padding-right: 8px;
+  line-height: 38px;
 }
 .transaction > .txn-info > small {
   grid-column: 2;
   grid-row: 2;
   align-self: center;
   min-width: 0;
+  line-height: 20px;
 }
 .transaction > .txn-info > .record-note {
   grid-column: 2 / 4;
   grid-row: 3;
+  margin: 0;
 }
 .transaction > .txn-side {
   grid-column: 3;
   grid-row: 2;
   align-self: center;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
 }
 .transaction > .txn-actions {
   grid-column: 4;
   grid-row: 1;
+  align-self: center;
 }
 @media (prefers-reduced-motion: reduce) {
   #financial-dialog,
