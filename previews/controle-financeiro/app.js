@@ -24,7 +24,8 @@ import {
   saveFixed,
   payFixed,
   correctPayment,
-  undoFixed,
+  skipFixed,
+  deleteFixedAccount,
   adjustFixed,
   endFixed,
   validMonth,
@@ -209,7 +210,7 @@ function row(e, full = false, grouped = false) {
   const date = e.paymentDate
     ? `${e.paid ? 'Pago' : 'Último pagamento'} em ${dateName(e.paymentDate)}`
     : dateName(e.date);
-  return `<article class="transaction"><span class="txn-icon ${e.type === 'income' ? 'income' : ''}" aria-hidden="true">${esc(c.icon)}</span><div class="txn-info"><strong>${esc(e.name)}${e.seriesId ? ` · ${e.seriesIndex}/${e.seriesCount}` : ''}</strong><small>${esc(c.name)}${!c.active ? ' · arquivada' : ''}${source}${grouped ? '' : ' · ' + date}</small>${e.observation ? `<p class="record-note">${esc(e.observation)}</p>` : ''}</div><div class="txn-side"><div class="txn-amount ${e.type === 'income' ? 'green' : ''}">${e.type === 'income' ? '+' : '−'} ${money(e.amount)}</div>${statusHtml}</div>${full ? `<div class="txn-actions">${fixed ? `<button data-fixed-action="${e.paid ? 'correct' : 'pay'}" data-id="${esc(e.accountId)}" aria-label="${e.paid ? 'Corrigir pagamento de' : 'Pagar'} ${esc(e.name)}" title="${e.paid ? 'Corrigir pagamento' : 'Pagar'}">${actionIcon(e.paid ? 'edit' : 'check')}</button><button data-fixed-action="details" data-id="${esc(e.accountId)}" aria-label="Detalhes de ${esc(e.name)}" title="Detalhes">${actionIcon('more')}</button>` : `<details class="row-menu"><summary aria-label="Mais ações de ${esc(e.name)}">${icon('more')}</summary><div class="row-menu-items"><button data-entry-edit="${esc(e.id)}">${icon('edit')}Editar</button><button data-entry-copy="${esc(e.id)}">${icon('copy')}Copiar</button><button class="danger-action" data-entry-delete="${esc(e.id)}">${icon('trash')}Excluir</button></div></details>`}</div>` : ''}</article>`;
+  return `<article class="transaction"><span class="txn-icon ${e.type === 'income' ? 'income' : ''}" aria-hidden="true">${esc(c.icon)}</span><div class="txn-info"><strong>${esc(e.name)}${e.seriesId ? ` · ${e.seriesIndex}/${e.seriesCount}` : ''}</strong><small>${esc(c.name)}${!c.active ? ' · arquivada' : ''}${source}${grouped ? '' : ' · ' + date}</small>${e.observation ? `<p class="record-note">${esc(e.observation)}</p>` : ''}</div><div class="txn-side"><div class="txn-amount ${e.type === 'income' ? 'green' : ''}">${e.type === 'income' ? '+' : '−'} ${money(e.amount)}</div>${statusHtml}</div>${full ? `<div class="txn-actions">${fixed ? `${e.paid ? '' : `<button data-fixed-action="pay" data-id="${esc(e.accountId)}" aria-label="Pagar ${esc(e.name)}" title="Pagar">${actionIcon('check')}</button>`}<button data-fixed-action="details" data-id="${esc(e.accountId)}" aria-label="Detalhes de ${esc(e.name)}" title="Detalhes">${actionIcon('more')}</button>` : `<details class="row-menu"><summary aria-label="Mais ações de ${esc(e.name)}">${icon('more')}</summary><div class="row-menu-items"><button data-entry-edit="${esc(e.id)}">${icon('edit')}Editar</button><button data-entry-copy="${esc(e.id)}">${icon('copy')}Copiar</button><button class="danger-action" data-entry-delete="${esc(e.id)}">${icon('trash')}Excluir</button></div></details>`}</div>` : ''}</article>`;
 }
 function chart() {
   const list = rows().filter((r) => r.paid || r.paidAmount),
@@ -796,8 +797,12 @@ function openDetails(id) {
   const payments = Object.entries(state.occurrences)
     .filter(([key, r]) => key.startsWith(id + ':') && r.payment)
     .sort(([a], [b]) => b.localeCompare(a));
+  const current = fixedRows(state, month).find((r) => r.accountId === id);
+  const canSkip = Boolean(current && !current.paid && !current.paidAmount);
+  const canDelete = payments.length === 0;
+  const detailActions = `<div class="detail-actions"><button class="secondary" data-fixed-action="edit" data-id="${id}">Editar</button>${canSkip ? `<button class="secondary" data-fixed-action="skip" data-id="${id}">Excluir este mês</button>` : ''}${a.endMonth ? '' : `<button class="secondary" data-fixed-action="end" data-id="${id}">Encerrar recorrência</button>`}${canDelete ? `<button class="secondary danger-action" data-fixed-action="delete" data-id="${id}">Excluir conta</button>` : ''}</div>`;
   $('#fixed-detail-content').innerHTML =
-    `<div class="dialog-heading"><h2>${esc(a.name)}</h2><button class="icon-button" data-close aria-label="Fechar">${icon('close')}</button></div><p class="muted">Mensal desde ${a.startMonth}${a.endMonth ? ' · encerrada após ' + a.endMonth : ''}</p><div class="detail-actions"><button class="secondary" data-fixed-action="edit" data-id="${id}">Editar / reajustar</button><button class="secondary" data-fixed-action="adjust" data-id="${id}">Ajustar só ${monthName()}</button><button class="secondary" data-fixed-action="end" data-id="${id}">Encerrar recorrência</button>${fixedRows(state, month).find((r) => r.accountId === id)?.paidAmount ? `<button class="secondary" data-fixed-action="correct" data-id="${id}">Corrigir total pago</button><button class="secondary" data-fixed-action="undo" data-id="${id}">Desfazer todos os pagamentos de ${monthName()}</button>` : ''}</div><h3>Valores por vigência</h3><div class="version-history">${a.versions.map((v) => `<p><strong>${v.from}</strong> · ${money(v.amount)} · dia ${v.dueDay}<small>${esc(category(v.categoryId).name)} · ${esc(method(v.paymentMethodId))}</small></p>`).join('')}</div><h3>Pagamentos registrados</h3>${payments.length ? payments.map(([key, r]) => `<p class="payment-history"><strong>Competência ${key.slice(key.lastIndexOf(':') + 1)}</strong><br>${money(r.payment.amount)} · total pago · último registro em ${dateName(r.payment.date)}${r.payment.history ? r.payment.history.map((h) => `<small>${dateName(h.date)} · ${money(h.amount)}${h.observation ? ' · ' + esc(h.observation) : ''}</small>`).join('') : ''}<small>${esc(category(r.payment.snapshot.categoryId).name)} · ${esc(method(r.payment.snapshot.paymentMethodId))}</small></p>`).join('') : empty('Nenhum pagamento registrado.')}`;
+    `<div class="dialog-heading"><h2>${esc(a.name)}</h2><button class="icon-button" data-close aria-label="Fechar">${icon('close')}</button></div><p class="muted">Mensal desde ${a.startMonth}${a.endMonth ? ' · encerrada após ' + a.endMonth : ''}</p>${detailActions}<h3>Valores por vigência</h3><div class="version-history">${a.versions.map((v) => `<p><strong>${v.from}</strong> · ${money(v.amount)} · dia ${v.dueDay}<small>${esc(category(v.categoryId).name)} · ${esc(method(v.paymentMethodId))}</small></p>`).join('')}</div><h3>Pagamentos registrados</h3>${payments.length ? payments.map(([key, r]) => `<p class="payment-history"><strong>Competência ${key.slice(key.lastIndexOf(':') + 1)}</strong><br>${money(r.payment.amount)} · total pago · último registro em ${dateName(r.payment.date)}${r.payment.history ? r.payment.history.map((h) => `<small>${dateName(h.date)} · ${money(h.amount)}${h.observation ? ' · ' + esc(h.observation) : ''}</small>`).join('') : ''}<small>${esc(category(r.payment.snapshot.categoryId).name)} · ${esc(method(r.payment.snapshot.paymentMethodId))}</small></p>`).join('') : empty('Nenhum pagamento registrado.')}`;
   $('#fixed-detail').showModal();
 }
 function openCatalog(kind) {
@@ -1321,30 +1326,17 @@ document.addEventListener('click', async (e) => {
       else {
         $('#fixed-detail').close();
         if (action === 'edit') openFixed(id);
-        else if (action === 'pay' || action === 'correct') openPayment(id, action === 'correct');
-        else if (action === 'undo') {
+        else if (action === 'pay') openPayment(id, false);
+        else if (action === 'skip') {
+          if (confirm('Excluir a cobrança de ' + monthName() + '? Os outros meses continuam.'))
+            await transact((s) => skipFixed(s, id, month), 'Cobrança deste mês excluída.');
+        } else if (action === 'delete') {
           if (
             confirm(
-              'Desfazer todos os pagamentos desta competência? O valor previsto em vigor será utilizado novamente.',
+              'Excluir esta conta? Ela some de todos os meses. Essa ação não pode ser desfeita.',
             )
           )
-            await transact((s) => undoFixed(s, id, month), 'Pagamento desfeito.');
-        } else if (action === 'adjust') {
-          const r = fixedRows(state, month).find((r) => r.accountId === id);
-          if (!r || r.paid || r.paidAmount)
-            throw Error('Escolha uma competência em aberto para ajustar somente este mês.');
-          showForm(
-            'adjust',
-            'Ajustar somente ' + monthName(),
-            field(
-              'Valor desta competência (R$)',
-              'amount',
-              decimal(r.amount),
-              'text',
-              'required inputmode="decimal"',
-            ) + noteField(r.observation),
-            { id, month },
-          );
+            await transact((s) => deleteFixedAccount(s, id), 'Conta excluída.');
         } else if (action === 'end') {
           const a = state.fixedAccounts.find((a) => a.id === id);
           showForm(

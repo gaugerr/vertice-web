@@ -376,6 +376,7 @@ export function fixedRows(s, month) {
   for (const a of s.fixedAccounts) {
     const key = a.id + ':' + month,
       record = s.occurrences[key];
+    if (record?.skipped) continue;
     if (record?.payment) {
       const p = record.payment;
       const settled = p.settled === undefined || p.settled;
@@ -456,6 +457,25 @@ export function payFixed(
     ],
   };
   s.occurrences[key] = record;
+}
+// Exclui só a cobrança deste mês, enquanto ela não estiver paga. Os demais meses continuam.
+export function skipFixed(s, id, month) {
+  const row = fixedRows(s, month).find((r) => r.accountId === id);
+  if (!row) throw Error('Esta competência não está disponível para exclusão.');
+  if (row.paid || row.paidAmount) throw Error('Conta já paga neste mês; não pode ser excluída.');
+  const key = id + ':' + month;
+  s.occurrences[key] = { ...s.occurrences[key], skipped: true };
+}
+// Apaga a conta inteira. Só é permitido se ela não tiver nenhum pagamento; caso contrário, encerre.
+export function deleteFixedAccount(s, id) {
+  const index = s.fixedAccounts.findIndex((a) => a.id === id);
+  if (index < 0) throw Error('Conta não encontrada.');
+  const prefix = id + ':';
+  if (Object.entries(s.occurrences).some(([key, r]) => key.startsWith(prefix) && r.payment))
+    throw Error('Conta com pagamentos não pode ser excluída; encerre a recorrência.');
+  s.fixedAccounts.splice(index, 1);
+  for (const key of Object.keys(s.occurrences))
+    if (key.startsWith(prefix)) delete s.occurrences[key];
 }
 export function undoFixed(s, id, month) {
   const key = id + ':' + month;
