@@ -3,7 +3,7 @@ import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const browser = await chromium.launch({
-  executablePath: '/usr/bin/chromium',
+  executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ['--no-sandbox'],
 });
 const base = process.env.PREVIEW_URL ?? 'http://127.0.0.1:5196/';

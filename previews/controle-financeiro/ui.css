@@ -2196,3 +2196,10 @@ label:has(+ .manage-link) {
   font-size: 12px;
   color: var(--muted);
 }
+
+/* Valor do resultado mensal (R$ 1.276,00 com nowrap) estoura em 280 px; reduzir até 320 px. */
+@media (max-width: 320px) {
+  .overview-balance .monthly-result strong {
+    font-size: 28px;
+  }
+}
