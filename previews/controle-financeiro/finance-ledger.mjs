@@ -346,14 +346,6 @@ export function walletBalance(s, id, at) {
 }
 export function validateLedger(s) {
   // Conta fixa de crédito é reconhecida automaticamente: não pode ter pagamento registrado.
-  for (const [key, record] of Object.entries(s.occurrences ?? {})) {
-    if (!record?.payment) continue;
-    const at = key.lastIndexOf(':');
-    const account = (s.fixedAccounts ?? []).find((a) => a.id === key.slice(0, at));
-    const version = account?.versions?.filter((v) => v.from <= key.slice(at + 1)).at(-1);
-    if (version && isCreditMethodId(version.paymentMethodId))
-      fail('Conta fixa de crédito não tem pagamento registrado.');
-  }
   for (const key of ['wallets', 'moves'])
     if (s[key] !== undefined && (!Array.isArray(s[key]) || s[key].length > 50000))
       fail('Dados financeiros adicionais inválidos.');

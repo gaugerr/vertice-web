@@ -398,7 +398,6 @@ export function fixedRows(s, month) {
     if (month < a.startMonth || (a.endMonth && month > a.endMonth)) continue;
     const v = a.versions.filter((v) => v.from <= month).at(-1);
     if (!v) continue;
-    const credit = isCreditMethodId(v.paymentMethodId);
     const due = record?.amountOverride ?? v.amount;
     rows.push({
       id: key,
@@ -412,9 +411,9 @@ export function fixedRows(s, month) {
       categoryId: v.categoryId,
       paymentMethodId: v.paymentMethodId,
       type: 'expense',
-      paid: credit,
-      paidAmount: credit ? due : 0,
-      remainingAmount: credit ? 0 : due,
+      paid: false,
+      paidAmount: 0,
+      remainingAmount: due,
       observation: record?.observation ?? a.observation,
     });
   }
@@ -433,10 +432,6 @@ export function payFixed(
   { date, amount, observation: note = '', settle = false, walletId = null },
 ) {
   const row = fixedRows(s, month).find((r) => r.accountId === id);
-  if (row && isCreditMethodId(row.paymentMethodId))
-    throw Error(
-      'Conta fixa de crédito é reconhecida automaticamente; não há pagamento a registrar.',
-    );
   if (!row || row.paid) throw Error('Esta competência não está disponível para pagamento.');
   if (!validDate(date)) throw Error('Informe a data real do pagamento.');
   positive(amount);
@@ -484,9 +479,7 @@ export function undoFixed(s, id, month) {
 }
 export function adjustFixed(s, id, month, amount, note = '') {
   const row = fixedRows(s, month).find((r) => r.accountId === id);
-  // Crédito nasce reconhecido: o ajuste só troca o valor da competência, sem pagamento a desfazer.
-  const credit = row && isCreditMethodId(row.paymentMethodId);
-  if (!row || (!credit && (row.paid || row.paidAmount)))
+  if (!row || row.paid || row.paidAmount)
     throw Error('Desfaça os pagamentos antes de ajustar esta competência.');
   positive(amount);
   observation(note);
@@ -910,7 +903,7 @@ export function expenseSituations(rows, today) {
     unpaid = 0;
   for (const r of rows) {
     if (r.type !== 'expense') continue;
-    if (isCreditMethodId(r.paymentMethodId)) {
+    if (r.source !== 'fixed' && isCreditMethodId(r.paymentMethodId)) {
       if (r.date <= today) creditRecognized += r.amount;
       else creditForecast += r.amount;
       continue;

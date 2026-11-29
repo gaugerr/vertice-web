@@ -23,6 +23,7 @@ import {
   toggleCatalog,
   saveFixed,
   payFixed,
+  undoFixed,
   skipFixed,
   deleteFixedAccount,
   adjustFixed,
@@ -806,7 +807,7 @@ function openDetails(id) {
   const current = fixedRows(state, month).find((r) => r.accountId === id);
   const canSkip = Boolean(current && !current.paid && !current.paidAmount);
   const canDelete = payments.length === 0;
-  const detailActions = `<div class="detail-actions"><button class="secondary" data-fixed-action="edit" data-id="${id}">Editar</button>${canSkip ? `<button class="secondary" data-fixed-action="skip" data-id="${id}">Excluir este mês</button>` : ''}${a.endMonth ? '' : `<button class="secondary" data-fixed-action="end" data-id="${id}">Encerrar recorrência</button>`}${canDelete ? `<button class="secondary danger-action" data-fixed-action="delete" data-id="${id}">Excluir conta</button>` : ''}</div>`;
+  const detailActions = `<div class="detail-actions"><button class="secondary" data-fixed-action="edit" data-id="${id}">Editar</button>${current?.paidAmount ? `<button class="secondary" data-fixed-action="undo" data-id="${id}">Desfazer pagamento</button>` : ''}${canSkip ? `<button class="secondary" data-fixed-action="skip" data-id="${id}">Excluir este mês</button>` : ''}${a.endMonth ? '' : `<button class="secondary" data-fixed-action="end" data-id="${id}">Encerrar recorrência</button>`}${canDelete ? `<button class="secondary danger-action" data-fixed-action="delete" data-id="${id}">Excluir conta</button>` : ''}</div>`;
   $('#fixed-detail-content').innerHTML =
     `<div class="dialog-heading"><h2>${esc(a.name)}</h2><button class="icon-button" data-close aria-label="Fechar">${icon('close')}</button></div><p class="muted">Mensal desde ${a.startMonth}${a.endMonth ? ' · encerrada após ' + a.endMonth : ''}</p>${detailActions}<h3>Valores por vigência</h3><div class="version-history">${a.versions.map((v) => `<p><strong>${v.from}</strong> · ${money(v.amount)} · dia ${v.dueDay}<small>${esc(category(v.categoryId).name)} · ${esc(method(v.paymentMethodId))}</small></p>`).join('')}</div><h3>Pagamentos registrados</h3>${payments.length ? payments.map(([key, r]) => `<p class="payment-history"><strong>Competência ${key.slice(key.lastIndexOf(':') + 1)}</strong><br>${money(r.payment.amount)} · total pago · último registro em ${dateName(r.payment.date)}${r.payment.history ? r.payment.history.map((h) => `<small>${dateName(h.date)} · ${money(h.amount)}${h.observation ? ' · ' + esc(h.observation) : ''}</small>`).join('') : ''}<small>${esc(category(r.payment.snapshot.categoryId).name)} · ${esc(method(r.payment.snapshot.paymentMethodId))}</small></p>`).join('') : empty('Nenhum pagamento registrado.')}`;
   $('#fixed-detail').showModal();
@@ -1334,7 +1335,14 @@ document.addEventListener('click', async (e) => {
         $('#fixed-detail').close();
         if (action === 'edit') openFixed(id);
         else if (action === 'pay') openPayment(id);
-        else if (action === 'skip') {
+        else if (action === 'undo') {
+          if (
+            confirm(
+              'Desfazer os pagamentos de ' + monthName() + '? A conta volta a ficar pendente.',
+            )
+          )
+            await transact((s) => undoFixed(s, id, month), 'Pagamento desfeito.');
+        } else if (action === 'skip') {
           if (confirm('Excluir a cobrança de ' + monthName() + '? Os outros meses continuam.'))
             await transact((s) => skipFixed(s, id, month), 'Cobrança deste mês excluída.');
         } else if (action === 'delete') {
