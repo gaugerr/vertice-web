@@ -23,7 +23,6 @@ import {
   toggleCatalog,
   saveFixed,
   payFixed,
-  correctPayment,
   skipFixed,
   deleteFixedAccount,
   adjustFixed,
@@ -210,7 +209,7 @@ function row(e, full = false, grouped = false) {
   const date = e.paymentDate
     ? `${e.paid ? 'Pago' : 'Último pagamento'} em ${dateName(e.paymentDate)}`
     : dateName(e.date);
-  return `<article class="transaction"><span class="txn-icon ${e.type === 'income' ? 'income' : ''}" aria-hidden="true">${esc(c.icon)}</span><div class="txn-info"><strong>${esc(e.name)}${e.seriesId ? ` · ${e.seriesIndex}/${e.seriesCount}` : ''}</strong><small>${esc(c.name)}${!c.active ? ' · arquivada' : ''}${source}${grouped ? '' : ' · ' + date}</small>${e.observation ? `<p class="record-note">${esc(e.observation)}</p>` : ''}</div><div class="txn-side"><div class="txn-amount ${e.type === 'income' ? 'green' : ''}">${e.type === 'income' ? '+' : '−'} ${money(e.amount)}</div>${statusHtml}</div>${full ? `<div class="txn-actions">${fixed ? `${e.paid ? '' : `<button data-fixed-action="pay" data-id="${esc(e.accountId)}" aria-label="Pagar ${esc(e.name)}" title="Pagar">${actionIcon('check')}</button>`}<button data-fixed-action="details" data-id="${esc(e.accountId)}" aria-label="Detalhes de ${esc(e.name)}" title="Detalhes">${actionIcon('more')}</button>` : `<details class="row-menu"><summary aria-label="Mais ações de ${esc(e.name)}">${icon('more')}</summary><div class="row-menu-items"><button data-entry-edit="${esc(e.id)}">${icon('edit')}Editar</button><button data-entry-copy="${esc(e.id)}">${icon('copy')}Copiar</button><button class="danger-action" data-entry-delete="${esc(e.id)}">${icon('trash')}Excluir</button></div></details>`}</div>` : ''}</article>`;
+  return `<article class="transaction"><span class="txn-icon ${e.type === 'income' ? 'income' : ''}" aria-hidden="true">${esc(c.icon)}</span><div class="txn-info"><strong>${esc(e.name)}${e.seriesId ? ` · ${e.seriesIndex}/${e.seriesCount}` : ''}</strong><small>${esc(c.name)}${!c.active ? ' · arquivada' : ''}${source}${grouped ? '' : ' · ' + date}</small>${e.observation ? `<p class="record-note">${esc(e.observation)}</p>` : ''}</div><div class="txn-side"><div class="txn-amount ${e.type === 'income' ? 'green' : ''}">${e.type === 'income' ? '+' : '−'} ${money(e.amount)}</div>${statusHtml}</div>${full ? `<div class="txn-actions">${fixed ? `<details class="row-menu"><summary aria-label="Mais ações de ${esc(e.name)}">${icon('more')}</summary><div class="row-menu-items">${e.paid ? '' : `<button data-fixed-action="pay" data-id="${esc(e.accountId)}">${icon('check')}Pagar</button>`}<button data-fixed-action="details" data-id="${esc(e.accountId)}">${icon('search')}Detalhes</button></div></details>` : `<details class="row-menu"><summary aria-label="Mais ações de ${esc(e.name)}">${icon('more')}</summary><div class="row-menu-items"><button data-entry-edit="${esc(e.id)}">${icon('edit')}Editar</button><button data-entry-copy="${esc(e.id)}">${icon('copy')}Copiar</button><button class="danger-action" data-entry-delete="${esc(e.id)}">${icon('trash')}Excluir</button></div></details>`}</div>` : ''}</article>`;
 }
 function chart() {
   const list = rows().filter((r) => r.paid || r.paidAmount),
@@ -776,15 +775,13 @@ function openFixed(id) {
     { id: a?.id || crypto.randomUUID() },
   );
 }
-function openPayment(id, correction = false, partial = false) {
+function openPayment(id, partial = false) {
   const r = fixedRows(state, month).find((r) => r.accountId === id);
   if (!r) throw Error('Competência não encontrada.');
-  const correcting = correction || r.paid;
-  const payment = state.occurrences[id + ':' + month]?.payment;
   const wallet = state.wallets?.length
     ? `<label>Debitar da conta<select name="walletId">${walletOptions()}</select></label>`
     : '';
-  if (!correcting && !partial) {
+  if (!partial) {
     // Pagamento rápido: quita o restante hoje com um toque; valor parcial abre o formulário completo.
     showForm(
       'pay',
@@ -794,19 +791,10 @@ function openPayment(id, correction = false, partial = false) {
     );
     return;
   }
-  if (!correcting) {
-    showForm(
-      'pay',
-      esc(r.name),
-      `<p class="muted">Restante ${money(r.remainingAmount)}</p><div class="form-grid">${field('Valor pago (R$)', 'amount', decimal(r.remainingAmount), 'text', 'required inputmode="decimal"')}${field('Data real do pagamento', 'date', today(), 'date', 'required')}</div>${wallet}<label class="check-label"><input name="settle" type="checkbox"> Dispensar a diferença restante</label><p class="muted">Marque só se o restante não será pago.</p>${noteField(r.observation)}`,
-      { id, month },
-    );
-    return;
-  }
   showForm(
-    'correct',
-    'Corrigir total pago',
-    `<p class="muted">${esc(r.name)} · vencimento ${dateName(r.date)}. A correção substitui o total acumulado, não soma outro pagamento.</p><div class="form-grid">${field('Total pago acumulado (R$)', 'amount', decimal(r.paidAmount), 'text', 'required inputmode="decimal"')}${field('Data real do pagamento', 'date', r.paymentDate, 'date', 'required')}</div><label class="check-label"><input name="settle" type="checkbox" ${r.paid && r.paidAmount < payment.snapshot.amount ? 'checked' : ''}> Dispensar a diferença restante</label><p class="muted">Marque só se o restante não será pago.</p>${wallet}${noteField(r.observation)}`,
+    'pay',
+    esc(r.name),
+    `<p class="muted">Restante ${money(r.remainingAmount)}</p><div class="form-grid">${field('Valor pago (R$)', 'amount', decimal(r.remainingAmount), 'text', 'required inputmode="decimal"')}${field('Data real do pagamento', 'date', today(), 'date', 'required')}</div>${wallet}<label class="check-label"><input name="settle" type="checkbox"> Dispensar a diferença restante</label><p class="muted">Marque só se o restante não será pago.</p>${noteField(r.observation)}`,
     { id, month },
   );
 }
@@ -1078,8 +1066,8 @@ $('#financial-form').addEventListener('submit', async (e) => {
             paymentMethodId: get('paymentMethodId') || null,
             observation: get('observation'),
           });
-        else if (context.kind === 'pay' || context.kind === 'correct')
-          (context.kind === 'pay' ? payFixed : correctPayment)(s, context.id, context.month, {
+        else if (context.kind === 'pay')
+          payFixed(s, context.id, context.month, {
             date: get('date'),
             amount: cents(get('amount')),
             observation: get('observation'),
@@ -1337,7 +1325,7 @@ document.addEventListener('click', async (e) => {
       }, 'Lançamento excluído.');
     if (b.hasAttribute('data-new-entry')) openEntry();
     if (b.hasAttribute('data-new-fixed')) openFixed();
-    if (b.dataset.payPartial) openPayment(b.dataset.payPartial, false, true);
+    if (b.dataset.payPartial) openPayment(b.dataset.payPartial, true);
     if (b.dataset.fixedAction) {
       const id = b.dataset.id,
         action = b.dataset.fixedAction;
@@ -1345,7 +1333,7 @@ document.addEventListener('click', async (e) => {
       else {
         $('#fixed-detail').close();
         if (action === 'edit') openFixed(id);
-        else if (action === 'pay') openPayment(id, false);
+        else if (action === 'pay') openPayment(id);
         else if (action === 'skip') {
           if (confirm('Excluir a cobrança de ' + monthName() + '? Os outros meses continuam.'))
             await transact((s) => skipFixed(s, id, month), 'Cobrança deste mês excluída.');

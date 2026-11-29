@@ -49,18 +49,10 @@ try {
   await form.locator('[name=categoryId]').selectOption('D01');
   await form.locator('[name=paymentMethodId]').selectOption('P2');
   await form.locator('[type=submit]').click();
-  const pay = async () => {
-    await page.locator('[data-fixed-action=pay]').click();
-    await form.locator('[type=submit]').click();
-    await page
-      .getByRole('button', { name: 'Corrigir pagamento de Aluguel', exact: true })
-      .waitFor();
-  };
-  await pay();
-  await page.getByRole('button', { name: 'Detalhes de Aluguel', exact: true }).click();
-  page.once('dialog', (d) => d.accept());
-  await page.locator('[data-fixed-action=undo]').click();
-  await pay();
+  await page.locator('.row-menu summary[aria-label="Mais ações de Aluguel"]').click();
+  await page.locator('[data-fixed-action=pay]').click();
+  await form.locator('[type=submit]').click();
+  await page.locator('#financial-dialog').waitFor({ state: 'hidden' });
   await go('settings');
   await clean();
   const downloadPromise = page.waitForEvent('download');
@@ -86,7 +78,7 @@ try {
   await go('finance');
   await page.locator('#finance-tabs [data-view=planning]').click();
   await page.locator('#planning-tabs [data-view=fixed]').click();
-  await page.getByRole('button', { name: 'Corrigir pagamento de Aluguel', exact: true }).waitFor();
+  await page.locator('article.transaction', { hasText: 'Aluguel' }).waitFor();
   for (const width of [280, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const view of ['overview', 'transactions', 'fixed', 'budget', 'goals']) {
