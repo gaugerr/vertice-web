@@ -143,7 +143,45 @@
           <button data-view="budget">Orçamentos</button
           ><button data-view="fixed">Contas fixas</button><button data-view="goals">Metas</button>
         </nav>
-        <div id="content" aria-live="polite"></div>
+        <div id="content" aria-live="polite">
+          <div class="skeleton-screen" role="status" aria-label="Carregando seus dados">
+            <div class="skeleton-panel">
+              <span class="sk sk-title"></span>
+              <div class="sk-metrics">
+                <span class="sk sk-metric"></span>
+                <span class="sk sk-metric"></span>
+                <span class="sk sk-metric"></span>
+              </div>
+            </div>
+            <div class="skeleton-panel">
+              <span class="sk sk-title short"></span>
+              <div class="sk-row">
+                <span class="sk sk-icon"></span>
+                <div class="sk-lines">
+                  <span class="sk sk-line w60"></span>
+                  <span class="sk sk-line w40"></span>
+                </div>
+                <span class="sk sk-value"></span>
+              </div>
+              <div class="sk-row">
+                <span class="sk sk-icon"></span>
+                <div class="sk-lines">
+                  <span class="sk sk-line w50"></span>
+                  <span class="sk sk-line w30"></span>
+                </div>
+                <span class="sk sk-value"></span>
+              </div>
+              <div class="sk-row">
+                <span class="sk sk-icon"></span>
+                <div class="sk-lines">
+                  <span class="sk sk-line w70"></span>
+                  <span class="sk sk-line w40"></span>
+                </div>
+                <span class="sk sk-value"></span>
+              </div>
+            </div>
+          </div>
+        </div>
         <footer>vértice.</footer>
       </section>
       <section id="settings-area" hidden>

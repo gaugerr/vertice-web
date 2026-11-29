@@ -1568,6 +1568,92 @@ dialog.area-drawer {
   grid-row: 1;
   align-self: center;
 }
+/* Esqueleto enquanto os dados carregam; é substituído pelo render() assim que o conteúdo chega. */
+.skeleton-screen {
+  display: grid;
+  gap: 12px;
+}
+.skeleton-panel {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.sk {
+  display: block;
+  height: 14px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #22202b 25%, #302c3e 37%, #22202b 63%);
+  background-size: 400% 100%;
+  animation: sk-shimmer 1.4s ease infinite;
+}
+.sk-title {
+  width: 52%;
+  height: 18px;
+}
+.sk-title.short {
+  width: 34%;
+}
+.sk-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.sk-metric {
+  height: 58px;
+  border-radius: 12px;
+}
+.sk-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 0;
+}
+.sk-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+.sk-lines {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.sk-line.w30 {
+  width: 30%;
+}
+.sk-line.w40 {
+  width: 40%;
+}
+.sk-line.w50 {
+  width: 50%;
+}
+.sk-line.w60 {
+  width: 60%;
+}
+.sk-line.w70 {
+  width: 70%;
+}
+.sk-value {
+  width: 84px;
+  height: 16px;
+}
+@keyframes sk-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   #financial-dialog,
   .type-switch span {
