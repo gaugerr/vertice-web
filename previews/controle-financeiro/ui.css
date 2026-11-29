@@ -1448,13 +1448,20 @@ dialog.area-drawer {
 }
 /* Lançamentos: cada um em card próprio, valor e situação à direita, ações em linha separada. */
 .transaction {
-  grid-template-columns: 38px minmax(0, 1fr) auto;
-  gap: 8px 12px;
+  grid-template-columns: 38px minmax(0, 1fr) auto auto;
+  gap: 12px;
   margin-bottom: 10px;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
+  padding: 14px 10px 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+  background:
+    linear-gradient(135deg, rgba(182, 155, 255, 0.14), rgba(255, 255, 255, 0.025) 60%),
+    rgba(24, 23, 30, 0.72);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 .transaction > .txn-icon {
   grid-column: 1;
@@ -1475,13 +1482,16 @@ dialog.area-drawer {
   min-width: 0;
 }
 .transaction > .txn-actions {
-  grid-column: 1 / -1;
-  grid-row: 2;
+  grid-column: 4;
+  grid-row: 1;
   display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
+  align-items: flex-start;
+  gap: 4px;
+  align-self: start;
+}
+.transaction > .txn-side .txn-amount {
+  font-size: 17px;
+  font-weight: 650;
 }
 .txn-state {
   display: inline-flex;
