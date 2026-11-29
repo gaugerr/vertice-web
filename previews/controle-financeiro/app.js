@@ -205,7 +205,8 @@ function row(e, full = false, grouped = false) {
     credit: isCreditMethod(state.methods.find((m) => m.id === e.paymentMethodId)),
   });
   const stateIcon = { paid: 'check', received: 'check', credit: 'card' }[st.key] ?? 'clock';
-  const statusHtml = `<span class="txn-state txn-state-${st.key}" role="img" aria-label="${st.label}" title="${st.label}">${icon(stateIcon)}</span>${!e.paid && e.paidAmount ? `<span class="partial-detail">pago ${money(e.paidAmount)} · resta ${money(e.remainingAmount)}</span>` : ''}`;
+  const attention = !['paid', 'received', 'credit'].includes(st.key);
+  const statusHtml = `${attention ? `<span class="txn-state txn-state-${st.key}" role="img" aria-label="${st.label}" title="${st.label}">${icon(stateIcon)}</span>` : ''}${!e.paid && e.paidAmount ? `<span class="partial-detail">pago ${money(e.paidAmount)} · resta ${money(e.remainingAmount)}</span>` : ''}`;
   const source = fixed ? ' · Conta fixa' : '';
   const date = e.paymentDate
     ? `${e.paid ? 'Pago' : 'Último pagamento'} em ${dateName(e.paymentDate)}`
