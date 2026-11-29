@@ -577,7 +577,7 @@ function showForm(kind, title, body, context = {}) {
   $('#financial-form').dataset.kind = kind;
   $('#financial-dialog').setAttribute('aria-labelledby', 'financial-dialog-title');
   $('#financial-form').innerHTML =
-    `<div class="dialog-heading"><h2 id="financial-dialog-title">${title}</h2><button type="button" class="icon-button" data-close aria-label="Fechar">${icon('close')}</button></div><div class="form-fields">${body}</div><p id="financial-error" class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary" data-close>Cancelar</button><button type="submit" class="primary">${kind === 'pay' ? 'Confirmar pagamento' : kind === 'restore' ? 'Restaurar backup' : 'Salvar'}</button></div>`;
+    `<div class="dialog-heading"><h2 id="financial-dialog-title">${title}</h2><button type="button" class="icon-button" data-close aria-label="Fechar">${icon('close')}</button></div><div class="form-fields">${body}</div><p id="financial-error" class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary" data-close>Cancelar</button><button type="submit" class="primary">${context.submitLabel ?? (kind === 'pay' ? 'Confirmar pagamento' : kind === 'restore' ? 'Restaurar backup' : 'Salvar')}</button></div>`;
   // Teclado do celular: "próximo" avança entre os campos e "concluir" fecha no último.
   const fields = [
     ...$('#financial-form').querySelectorAll(
@@ -776,19 +776,37 @@ function openFixed(id) {
     { id: a?.id || crypto.randomUUID() },
   );
 }
-function openPayment(id, correction = false) {
+function openPayment(id, correction = false, partial = false) {
   const r = fixedRows(state, month).find((r) => r.accountId === id);
   if (!r) throw Error('Competência não encontrada.');
   const correcting = correction || r.paid;
   const payment = state.occurrences[id + ':' + month]?.payment;
+  const wallet = state.wallets?.length
+    ? `<label>Debitar da conta<select name="walletId">${walletOptions()}</select></label>`
+    : '';
+  if (!correcting && !partial) {
+    // Pagamento rápido: quita o restante hoje com um toque; valor parcial abre o formulário completo.
+    showForm(
+      'pay',
+      esc(r.name),
+      `<p class="muted">Vence ${dateName(r.date)} · restante ${money(r.remainingAmount)}</p><input type="hidden" name="amount" value="${decimal(r.remainingAmount)}"><input type="hidden" name="date" value="${today()}">${wallet}<button type="button" class="text-button" data-pay-partial="${esc(id)}">Pagar outro valor</button>`,
+      { id, month, submitLabel: `Pagar ${money(r.remainingAmount)}` },
+    );
+    return;
+  }
+  if (!correcting) {
+    showForm(
+      'pay',
+      esc(r.name),
+      `<p class="muted">Restante ${money(r.remainingAmount)}</p><div class="form-grid">${field('Valor pago (R$)', 'amount', decimal(r.remainingAmount), 'text', 'required inputmode="decimal"')}${field('Data real do pagamento', 'date', today(), 'date', 'required')}</div>${wallet}<label class="check-label"><input name="settle" type="checkbox"> Dispensar a diferença restante</label><p class="muted">Marque só se o restante não será pago.</p>${noteField(r.observation)}`,
+      { id, month },
+    );
+    return;
+  }
   showForm(
-    correcting ? 'correct' : 'pay',
-    correcting
-      ? 'Corrigir total pago'
-      : r.paidAmount
-        ? 'Pagar valor restante'
-        : 'Pagar competência',
-    `<p class="muted">${esc(r.name)} · competência ${monthName()} · vencimento ${dateName(r.date)}. O pagamento continuará neste mês de referência.</p><div class="form-grid">${field(correcting ? 'Total pago acumulado (R$)' : 'Valor deste pagamento (R$)', 'amount', decimal(correcting ? r.paidAmount : r.remainingAmount), 'text', 'required inputmode="decimal"')}${field('Data real do pagamento', 'date', correcting ? r.paymentDate : today(), 'date', 'required')}</div><p class="muted">Total da conta: ${money(payment?.snapshot.amount ?? r.amount)} · já pago: ${money(r.paidAmount)} · restante: ${money(r.remainingAmount)}.${correcting ? ' A correção substitui o total acumulado, não soma outro pagamento.' : ' Este valor será somado aos pagamentos anteriores.'}</p><label class="check-label"><input name="settle" type="checkbox" ${correcting && r.paid && r.paidAmount < payment.snapshot.amount ? 'checked' : ''}> Quitar o restante com desconto</label><p class="muted">Se pagar menos, o restante continua pendente. Marque a opção somente se a diferença foi dispensada.</p><label>Debitar da conta<select name="walletId">${walletOptions()}</select></label>${noteField(r.observation)}`,
+    'correct',
+    'Corrigir total pago',
+    `<p class="muted">${esc(r.name)} · vencimento ${dateName(r.date)}. A correção substitui o total acumulado, não soma outro pagamento.</p><div class="form-grid">${field('Total pago acumulado (R$)', 'amount', decimal(r.paidAmount), 'text', 'required inputmode="decimal"')}${field('Data real do pagamento', 'date', r.paymentDate, 'date', 'required')}</div><label class="check-label"><input name="settle" type="checkbox" ${r.paid && r.paidAmount < payment.snapshot.amount ? 'checked' : ''}> Dispensar a diferença restante</label><p class="muted">Marque só se o restante não será pago.</p>${wallet}${noteField(r.observation)}`,
     { id, month },
   );
 }
@@ -1319,6 +1337,7 @@ document.addEventListener('click', async (e) => {
       }, 'Lançamento excluído.');
     if (b.hasAttribute('data-new-entry')) openEntry();
     if (b.hasAttribute('data-new-fixed')) openFixed();
+    if (b.dataset.payPartial) openPayment(b.dataset.payPartial, false, true);
     if (b.dataset.fixedAction) {
       const id = b.dataset.id,
         action = b.dataset.fixedAction;

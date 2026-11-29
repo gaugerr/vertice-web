@@ -67,8 +67,8 @@ Contas fixas aceitam pagamentos parciais: o total pago entra nas saídas confirm
 o restante fica pendente e o valor completo permanece no orçamento. Novos pagamentos
 somam ao total da competência. O histórico registra cada pagamento e as diferenças
 de correções; corrigir altera o total acumulado. “Desfazer” remove todos os pagamentos
-da competência. Quitação abaixo do previsto exige marcar “Quitar o restante com
-desconto”. Pagamentos antigos sem essa informação preservam a quitação anterior.
+da competência. O botão rápido quita o restante; “Pagar outro valor” abre o formulário
+com valor e data. Quitação abaixo do previsto exige marcar “Dispensar a diferença restante”. Pagamentos antigos sem essa informação preservam a quitação anterior.
 Reajustes não mudam o valor de uma competência que já recebeu pagamento parcial.
 
 Financeiro salva em `vertice-finance-preview-v2`, com revisão para detectar alterações
