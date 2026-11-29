@@ -1520,6 +1520,45 @@ dialog.area-drawer {
   background: #3a2c1f;
   color: #f0c27b;
 }
+/* Nome em linha inteira; categoria e valor na linha de baixo; menu no canto superior direito. */
+.transaction {
+  grid-template-columns: 38px minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto;
+  align-items: start;
+}
+.transaction > .txn-icon {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+.transaction > .txn-info {
+  display: contents;
+}
+.transaction > .txn-info > strong {
+  grid-column: 2 / 4;
+  grid-row: 1;
+  min-width: 0;
+  padding-right: 8px;
+}
+.transaction > .txn-info > small {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: center;
+  min-width: 0;
+}
+.transaction > .txn-info > .record-note {
+  grid-column: 2 / 4;
+  grid-row: 3;
+}
+.transaction > .txn-side {
+  grid-column: 3;
+  grid-row: 2;
+  align-self: center;
+}
+.transaction > .txn-actions {
+  grid-column: 4;
+  grid-row: 1;
+}
 @media (prefers-reduced-motion: reduce) {
   #financial-dialog,
   .type-switch span {
