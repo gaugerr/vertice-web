@@ -1586,8 +1586,14 @@ dialog.area-drawer {
   color: var(--muted);
 }
 .overview-flow strong {
-  font-size: 17px;
+  font-size: 21px;
   font-weight: 650;
+}
+.overview-balance .monthly-result strong {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
 }
 .spend-meter {
   display: grid;
