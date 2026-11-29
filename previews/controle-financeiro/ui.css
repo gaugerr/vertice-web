@@ -1667,6 +1667,20 @@ dialog.area-drawer {
   width: 52px;
   height: 10px;
 }
+/* Botão central de novo lançamento: círculo com brilho, sem ícone nem texto, enquanto carrega. */
+#finance-tabs.loading #new-entry {
+  pointer-events: none;
+  color: transparent;
+  border-color: transparent;
+  background: linear-gradient(90deg, #22202b 25%, #302c3e 37%, #22202b 63%);
+  background-size: 400% 100%;
+  animation: sk-shimmer 1.4s ease infinite;
+  box-shadow: none;
+}
+#finance-tabs.loading #new-entry svg,
+#finance-tabs.loading #new-entry .btn-label {
+  visibility: hidden;
+}
 @keyframes sk-shimmer {
   0% {
     background-position: 100% 50%;
@@ -1676,7 +1690,10 @@ dialog.area-drawer {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sk {
+  .sk,
+  #finance-tabs.loading [data-icon],
+  #finance-tabs.loading small,
+  #finance-tabs.loading #new-entry {
     animation: none;
   }
 }
