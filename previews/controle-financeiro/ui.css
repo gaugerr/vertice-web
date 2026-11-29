@@ -1568,6 +1568,70 @@ dialog.area-drawer {
   grid-row: 1;
   align-self: center;
 }
+/* Resumo: sobrou em destaque, entrou/saiu, barra de gasto e guardado discreto abaixo. */
+.overview-flow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 18px;
+}
+.overview-flow p {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.overview-flow span,
+.saved-line span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.overview-flow strong {
+  font-size: 17px;
+  font-weight: 650;
+}
+.spend-meter {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+.spend-track {
+  height: 8px;
+  border-radius: 99px;
+  background: #2a2633;
+  overflow: hidden;
+}
+.spend-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #e0b35a;
+  transition: width 0.4s ease;
+}
+.spend-fill.over {
+  background: #f4a8b7;
+}
+.spend-text {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.saved-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.saved-line strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spend-fill {
+    transition: none;
+  }
+}
+
 /* Esqueleto enquanto os dados carregam; é substituído pelo render() assim que o conteúdo chega. */
 .skeleton-screen {
   display: grid;

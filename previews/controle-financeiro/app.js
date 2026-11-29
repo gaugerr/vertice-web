@@ -139,18 +139,9 @@ const to = (label, destination) =>
   `<button class="text-button" data-view="${destination}">${label}${icon('right')}</button>`;
 function overviewBalance(selectedRows) {
   const t = summaryTotals(state, month, selectedRows);
-  return `<section class="overview-balance" aria-label="Saldos e movimentação mensal"><div class="monthly-result"><span>Quanto sobrou no mês</span><strong class="${t.remainingAfterSaving < 0 ? 'pink' : 'green'}">${money(t.remainingAfterSaving)}</strong><small>Receitas pagas menos despesas pagas, já descontada a reserva.</small></div><div class="overview-indicators">${[
-    ['Receitas', t.income, 'green', 'Recebidas no mês'],
-    ['Despesas', t.operatingExpense, 'pink', 'Pagas no mês'],
-    ['Guardado', t.invested, 'purple', 'Reserva e investimentos'],
-  ]
-    .map(
-      ([label, amount, color, note]) =>
-        `<div><span>${label}</span><strong class="${color}">${money(amount)}</strong><small>${note}</small></div>`,
-    )
-    .join(
-      '',
-    )}</div><div class="overview-extra"><p><span>Antes de guardar</span><strong>${money(t.resultBeforeSaving)}</strong></p><p><span>Previsto até o fim do mês</span><strong>${money(t.forecast)}</strong></p></div><details class="competence-note"><summary>Como calculamos</summary><p>Quanto sobrou: receitas pagas menos despesas pagas; a reserva já está descontada. Antes de guardar: quanto sobraria sem a reserva. Previsto: receitas e despesas do mês, inclusive as que ainda não foram pagas ou recebidas. Aportes em metas são independentes. Valores por competência, sem representar saldo bancário.</p></details></section>`;
+  const spent = t.income > 0 ? Math.round((t.operatingExpense / t.income) * 100) : null;
+  const over = spent !== null && spent > 100;
+  return `<section class="overview-balance" aria-label="Saldos e movimentação mensal"><div class="monthly-result"><span>Sobrou no mês</span><strong class="${t.remainingAfterSaving < 0 ? 'pink' : 'green'}">${money(t.remainingAfterSaving)}</strong></div><div class="overview-flow"><p><span>Entrou</span><strong class="green">${money(t.income)}</strong></p><p><span>Saiu</span><strong class="pink">${money(t.operatingExpense)}</strong></p></div><div class="spend-meter">${spent === null ? '<p class="spend-text">Sem receitas no mês</p>' : `<div class="spend-track" role="img" aria-label="Gasto de ${spent}% do que entrou"><div class="spend-fill${over ? ' over' : ''}" style="width:${Math.min(100, spent)}%"></div></div><p class="spend-text">Você gastou ${spent}% do que entrou</p>`}</div><p class="saved-line"><span>Guardado</span><strong class="purple">${money(t.invested)}</strong></p><details class="competence-note"><summary>Como calculamos</summary><p>Sobrou: receitas pagas menos despesas pagas, já descontada a reserva. Guardado: reserva e investimentos do mês. Aportes em metas são independentes. Valores por competência, sem representar saldo bancário.</p></details></section>`;
 }
 function monthlyBudget() {
   const b = overviewData(state, month).budget;
