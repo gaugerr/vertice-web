@@ -2179,7 +2179,7 @@ dialog.area-drawer {
 }
 
 /* Formulários: campos agrupados por assunto e o link "Gerenciar" fica no canto do rótulo. */
-.form-fields label:has(+ .manage-link) {
+label:has(+ .manage-link) {
   position: relative;
 }
 .form-section {
