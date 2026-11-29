@@ -14,3 +14,6 @@ supabase/.temp/
 
 playwright-report-access/
 test-results-access/
+
+# Grafo gerado pelo graphify (saída local, não versionar)
+graphify-out/
