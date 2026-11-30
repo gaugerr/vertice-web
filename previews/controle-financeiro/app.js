@@ -171,6 +171,45 @@ function categorySpending() {
       : empty('Nenhuma despesa paga neste mês.'),
   );
 }
+// Valor pago de uma despesa: o pagamento parcial, ou o total quando está marcada como paga.
+function paidExpenseValue(r) {
+  return r.paidAmount ?? (r.paid ? r.amount : 0);
+}
+function sourceSplit() {
+  const expenses = rows().filter((r) => r.type === 'expense');
+  const fixed = expenses
+    .filter((r) => r.source === 'fixed')
+    .reduce((n, r) => n + paidExpenseValue(r), 0);
+  const entry = expenses
+    .filter((r) => r.source === 'entry')
+    .reduce((n, r) => n + paidExpenseValue(r), 0);
+  const total = fixed + entry;
+  if (!total)
+    return panel(
+      'Fixas x avulsas',
+      'Despesas pagas no mês.',
+      empty('Nenhuma despesa paga neste mês.'),
+    );
+  const share = Math.round((fixed / total) * 100);
+  return panel(
+    'Fixas x avulsas',
+    'Despesas pagas no mês.',
+    `<div class="source-split" role="img" aria-label="Contas fixas ${share}%, avulsas ${100 - share}%"><i style="width:${share}%"></i></div><div class="source-legend"><span><i class="source-fixed"></i>Contas fixas</span><strong>${money(fixed)} · ${share}%</strong></div><div class="source-legend"><span><i class="source-entry"></i>Avulsos</span><strong>${money(entry)} · ${100 - share}%</strong></div>`,
+  );
+}
+function topExpenses() {
+  const top = rows()
+    .filter((r) => r.type === 'expense' && paidExpenseValue(r) > 0)
+    .sort((a, b) => paidExpenseValue(b) - paidExpenseValue(a) || a.id.localeCompare(b.id))
+    .slice(0, 5);
+  return panel(
+    'Maiores gastos do mês',
+    'Despesas pagas, da maior para a menor.',
+    top.length
+      ? `<ul class="top-expenses">${top.map((r) => `<li><span>${esc(r.name)}</span><strong>${money(paidExpenseValue(r))}</strong></li>`).join('')}</ul>`
+      : empty('Nenhuma despesa paga neste mês.'),
+  );
+}
 function recentTransactions() {
   const recent = rows().slice(0, 5);
   return `<section class="recent-transactions" aria-labelledby="recent-title"><div class="recent-heading"><h2 id="recent-title">Últimos lançamentos</h2>${to('Ver todos', 'transactions')}</div>${
@@ -513,7 +552,9 @@ function render() {
     $('#content').innerHTML =
       monthlyBudget() +
       `<div class="main-grid budget-grid">${panel('Limite total do mês', 'Independente dos limites por categoria.', state.monthlyLimits?.[month] != null ? `<strong class="wealth-value">${money(state.monthlyLimits[month])}</strong>` : '<p class="muted">Nenhum limite total definido.</p>', '<button class="text-button" data-monthly-limit>Ajustar limite mensal</button>')}${budgetPanel()}</div>`;
-  else if (view === 'analysis') $('#content').innerHTML = categorySpending() + monthComparison();
+  else if (view === 'analysis')
+    $('#content').innerHTML =
+      categorySpending() + sourceSplit() + topExpenses() + monthComparison();
   else if (view === 'more')
     $('#content').innerHTML =
       `<section class="panel more-links" aria-label="Mais opções do financeiro"><button data-view="wallets">${icon('wallet')}Contas e saldos ${icon('right')}</button><button class="more-analysis" data-view="analysis">${icon('chart')}Análises ${icon('right')}</button><button data-view="wealth">${icon('target')}Patrimônio ${icon('right')}</button></section>`;
