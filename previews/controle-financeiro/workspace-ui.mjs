@@ -1,4 +1,5 @@
 import { icon } from './ui.mjs';
+import { finishAppLoading } from './app-loading.mjs';
 import {
   WorkspaceClient,
   openPreviewWorkspace,
@@ -17,6 +18,7 @@ let client,
   creating = false;
 const environment = await workspaceEnvironment();
 document.documentElement.dataset.workspaceAuthenticated = String(Boolean(environment.actor));
+if (environment.mode === 'staging' && !environment.actor) finishAppLoading();
 const actor = environment.actor ?? { uid: 'unauthenticated', email: '', name: '', licensed: false },
   transport = environment.transport;
 $('#workspace-login').hidden = environment.mode !== 'staging' || Boolean(environment.actor);

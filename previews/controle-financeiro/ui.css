@@ -2174,3 +2174,52 @@ label:has(+ .manage-link) {
     font-size: 28px;
   }
 }
+/* Esqueleto inicial: enquanto o app não termina de carregar, o topo e o conteúdo ficam
+   inertes e o esqueleto ocupa o lugar. Só o título e o indicador de sincronização seguem visíveis. */
+html[data-app-loading] #menu-toggle {
+  color: transparent;
+  border-color: transparent;
+  background: linear-gradient(90deg, #22202b 25%, #302c3e 37%, #22202b 63%);
+  background-size: 400% 100%;
+  animation: sk-shimmer 1.4s ease infinite;
+  pointer-events: none;
+}
+html[data-app-loading] .area-strip,
+html[data-app-loading] #main {
+  display: none;
+}
+.app-skeleton {
+  display: none;
+}
+html[data-app-loading] .app-skeleton {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  padding-bottom: 96px;
+}
+.app-skeleton-strip {
+  width: 60%;
+  height: 16px;
+}
+.app-skeleton-nav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  height: 72px;
+  padding: 0 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.app-skeleton-nav .sk {
+  width: 44px;
+  height: 14px;
+}
+.app-skeleton-fab {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 50% !important;
+}

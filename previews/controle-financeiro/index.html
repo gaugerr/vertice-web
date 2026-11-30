@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-app-loading>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -22,6 +22,7 @@
       <button
         class="menu-toggle"
         id="menu-toggle"
+        inert
         aria-label="Abrir menu"
         aria-controls="app-menu"
         aria-expanded="false"
@@ -66,7 +67,34 @@
         </button>
       </div>
     </header>
-    <div class="area-strip">
+    <div id="app-skeleton" class="app-skeleton" role="status" aria-label="Carregando o Vértice">
+      <span class="sk app-skeleton-strip"></span>
+      <div class="skeleton-panel">
+        <span class="sk sk-title"></span>
+        <div class="sk-metrics">
+          <span class="sk sk-metric"></span>
+          <span class="sk sk-metric"></span>
+          <span class="sk sk-metric"></span>
+        </div>
+      </div>
+      <div class="skeleton-panel">
+        <span class="sk sk-title short"></span>
+        <div class="sk-row">
+          <span class="sk sk-icon"></span>
+          <div class="sk-lines"><span class="sk sk-line w60"></span><span class="sk sk-line w40"></span></div>
+          <span class="sk sk-value"></span>
+        </div>
+        <div class="sk-row">
+          <span class="sk sk-icon"></span>
+          <div class="sk-lines"><span class="sk sk-line w50"></span><span class="sk sk-line w30"></span></div>
+          <span class="sk sk-value"></span>
+        </div>
+      </div>
+      <div class="app-skeleton-nav" aria-hidden="true">
+        <span class="sk"></span><span class="sk"></span><span class="sk app-skeleton-fab"></span><span class="sk"></span><span class="sk"></span>
+      </div>
+    </div>
+    <div class="area-strip" inert>
       <div class="area-switch" role="group" aria-label="Área do Vértice">
         <button id="area-shopping" data-area="shopping" aria-pressed="true">Compras</button
         ><button id="area-finance" data-area="finance" aria-pressed="false">Financeiro</button>
@@ -89,7 +117,7 @@
     </nav>
 
     <p id="workspace-message" role="status"></p>
-    <main id="main">
+    <main id="main" inert>
       <section class="panel" id="workspace-access-block" hidden>
         <h2>Acesso ao espaço removido</h2>
         <p>

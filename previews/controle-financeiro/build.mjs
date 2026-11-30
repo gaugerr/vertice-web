@@ -14,6 +14,7 @@ for (const file of [
   'finance.css',
   'ui.css',
   'ui.mjs',
+  'app-loading.mjs',
   'finance-domain.mjs',
   'entry-form.mjs',
   'presentation.mjs',

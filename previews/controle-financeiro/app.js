@@ -1,4 +1,5 @@
 import { icon, hydrateIcons } from './ui.mjs';
+import { finishAppLoading } from './app-loading.mjs';
 import {
   stopSeries,
   saveMonthlyLimit,
@@ -1510,6 +1511,7 @@ window.addEventListener('storage', (e) => {
   }
 });
 render();
+finishAppLoading();
 
 workspaceClient?.onChange(async () => {
   try {
