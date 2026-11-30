@@ -383,39 +383,8 @@ body.area-settings main#main {
   width: 100%;
   margin: 0;
 }
-.filter-details {
-  margin: 12px 0 4px;
-}
-.filter-details > summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  width: fit-content;
-  font-size: 13px;
-  list-style: none;
-}
-.filter-details > summary::-webkit-details-marker,
 .row-menu > summary::-webkit-details-marker {
   display: none;
-}
-.filter-details > summary > .ui-icon:last-child {
-  width: 15px;
-  margin-left: 4px;
-  transition: transform 0.15s;
-}
-.filter-details[open] > summary > .ui-icon:last-child {
-  transform: rotate(180deg);
-}
-#filter-count:not(:empty) {
-  display: inline-grid;
-  place-items: center;
-  border-radius: 20px;
-  min-width: 22px;
-  height: 22px;
-  background: #352748;
-  color: #d7c6ff;
-  font-size: 11px;
 }
 .financial-filters {
   padding-top: 10px;

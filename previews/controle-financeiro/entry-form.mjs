@@ -12,9 +12,7 @@ export function paidCopy({ type, isCredit, paid }) {
   if (isCredit)
     return {
       label: 'Contar como gasto deste mês',
-      hint: paid
-        ? 'Compra no crédito: entra no resultado deste mês. Não há fatura a pagar.'
-        : 'Fica como previsto até ser marcada.',
+      hint: paid ? 'Entra no resultado do mês, sem fatura.' : 'Fica como previsto até ser marcada.',
     };
   const income = type === 'income';
   return {

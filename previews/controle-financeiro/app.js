@@ -188,7 +188,7 @@ function hasFinanceData() {
   return Boolean(state.entries.length || state.fixedAccounts?.length || state.goals?.length);
 }
 function welcomePanel() {
-  return `<section class="panel welcome-panel" aria-labelledby="welcome-title"><h2 id="welcome-title">Vamos começar</h2><p class="panel-subtitle">Três passos para entender seu mês com clareza.</p><ol class="welcome-steps"><li><div><strong>Registre uma receita ou despesa</strong><small>Leva menos de um minuto.</small></div><button class="primary" data-new-entry>${icon('plus')} Novo lançamento</button></li><li><div><strong>Defina limites por categoria</strong><small>Acompanhe quanto ainda pode gastar.</small></div><button class="secondary" data-view="budget">Planejar</button></li><li><div><strong>Cadastre contas que se repetem</strong><small>Aluguel, internet ou assinaturas.</small></div><button class="secondary" data-new-fixed>Nova conta fixa</button></li></ol></section>`;
+  return `<section class="panel welcome-panel" aria-labelledby="welcome-title"><h2 id="welcome-title">Vamos começar</h2><ol class="welcome-steps"><li><div><strong>Registre uma receita ou despesa</strong></div><button class="primary" data-new-entry>${icon('plus')} Novo lançamento</button></li><li><div><strong>Defina limites por categoria</strong><small>Acompanhe quanto ainda pode gastar.</small></div><button class="secondary" data-view="budget">Planejar</button></li><li><div><strong>Cadastre contas que se repetem</strong><small>Aluguel, internet ou assinaturas.</small></div><button class="secondary" data-new-fixed>Nova conta fixa</button></li></ol></section>`;
 }
 function empty(message) {
   return `<div class="empty">${message}</div>`;
@@ -293,7 +293,7 @@ function oldPending() {
   return panel(
     'Pendências anteriores',
     `${list.length} conta(s) · ${money(list.reduce((n, r) => n + r.remainingAmount, 0))} em aberto`,
-    `<p class="muted">Valores de meses anteriores. Eles não são somados novamente ao resultado deste mês.</p><details class="old-pending"><summary>Ver pendências</summary>${list.map((r) => `<div class="old-pending-row"><div><strong>${esc(r.name)}</strong><small>${monthName(r.month)} · ${money(r.remainingAmount)} a pagar</small></div><button class="text-button" data-review-month="${r.month}">Abrir mês</button></div>`).join('')}</details>`,
+    `<p class="muted">Não entram no resultado deste mês.</p><details class="old-pending"><summary>Ver pendências</summary>${list.map((r) => `<div class="old-pending-row"><div><strong>${esc(r.name)}</strong><small>${monthName(r.month)} · ${money(r.remainingAmount)} a pagar</small></div><button class="text-button" data-review-month="${r.month}">Abrir mês</button></div>`).join('')}</details>`,
   );
 }
 function monthComparison() {
@@ -369,28 +369,22 @@ function bills() {
 function option(value, label, selected) {
   return `<option value="${esc(value)}" ${value === selected ? 'selected' : ''}>${esc(label)}</option>`;
 }
+// Um seletor "Mostrar" cobre Tipo, Situação e Origem; cada escolha limpa os outros três campos.
+// "Despesas pendentes" só aparece quando um atalho (análise ou revisão do mês) já a aplicou.
+function showValue() {
+  if (filters.type === 'expense' && filters.status === 'pending') return 'expense-pending';
+  return [filters.type, filters.status, filters.source].find((v) => v !== 'all') ?? 'all';
+}
+function setShow(value) {
+  Object.assign(filters, { type: 'all', status: 'all', source: 'all' });
+  if (value === 'expense-pending') Object.assign(filters, { type: 'expense', status: 'pending' });
+  else if (value === 'expense' || value === 'income') filters.type = value;
+  else if (value === 'pending' || value === 'paid') filters.status = value;
+  else if (value === 'entry' || value === 'fixed') filters.source = value;
+}
 function transactionFilters() {
-  return `<div class="filter-toolbar"><label class="search-field">${icon('search')}<input id="search" type="search" value="${esc(filters.query)}" aria-label="Buscar lançamento" placeholder="Buscar lançamento…"></label><button class="text-button" data-clear-filters hidden>Limpar</button></div><details class="filter-details"><summary>${icon('filter')} Filtros <span id="filter-count"></span>${icon('down')}</summary><div class="filters financial-filters"><label>Tipo<select data-filter="type">${[
-    ['all', 'Todos'],
-    ['expense', 'Despesas'],
-    ['income', 'Receitas'],
-  ]
-    .map(([v, t]) => option(v, t, filters.type))
-    .join(
-      '',
-    )}</select></label><label>Categoria<select data-filter="category">${option('all', 'Todas', filters.category)}${filters.category === '__overview_others__' ? option('__overview_others__', 'Outros (agrupados)', filters.category) : ''}${state.categories.map((c) => option(c.id, c.name + (!c.active ? ' (arquivada)' : ''), filters.category)).join('')}</select></label><label>Pagamento<select data-filter="method">${option('all', 'Todas as formas', filters.method)}${option('none', 'Não informado', filters.method)}${state.methods.map((m) => option(m.id, m.name + (!m.active ? ' (arquivada)' : ''), filters.method)).join('')}</select></label><label>Situação<select data-filter="status">${[
-    ['all', 'Todas'],
-    ['pending', 'Pendente'],
-    ['paid', 'Pago / Recebido'],
-  ]
-    .map(([v, t]) => option(v, t, filters.status))
-    .join('')}</select></label><label>Origem<select data-filter="source">${[
-    ['all', 'Todas'],
-    ['entry', 'Avulsos'],
-    ['fixed', 'Contas fixas'],
-  ]
-    .map(([v, t]) => option(v, t, filters.source))
-    .join('')}</select></label></div></details><div id="transaction-list"></div>`;
+  const shown = showValue();
+  return `<div class="filter-toolbar"><label class="search-field">${icon('search')}<input id="search" type="search" value="${esc(filters.query)}" aria-label="Buscar lançamento" placeholder="Buscar lançamento…"></label><button class="text-button" data-clear-filters hidden>Limpar</button></div><div class="filters financial-filters"><label>Mostrar<select data-filter="show"><option value="all" ${shown === 'all' ? 'selected' : ''}>Todos</option>${shown === 'expense-pending' ? option('expense-pending', 'Despesas pendentes', shown) : ''}<optgroup label="Tipo">${option('expense', 'Despesas', shown)}${option('income', 'Receitas', shown)}</optgroup><optgroup label="Situação">${option('pending', 'Pendentes', shown)}${option('paid', 'Pagos / Recebidos', shown)}</optgroup><optgroup label="Origem">${option('entry', 'Avulsos', shown)}${option('fixed', 'Contas fixas', shown)}</optgroup></select></label><label>Categoria<select data-filter="category">${option('all', 'Todas', filters.category)}${filters.category === '__overview_others__' ? option('__overview_others__', 'Outros (agrupados)', filters.category) : ''}${state.categories.map((c) => option(c.id, c.name + (!c.active ? ' (arquivada)' : ''), filters.category)).join('')}</select></label><label>Pagamento<select data-filter="method">${option('all', 'Todas as formas', filters.method)}${option('none', 'Não informado', filters.method)}${state.methods.map((m) => option(m.id, m.name + (!m.active ? ' (arquivada)' : ''), filters.method)).join('')}</select></label></div><div id="transaction-list"></div>`;
 }
 // Agrupa a lista por dia (a lista já vem em ordem de data).
 function dayGroups(list) {
@@ -439,11 +433,7 @@ function renderTransactions() {
       ? empty('Nenhum lançamento com esses filtros. Ajuste a busca ou use Limpar.')
       : `<div class="empty"><p>Nenhum lançamento em ${esc(monthName().toLowerCase())}.</p><button class="text-button" data-new-entry>${icon('plus')} Novo lançamento</button></div>`;
   $('#transaction-indicators').innerHTML = filtersActive ? compactSummary(list) : '';
-  const count = Object.entries(filters).filter(([key, value]) =>
-    key === 'query' ? value.trim() : value !== 'all',
-  ).length;
-  $('#filter-count').textContent = count ? String(count) : '';
-  $('[data-clear-filters]').hidden = !count;
+  $('[data-clear-filters]').hidden = !filtersActive;
 }
 function fixedPage() {
   const list = fixedRows(state, month),
@@ -545,7 +535,7 @@ function render() {
       panel(
         'Metas e valores guardados',
         'Acompanhe quanto já foi guardado em cada meta.',
-        '<p class="muted">Acompanhe seus valores guardados na aba Metas de Planejamento.</p>',
+        '',
         to('Ver metas', 'goals'),
       );
   else
@@ -622,7 +612,7 @@ function entryFormBody(original, source, copy, e, type, date) {
   const hint = paidCopy({ type, isCredit, paid });
   const names = [...new Set(state.entries.filter((r) => r.type === type).map((r) => r.name))];
   const seriesEdit = source?.seriesId
-    ? `<p class="muted">Esta edição altera somente esta parcela/ocorrência; pagamentos anteriores e outras competências são preservados.</p><button type="button" class="text-button danger-action" data-series-stop="${esc(source.id)}">Encerrar parcelas/repetições em aberto</button>`
+    ? `<p class="muted">Altera só esta parcela. Pagamentos anteriores são preservados.</p><button type="button" class="text-button danger-action" data-series-stop="${esc(source.id)}">Encerrar parcelas/repetições em aberto</button>`
     : '';
   return `<fieldset class="type-switch"><legend>Tipo</legend>${[
     ['expense', 'Despesa'],
@@ -648,7 +638,7 @@ function entryFormBody(original, source, copy, e, type, date) {
       ${
         source
           ? seriesEdit
-          : `<label>Frequência<select name="seriesMode"><option value="single">Uma vez</option><option value="installments">Parcelar o valor total</option><option value="repeat">Repetir valor mensalmente</option></select></label><div class="series-config" hidden><label>Número de parcelas ou meses<input name="seriesCount" type="number" inputmode="numeric" min="2" max="120" value="2" disabled></label><p class="series-preview" id="series-preview" aria-live="polite"></p><p class="muted">Parcelas dividem o valor total. Repetições usam o mesmo valor em cada mês; somente a primeira pode começar paga.</p></div>`
+          : `<label>Frequência<select name="seriesMode"><option value="single">Uma vez</option><option value="installments">Parcelar o valor total</option><option value="repeat">Repetir valor mensalmente</option></select></label><div class="series-config" hidden><label>Número de parcelas ou meses<input name="seriesCount" type="number" inputmode="numeric" min="2" max="120" value="2" disabled></label><p class="series-preview" id="series-preview" aria-live="polite"></p><p class="muted">Parcelas dividem o total. Repetições usam o mesmo valor todo mês; só a primeira pode já estar paga.</p></div>`
       }
       ${noteField(original?.observation)}
     </details>`;
@@ -1168,7 +1158,10 @@ document.addEventListener('input', (e) => {
   }
 });
 document.addEventListener('change', (e) => {
-  if (e.target.dataset.filter) {
+  if (e.target.dataset.filter === 'show') {
+    setShow(e.target.value);
+    render();
+  } else if (e.target.dataset.filter) {
     filters[e.target.dataset.filter] = e.target.value;
     renderTransactions();
   }
@@ -1257,7 +1250,7 @@ document.addEventListener('click', async (e) => {
           'text',
           'inputmode="decimal"',
         ) +
-          '<p class="muted">Vazio remove o limite total; zero é um limite válido. Limites por categoria são preservados.</p>',
+          '<p class="muted">Vazio remove o limite; zero é válido. Limites por categoria não mudam.</p>',
         { month },
       );
     if (
@@ -1357,7 +1350,7 @@ document.addEventListener('click', async (e) => {
           showForm(
             'end',
             'Encerrar recorrência',
-            `<p class="muted">A conta continua no mês final informado. Depois dele, não aparecem novas pendências; pagamentos históricos são preservados.</p>${field('Último mês da conta', 'endMonth', a.endMonth || month, 'month', 'required')}`,
+            `<p class="muted">Sem pendências após o último mês. Pagamentos anteriores são mantidos.</p>${field('Último mês da conta', 'endMonth', a.endMonth || month, 'month', 'required')}`,
             { id },
           );
         }
