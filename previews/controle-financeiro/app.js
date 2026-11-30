@@ -19,6 +19,8 @@ import {
   fixedRows,
   summaryTotals,
   monthProjection,
+  investedTotal,
+  recentMonths,
   overviewData,
   saveCatalog,
   toggleCatalog,
@@ -179,6 +181,23 @@ function monthProjectionPanel() {
     'Fechamento previsto',
     'Contas previstas do mês, mais a média diária de gasto pago até hoje.',
     `<p><strong class="${p.projected < 0 ? 'pink' : 'green'}">${money(p.projected)}</strong> sobra estimada no fim do mês</p><p class="muted">Média de ${money(p.dailySpend)} por dia nos ${p.daysPassed} dias passados. Restam ${p.daysInMonth - p.daysPassed} dias.</p>`,
+  );
+}
+function recentMonthsPanel() {
+  const list = recentMonths(state, today(), 6);
+  const income = list.reduce((n, m) => n + m.income, 0);
+  const invested = list.reduce((n, m) => n + m.invested, 0);
+  const share = income > 0 ? Math.round((invested / income) * 100) : null;
+  return panel(
+    'Últimos 6 meses',
+    'Guardado e saldo de cada mês, pelos valores pagos.',
+    `${share === null ? '<p class="muted">Sem receitas pagas nos últimos 6 meses.</p>' : `<p>Você guardou <strong class="green">${share}%</strong> do que recebeu nesses meses.</p>`}<ul class="recent-months">${list
+      .map((m) => {
+        const label = monthName(m.month);
+        if (!m.hasData) return `<li><span>${label}</span><span class="muted">sem dados</span></li>`;
+        return `<li><span>${label}</span><span>Guardado ${money(m.invested)}</span><strong class="${m.balance < 0 ? 'pink' : 'green'}">${m.balance < 0 ? 'Saldo negativo ' : 'Sobrou '}${money(Math.abs(m.balance))}</strong></li>`;
+      })
+      .join('')}</ul>`,
   );
 }
 function savingsPanel() {
@@ -581,6 +600,7 @@ function render() {
     $('#content').innerHTML =
       monthProjectionPanel() +
       savingsPanel() +
+      recentMonthsPanel() +
       categorySpending() +
       sourceSplit() +
       topExpenses() +
@@ -595,6 +615,11 @@ function render() {
         'Investimentos registrados',
         'Valor pago no mês em Reserva e Investimentos. Não representa patrimônio acumulado.',
         `<strong class="wealth-value purple">${money(summaryTotals(state, month).invested)}</strong>`,
+      ) +
+      panel(
+        'Aportes acumulados (sem resgates)',
+        'Soma dos pagamentos em Reserva e Investimentos até este mês. Resgates ainda não são descontados.',
+        `<strong class="wealth-value purple">${money(investedTotal(state, today()))}</strong>`,
       ) +
       panel(
         'Metas e valores guardados',

@@ -516,6 +516,44 @@ export function totals(rows) {
     throw Error('O total ultrapassou o limite seguro.');
   return values;
 }
+// Soma dos pagamentos da categoria Reserva e Investimentos desde o primeiro mês registrado até o mês atual.
+// Não desconta resgates (não há tipo de resgate) nem usa valor de mercado.
+export function investedTotal(s, todayIso) {
+  const current = todayIso.slice(0, 7);
+  const starts = [
+    ...s.entries.map((e) => e.date.slice(0, 7)),
+    ...s.fixedAccounts.map((a) => a.startMonth),
+  ].sort();
+  if (!starts.length) return 0;
+  let total = 0;
+  for (let m = starts[0]; m <= current; ) {
+    total += summaryTotals(s, m).invested;
+    const [year, mon] = m.split('-').map(Number);
+    m = new Date(Date.UTC(year, mon, 1)).toISOString().slice(0, 7);
+  }
+  return total;
+}
+// Últimos meses até o atual, com receita paga, valor guardado e saldo do mês (mesmo critério do "Sobrou no mês").
+export function recentMonths(s, todayIso, count = 6) {
+  const months = [];
+  let m = todayIso.slice(0, 7);
+  for (let i = 0; i < count; i++) {
+    months.unshift(m);
+    const [year, mon] = m.split('-').map(Number);
+    m = new Date(Date.UTC(year, mon - 2, 1)).toISOString().slice(0, 7);
+  }
+  return months.map((month) => {
+    const rows = monthlyRows(s, month);
+    const t = summaryTotals(s, month, rows);
+    return {
+      month,
+      hasData: rows.length > 0,
+      income: t.income,
+      invested: t.invested,
+      balance: t.remainingAfterSaving,
+    };
+  });
+}
 // Fechamento estimado de um mês em andamento: contas previstas mais a média diária de gasto pago.
 // Retorna null para meses que não são o atual.
 export function monthProjection(s, month, todayIso) {

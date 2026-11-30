@@ -824,3 +824,21 @@ textarea {
 .top-expenses span {
   overflow-wrap: anywhere;
 }
+.recent-months {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.recent-months li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-top: 1px solid #302837;
+  font-size: 13px;
+}
+.recent-months li > span:nth-child(2) {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--muted);
+}
