@@ -1,3 +1,4 @@
+import { finishAppLoading } from './app-loading.mjs';
 import { financeTitles, financeRoute, financeView } from './finance-navigation.mjs';
 (() => {
   const menu = document.getElementById('app-menu');
@@ -205,6 +206,8 @@ void import('./app.js')
     }
   })
   .catch((error) => {
+    // Sem o app, o esqueleto não pode ficar para sempre: libera a tela e mostra o erro.
+    finishAppLoading();
     const message = document.getElementById('workspace-message');
     if (message) message.textContent = error?.message || 'Não foi possível iniciar o espaço.';
   });
