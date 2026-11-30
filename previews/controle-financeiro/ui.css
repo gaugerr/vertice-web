@@ -339,9 +339,6 @@ body.area-settings main#main {
 .category-ranking button:hover {
   background: #ffffff04;
 }
-.category-meter {
-  height: 4px;
-}
 .comparison-row {
   font-size: 13px;
   gap: 12px;

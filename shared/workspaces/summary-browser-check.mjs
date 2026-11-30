@@ -66,7 +66,7 @@ try {
   await p.locator('[data-category-history=__overview_others__]').click();
   assert.equal(await p.locator('#transaction-list .transaction').count(), 2);
   await p.locator('#finance-tabs [data-view=analysis]').click();
-  await p.locator('.line-chart').waitFor();
+  await p.locator('.category-donut').waitFor();
   await p.locator('#menu-toggle').click();
   await p.locator('[data-finance-view=more]').click();
   await p.locator('#content [data-view=wealth]').click();

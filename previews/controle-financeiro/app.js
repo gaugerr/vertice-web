@@ -105,7 +105,7 @@ const screens = {
   fixed: ['Planejamento', ''],
   budget: ['Planejamento', ''],
   goals: ['Planejamento', ''],
-  analysis: ['Análises', 'Como o mês se move, por semana e por categoria.'],
+  analysis: ['Análises', 'Como o mês se move, por categoria e pelo comparativo com o anterior.'],
   wealth: ['Patrimônio', 'Investimentos e metas, sem estimar seu patrimônio total.'],
 };
 function toast(message) {
@@ -152,11 +152,22 @@ function monthlyBudget() {
 function categorySpending() {
   const list = overviewData(state, month).categories;
   const total = list.reduce((sum, c) => sum + c.value, 0);
+  // Rosca em SVG: cada categoria é um círculo de raio 60 com traço parcial (perímetro ≈ 377).
+  const perimeter = 2 * Math.PI * 60;
+  let offset = 0;
+  const slices = list
+    .map((c) => {
+      const len = (c.value / total) * perimeter;
+      const slice = `<circle r="60" cx="80" cy="80" fill="none" stroke="${esc(c.color)}" stroke-width="28" stroke-dasharray="${len} ${perimeter - len}" stroke-dashoffset="${-offset}"/>`;
+      offset += len;
+      return slice;
+    })
+    .join('');
   return panel(
     'Gastos por categoria',
     'Despesas pagas no mês. Toque para ver os lançamentos.',
     list.length
-      ? `<div class="category-ranking">${list.map((c) => `<button data-category-history="${esc(c.id)}"><span>${esc(c.name)}</span><strong>${money(c.value)}</strong><span class="category-meter" aria-hidden="true"><i style="width:${Math.round((c.value / total) * 100)}%;background:${esc(c.color)}"></i></span></button>`).join('')}</div>`
+      ? `<svg class="category-donut" viewBox="0 0 160 160" role="img" aria-label="Distribuição das despesas pagas por categoria"><g transform="rotate(-90 80 80)">${slices}</g><text x="80" y="76" text-anchor="middle" fill="#9e91ae" font-size="11">Total pago</text><text x="80" y="94" text-anchor="middle" fill="#eee6f9" font-size="12">${money(total)}</text></svg><div class="category-ranking">${list.map((c) => `<button data-category-history="${esc(c.id)}"><span><i class="category-swatch" style="background:${esc(c.color)}"></i>${esc(c.name)}</span><strong>${money(c.value)}</strong></button>`).join('')}</div>`
       : empty('Nenhuma despesa paga neste mês.'),
   );
 }
@@ -211,20 +222,6 @@ function row(e, full = false, grouped = false) {
     ? `${e.paid ? 'Pago' : 'Último pagamento'} em ${dateName(e.paymentDate)}`
     : dateName(e.date);
   return `<article class="transaction"><span class="txn-icon ${e.type === 'income' ? 'income' : ''}" aria-hidden="true">${esc(c.icon)}</span><div class="txn-info"><strong>${esc(e.name)}${e.seriesId ? ` · ${e.seriesIndex}/${e.seriesCount}` : ''}</strong><small>${esc(c.name)}${!c.active ? ' · arquivada' : ''}${source}${grouped ? '' : ' · ' + date}</small>${e.observation ? `<p class="record-note">${esc(e.observation)}</p>` : ''}</div><div class="txn-side"><div class="txn-amount ${e.type === 'income' ? 'green' : ''}">${e.type === 'income' ? '+' : '−'} ${money(e.amount)}</div>${statusHtml}</div>${full ? `<div class="txn-actions">${fixed ? `<details class="row-menu"><summary aria-label="Mais ações de ${esc(e.name)}">${icon('more')}</summary><div class="row-menu-items">${e.paid ? '' : `<button data-fixed-action="pay" data-id="${esc(e.accountId)}">${icon('check')}Pagar</button>`}<button data-fixed-action="details" data-id="${esc(e.accountId)}">${icon('search')}Detalhes</button></div></details>` : `<details class="row-menu"><summary aria-label="Mais ações de ${esc(e.name)}">${icon('more')}</summary><div class="row-menu-items"><button data-entry-edit="${esc(e.id)}">${icon('edit')}Editar</button><button data-entry-copy="${esc(e.id)}">${icon('copy')}Copiar</button><button class="danger-action" data-entry-delete="${esc(e.id)}">${icon('trash')}Excluir</button></div></details>`}</div>` : ''}</article>`;
-}
-function chart() {
-  const list = rows().filter((r) => r.paid || r.paidAmount),
-    series = (type) =>
-      Array.from({ length: 5 }, (_, w) =>
-        list
-          .filter((r) => r.type === type && Math.floor((Number(r.date.slice(-2)) - 1) / 7) === w)
-          .reduce((n, r) => n + (r.paidAmount ?? r.amount), 0),
-      );
-  const a = series('income'),
-    b = series('expense'),
-    max = Math.max(1, ...a, ...b),
-    points = (values) => values.map((v, i) => `${45 + i * 115},${170 - (v / max) * 135}`).join(' ');
-  return `<div class="chart-legend"><span>● Entradas</span><span class="pink">● Saídas</span></div><svg class="line-chart" viewBox="0 0 550 210" role="img" aria-label="Entradas e saídas pagas agrupadas por semana da competência">${[35, 80, 125, 170].map((y) => `<line x1="40" y1="${y}" x2="520" y2="${y}" stroke="#302837" stroke-dasharray="4 5"/>`).join('')}<polyline points="${points(a)}" fill="none" stroke="#b7edce" stroke-width="2.5"/><polyline points="${points(b)}" fill="none" stroke="#efaab7" stroke-width="2.5"/>${[1, 2, 3, 4, 5].map((v, i) => `<text x="${45 + i * 115}" y="204" fill="#9e91ae" text-anchor="middle" font-size="11">${v}ª sem.</text>`).join('')}</svg><p class="muted">Valores confirmados por semana da competência.</p>`;
 }
 function budgetItems() {
   const limits = budgetsFor(state, month);
@@ -516,11 +513,7 @@ function render() {
     $('#content').innerHTML =
       monthlyBudget() +
       `<div class="main-grid budget-grid">${panel('Limite total do mês', 'Independente dos limites por categoria.', state.monthlyLimits?.[month] != null ? `<strong class="wealth-value">${money(state.monthlyLimits[month])}</strong>` : '<p class="muted">Nenhum limite total definido.</p>', '<button class="text-button" data-monthly-limit>Ajustar limite mensal</button>')}${budgetPanel()}</div>`;
-  else if (view === 'analysis')
-    $('#content').innerHTML =
-      panel('Evolução semanal', 'Entradas e saídas confirmadas por semana.', chart()) +
-      categorySpending() +
-      monthComparison();
+  else if (view === 'analysis') $('#content').innerHTML = categorySpending() + monthComparison();
   else if (view === 'more')
     $('#content').innerHTML =
       `<section class="panel more-links" aria-label="Mais opções do financeiro"><button data-view="wallets">${icon('wallet')}Contas e saldos ${icon('right')}</button><button class="more-analysis" data-view="analysis">${icon('chart')}Análises ${icon('right')}</button><button data-view="wealth">${icon('target')}Patrimônio ${icon('right')}</button></section>`;
