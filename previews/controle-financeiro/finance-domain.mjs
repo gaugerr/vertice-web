@@ -516,6 +516,22 @@ export function totals(rows) {
     throw Error('O total ultrapassou o limite seguro.');
   return values;
 }
+// Fechamento estimado de um mês em andamento: contas previstas mais a média diária de gasto pago.
+// Retorna null para meses que não são o atual.
+export function monthProjection(s, month, todayIso) {
+  if (month !== todayIso.slice(0, 7)) return null;
+  const t = summaryTotals(s, month);
+  const [year, mon] = month.split('-').map(Number);
+  const daysInMonth = new Date(year, mon, 0).getDate();
+  const daysPassed = Number(todayIso.slice(8, 10));
+  const dailySpend = Math.round(t.operatingExpense / daysPassed);
+  return {
+    daysInMonth,
+    daysPassed,
+    dailySpend,
+    projected: t.forecast - dailySpend * (daysInMonth - daysPassed),
+  };
+}
 // Investments are part of paid expenses, never an additional balance deduction.
 export function summaryTotals(s, month, selectedRows = monthlyRows(s, month)) {
   const rows = selectedRows;

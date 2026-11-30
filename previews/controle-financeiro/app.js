@@ -18,6 +18,7 @@ import {
   monthlyRows,
   fixedRows,
   summaryTotals,
+  monthProjection,
   overviewData,
   saveCatalog,
   toggleCatalog,
@@ -169,6 +170,30 @@ function categorySpending() {
     list.length
       ? `<svg class="category-donut" viewBox="0 0 160 160" role="img" aria-label="Distribuição das despesas pagas por categoria"><g transform="rotate(-90 80 80)">${slices}</g><text x="80" y="76" text-anchor="middle" fill="#9e91ae" font-size="11">Total pago</text><text x="80" y="94" text-anchor="middle" fill="#eee6f9" font-size="12">${money(total)}</text></svg><div class="category-ranking">${list.map((c) => `<button data-category-history="${esc(c.id)}"><span><i class="category-swatch" style="background:${esc(c.color)}"></i>${esc(c.name)}</span><strong>${money(c.value)}</strong></button>`).join('')}</div>`
       : empty('Nenhuma despesa paga neste mês.'),
+  );
+}
+function monthProjectionPanel() {
+  const p = monthProjection(state, month, today());
+  if (!p) return '';
+  return panel(
+    'Fechamento previsto',
+    'Contas previstas do mês, mais a média diária de gasto pago até hoje.',
+    `<p><strong class="${p.projected < 0 ? 'pink' : 'green'}">${money(p.projected)}</strong> sobra estimada no fim do mês</p><p class="muted">Média de ${money(p.dailySpend)} por dia nos ${p.daysPassed} dias passados. Restam ${p.daysInMonth - p.daysPassed} dias.</p>`,
+  );
+}
+function savingsPanel() {
+  const t = summaryTotals(state, month);
+  const share = t.income > 0 ? Math.round((t.invested / t.income) * 100) : 0;
+  const phrase =
+    t.income <= 0
+      ? 'Sem receitas pagas neste mês.'
+      : t.invested === 0
+        ? 'Nada foi guardado neste mês.'
+        : `Você guardou ${share}% do que entrou neste mês.`;
+  return panel(
+    'Guardado no mês',
+    'Lançamentos da categoria Reserva e Investimentos.',
+    `<p><strong class="green">${money(t.invested)}</strong></p><p class="muted">${phrase}</p>`,
   );
 }
 // Valor pago de uma despesa: o pagamento parcial, ou o total quando está marcada como paga.
@@ -554,7 +579,12 @@ function render() {
       `<div class="main-grid budget-grid">${panel('Limite total do mês', 'Independente dos limites por categoria.', state.monthlyLimits?.[month] != null ? `<strong class="wealth-value">${money(state.monthlyLimits[month])}</strong>` : '<p class="muted">Nenhum limite total definido.</p>', '<button class="text-button" data-monthly-limit>Ajustar limite mensal</button>')}${budgetPanel()}</div>`;
   else if (view === 'analysis')
     $('#content').innerHTML =
-      categorySpending() + sourceSplit() + topExpenses() + monthComparison();
+      monthProjectionPanel() +
+      savingsPanel() +
+      categorySpending() +
+      sourceSplit() +
+      topExpenses() +
+      monthComparison();
   else if (view === 'more')
     $('#content').innerHTML =
       `<section class="panel more-links" aria-label="Mais opções do financeiro"><button data-view="wallets">${icon('wallet')}Contas e saldos ${icon('right')}</button><button class="more-analysis" data-view="analysis">${icon('chart')}Análises ${icon('right')}</button><button data-view="wealth">${icon('target')}Patrimônio ${icon('right')}</button></section>`;

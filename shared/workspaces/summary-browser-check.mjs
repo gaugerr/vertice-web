@@ -33,7 +33,7 @@ saveEntry(state, {
 saveBudget(state, month, 'D01', 100000);
 state.revision = 0;
 const browser = await chromium.launch({
-  executablePath: '/usr/bin/chromium',
+  executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ['--no-sandbox'],
 });
 try {
@@ -51,7 +51,7 @@ try {
   assert.match(await p.locator('.summary-budget').innerText(), /Restam.*200,00/s);
   assert.equal(await p.locator('[role=progressbar]').getAttribute('aria-valuenow'), '80');
   assert.equal(await p.locator('.recent-transactions li').count(), 5);
-  assert.equal(await p.locator('.category-ranking button').count(), 6);
+  assert.equal(await p.locator('.category-ranking button').count(), 0);
   assert.equal(await p.locator('#content .line-chart').count(), 0);
   const order = await p
     .locator('#content')
@@ -60,15 +60,19 @@ try {
   assert.match(order[1], /summary-budget/);
   assert.match(order[2], /panel/);
   assert.match(order[3], /recent-transactions/);
+  await p.locator('#finance-tabs [data-view=analysis]').click();
+  await p.locator('.category-donut').waitFor();
+  assert.equal(await p.locator('.top-expenses li').count(), 5);
+  assert.equal(await p.locator('.source-split').count(), 1);
   await p.locator('[data-category-history=D01]').click();
   assert.equal(await p.locator('#transaction-list .transaction').count(), 1);
-  await p.locator('#finance-tabs [data-view=overview]').click();
+  await p.locator('#finance-tabs [data-view=analysis]').click();
   await p.locator('[data-category-history=__overview_others__]').click();
   assert.equal(await p.locator('#transaction-list .transaction').count(), 2);
   await p.locator('#finance-tabs [data-view=analysis]').click();
   await p.locator('.category-donut').waitFor();
-  await p.locator('#menu-toggle').click();
-  await p.locator('[data-finance-view=more]').click();
+  await p.setViewportSize({ width: 1440, height: 844 });
+  await p.locator('#finance-tabs [data-view=more]').click();
   await p.locator('#content [data-view=wealth]').click();
   await p.getByRole('heading', { name: 'Investimentos registrados', exact: true }).waitFor();
   await p.locator('#finance-tabs [data-view=overview]').click();

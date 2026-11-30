@@ -1289,8 +1289,13 @@ dialog.area-drawer {
     min-height: 0;
     padding: 0;
     border-radius: 50%;
-    border: 1px solid #d1baff;
+    border: 0;
+    background: var(--purple);
+    color: #201333;
     box-shadow: 0 4px 16px #0005;
+  }
+  #finance-tabs #new-entry:hover {
+    background: #c7b2ff;
   }
   #finance-tabs #new-entry .btn-label {
     position: absolute;

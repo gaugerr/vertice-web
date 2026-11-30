@@ -12,6 +12,7 @@ import {
   fixedRows,
   totals,
   summaryTotals,
+  monthProjection,
   overviewData,
   payFixed,
   correctPayment,
@@ -509,4 +510,48 @@ test('indicadores distinguem despesas, reserva e resultado sem descontar duas ve
   s.entries = s.entries.filter((e) => e.id !== 'reserva');
   assert.equal(summaryTotals(s, '2026-11').remainingAfterSaving, 70000);
   assert.equal(summaryTotals(s, '2026-12').remainingAfterSaving, 0);
+});
+
+test('fechamento estimado usa contas previstas e média diária de gasto pago até hoje', () => {
+  const s = emptyState();
+  saveEntry(s, {
+    id: 'r1',
+    name: 'Salário',
+    type: 'income',
+    amount: 300000,
+    categoryId: 'R01',
+    paid: true,
+    date: '2026-11-01',
+    paymentMethodId: 'P2',
+    observation: '',
+  });
+  saveEntry(s, {
+    id: 'd1',
+    name: 'Mercado',
+    type: 'expense',
+    amount: 60000,
+    categoryId: 'D01',
+    paid: true,
+    date: '2026-11-05',
+    paymentMethodId: 'P2',
+    observation: '',
+  });
+  saveEntry(s, {
+    id: 'd2',
+    name: 'Aluguel',
+    type: 'expense',
+    amount: 90000,
+    categoryId: 'D01',
+    paid: false,
+    date: '2026-11-20',
+    paymentMethodId: 'P2',
+    observation: '',
+  });
+  const p = monthProjection(s, '2026-11', '2026-11-10');
+  assert.equal(p.daysInMonth, 30);
+  assert.equal(p.daysPassed, 10);
+  assert.equal(p.dailySpend, 6000);
+  // 300000 previsto - 150000 de despesas previstas - 6000 × 20 dias restantes
+  assert.equal(p.projected, 300000 - 150000 - 120000);
+  assert.equal(monthProjection(s, '2026-10', '2026-11-10'), null);
 });
