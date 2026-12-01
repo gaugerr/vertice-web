@@ -309,6 +309,11 @@ $('#workspace-form').onsubmit = async (e) => {
       return;
     }
     if (f.has('copyArea')) {
+      if (f.get('copyArea') === 'none') {
+        $('#workspace-dialog').close();
+        feedback('Espaço do casal começa vazio. Seus dados pessoais continuam em Meu espaço.');
+        return;
+      }
       const shared = spaces.find((s) => s.kind === 'shared' && s.status === 'active');
       const source = personal();
       if (!source) throw Error('Origem indisponível.');
@@ -442,7 +447,7 @@ document.addEventListener('click', async (e) => {
       }
       dialog(
         'Copiar meus dados',
-        `<p>Encontramos ${count} listas, lançamentos ou metas no espaço pessoal. Será uma cópia independente, visível para os dois.</p><label>O que copiar<select name="copyArea"><option value="both">Compras e financeiro</option><option value="shopping">Somente compras</option><option value="finance">Somente financeiro</option></select></label><p>O destino precisa estar vazio. Os dados pessoais originais serão preservados.</p>`,
+        `<p>${count ? `Encontramos ${count} listas, lançamentos ou metas no seu espaço pessoal.` : 'Não encontramos listas, lançamentos ou metas no seu espaço pessoal.'}</p><label>O que levar para o casal<select name="copyArea"><option value="none">Começar vazio</option><option value="both">Compras e financeiro</option><option value="shopping">Somente compras</option><option value="finance">Somente financeiro</option></select></label><ul class="field-help"><li><strong>Começar vazio:</strong> o espaço do casal começa sem dados. Seus dados pessoais continuam só em Meu espaço.</li><li><strong>Compras e financeiro:</strong> cria uma cópia das suas listas, lançamentos e metas no espaço do casal.</li><li><strong>Somente compras:</strong> copia só as suas listas de compras.</li><li><strong>Somente financeiro:</strong> copia só lançamentos e metas.</li></ul><p>A cópia é independente: depois de copiar, mudanças no seu espaço pessoal não aparecem no casal, e o contrário também vale. O espaço do casal precisa estar vazio para receber a cópia. Os dados originais são preservados.</p>`,
         'Confirmar cópia',
       );
       $('#workspace-form').dataset.operationId = crypto.randomUUID();
