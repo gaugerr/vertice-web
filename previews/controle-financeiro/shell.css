@@ -419,8 +419,8 @@ main#main:focus {
 /* Cabeçalho da gaveta: área atual em destaque e seletor de espaço logo abaixo. */
 dialog.area-drawer .drawer-context {
   display: grid;
-  gap: 10px;
-  padding: 0 0 14px;
+  gap: 6px;
+  padding: 0 0 10px;
   margin-bottom: 6px;
   border-bottom: 1px solid #302837;
 }
@@ -438,4 +438,10 @@ dialog.area-drawer .drawer-context .workspace-bar {
 }
 dialog.area-drawer .drawer-context select {
   border-color: #4a3f5c;
+}
+/* "Espaço" fica na mesma linha do seletor, para o cabeçalho não crescer. */
+dialog.area-drawer .drawer-context .workspace-bar label {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
 }
