@@ -258,6 +258,18 @@
           <span data-icon="close"></span>
         </button>
       </div>
+      <div class="drawer-context">
+        <p class="drawer-area" id="drawer-area-name">Compras</p>
+        <div class="workspace-bar">
+          <label
+            >Espaço<select id="workspace-selector" aria-label="Espaço ativo">
+              <option>Carregando…</option>
+            </select></label
+          ><button class="text-button" id="workspace-manage">Compartilhar</button
+          ><button class="text-button" id="workspace-login" hidden>Entrar com Google</button
+          ><button class="text-button" id="workspace-logout" hidden>Sair</button>
+        </div>
+      </div>
       <nav aria-label="Menu do Vértice">
         <div data-drawer-area="shopping" hidden>
           <p class="nav-label">Compras</p>
@@ -305,15 +317,6 @@
           <span data-icon="settings"></span><span>Configurações</span>
         </button>
       </nav>
-      <div class="workspace-bar">
-        <label
-          >Espaço<select id="workspace-selector" aria-label="Espaço ativo">
-            <option>Carregando…</option>
-          </select></label
-        ><button class="text-button" id="workspace-manage">Compartilhar</button
-        ><button class="text-button" id="workspace-login" hidden>Entrar com Google</button
-        ><button class="text-button" id="workspace-logout" hidden>Sair</button>
-      </div>
       <p id="workspace-menu-message" role="status"></p>
     </dialog>
     <div id="sync-panel" popover>

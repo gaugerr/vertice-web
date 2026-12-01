@@ -56,6 +56,7 @@ import { financeTitles, financeRoute, financeView } from './finance-navigation.m
     document.querySelectorAll('[data-drawer-area]').forEach((g) => {
       g.hidden = g.dataset.drawerArea !== drawerArea;
     });
+    document.getElementById('drawer-area-name').textContent = names[drawerArea];
     document.getElementById('settings-area').hidden = next !== 'settings';
     // A barra inferior é só do financeiro; em Configurações ela sumiria junto com a área.
     document.getElementById('finance-tabs').hidden = next !== 'finance';
