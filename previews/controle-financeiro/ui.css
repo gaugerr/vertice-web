@@ -854,14 +854,6 @@ footer {
   .fixed-summary small {
     font-size: 11px;
   }
-  .transaction {
-    grid-template-columns: 34px minmax(0, 1fr) minmax(80px, auto);
-    gap: 10px;
-  }
-  .transaction .txn-actions {
-    grid-column: 2/-1;
-    justify-content: flex-end;
-  }
   .txn-info strong {
     font-size: 13px;
   }
@@ -929,15 +921,6 @@ footer {
   }
   .monthly-result strong {
     font-size: 30px;
-  }
-  .transaction {
-    grid-template-columns: minmax(0, 1fr) minmax(75px, auto);
-  }
-  .transaction > .txn-icon {
-    display: none;
-  }
-  .transaction .txn-actions {
-    grid-column: 1/-1;
   }
   .financial-filters {
     grid-template-columns: 1fr;
@@ -1053,24 +1036,6 @@ footer {
 }
 #finance-area:not([data-view='overview']) .competence-note summary {
   min-height: 32px;
-}
-@media (min-width: 361px) and (max-width: 640px) {
-  .transaction > .txn-icon {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-  }
-  .transaction > .txn-info {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
-  .transaction > .txn-amount {
-    grid-column: 3;
-    grid-row: 1;
-  }
-  .transaction .txn-actions {
-    grid-column: 3;
-    grid-row: 2;
-  }
 }
 .overview-balance {
   gap: 0;
@@ -2099,70 +2064,10 @@ dialog.area-drawer {
     font-size: clamp(13px, 3.6vw, 16px);
   }
 }
-/* Contas fixas: sem ícone, a linha tem três colunas (texto, valor, ações). */
-.fixed-summary + .main-grid .transaction {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-}
-.fixed-summary + .main-grid .transaction > .txn-info > strong {
-  grid-column: 1 / 3;
-  grid-row: 1;
-}
-.fixed-summary + .main-grid .transaction > .txn-info > small {
-  grid-column: 1;
-}
-.fixed-summary + .main-grid .transaction > .txn-info > small {
-  grid-row: 2;
-}
-.fixed-summary + .main-grid .transaction > .txn-info > .record-note {
-  grid-column: 1 / 4;
-  grid-row: 3;
-}
-.fixed-summary + .main-grid .transaction > .txn-side {
-  grid-column: 2 / 4;
-  grid-row: 2;
-  justify-self: end;
-}
-.fixed-summary + .main-grid .transaction > .txn-actions {
-  grid-column: 3;
-  grid-row: 1;
-}
 /* Totais de Contas fixas cabem no card em telas estreitas. */
 @media (max-width: 640px) {
   .fixed-summary strong {
     font-size: clamp(14px, 4vw, 18px);
-  }
-}
-/* Telas muito estreitas: sem ícone, nome na linha de cima e valor embaixo, à direita. */
-@media (max-width: 360px) {
-  .transaction {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-  }
-  .transaction > .txn-icon {
-    display: none;
-  }
-  .transaction > .txn-info > strong {
-    grid-column: 1 / 3;
-    grid-row: 1;
-  }
-  .transaction > .txn-info > small {
-    grid-column: 1 / 3;
-    grid-row: 2;
-  }
-  .transaction > .txn-side {
-    grid-column: 1 / 4;
-    grid-row: 3;
-    justify-self: end;
-  }
-  .transaction > .txn-actions {
-    grid-column: 3;
-    grid-row: 1;
-  }
-  .fixed-summary + .main-grid .transaction > .txn-info > small {
-    grid-column: 1 / 3;
-  }
-  .fixed-summary + .main-grid .transaction > .txn-side {
-    grid-column: 1 / 4;
-    grid-row: 3;
   }
 }
 /* Telas muito estreitas: o valor encolhe para continuar em uma linha. */
@@ -2301,5 +2206,103 @@ html[data-app-loading] .app-skeleton {
   .search-field input {
     padding-left: 36px;
     padding-right: 8px;
+  }
+}
+
+/* Cartão de lançamento e conta fixa: uma linha compacta.
+   Linha 1: ícone | nome | valor | menu. Linha 2: categoria, data e observação. */
+.transaction {
+  grid-template-columns: 34px minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  row-gap: 2px;
+  align-items: center;
+  align-content: center;
+  line-height: normal;
+  padding: 10px 6px 10px 12px;
+}
+.transaction > .txn-icon {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: 34px;
+  height: 34px;
+  margin: 0;
+}
+.transaction > .txn-info {
+  display: contents;
+}
+.transaction > .txn-info > strong {
+  grid-column: 2 / 4;
+  grid-row: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+  padding: 0;
+}
+.transaction > .txn-info > small {
+  grid-column: 2 / 4;
+  grid-row: 2;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+.transaction > .txn-info > .record-note {
+  grid-column: 2 / 5;
+  grid-row: 4;
+  margin: 0;
+  font-size: 11px;
+}
+.transaction > .txn-side {
+  grid-column: 2 / 5;
+  grid-row: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  justify-self: end;
+  gap: 6px;
+  min-width: 0;
+}
+.transaction > .txn-side .txn-amount {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.transaction > .txn-actions {
+  grid-column: 4;
+  grid-row: 1;
+  align-self: center;
+  margin: 0;
+}
+/* Até 360 px não cabem ícone, nome e valor na mesma linha: o valor vai para a última linha. */
+@media (max-width: 360px) {
+  .transaction {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .transaction > .txn-icon {
+    display: none;
+  }
+  .transaction > .txn-info > strong {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .transaction > .txn-info > small {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
+  .transaction > .txn-side {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    justify-self: end;
+  }
+  .transaction > .txn-actions {
+    grid-column: 2;
+    grid-row: 1;
   }
 }

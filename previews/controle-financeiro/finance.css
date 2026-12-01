@@ -164,31 +164,6 @@ textarea {
 #financial-dialog .form-grid {
   margin-bottom: 17px;
 }
-.transaction .txn-info {
-  align-self: center;
-}
-.financial-filters + div .transaction {
-  align-items: flex-start;
-}
-.financial-filters + div .txn-icon {
-  margin-top: 3px;
-}
-.financial-filters + div .txn-amount,
-.financial-filters + div .txn-actions {
-  margin-top: 8px;
-}
-.fixed-summary + .main-grid .transaction {
-  align-items: flex-start;
-}
-.fixed-summary + .main-grid .txn-amount {
-  margin-top: 4px;
-}
-.fixed-summary + .main-grid .txn-info strong {
-  line-height: 1.5;
-}
-.fixed-summary + .main-grid .txn-icon {
-  display: none;
-}
 #financial-dialog p.muted {
   line-height: 1.8;
   margin: 15px 0;
@@ -235,29 +210,8 @@ textarea {
     font-size: 17px;
     white-space: nowrap;
   }
-  .transaction {
-    flex-wrap: wrap;
-  }
-  .txn-info {
-    flex-basis: 35%;
-  }
-  .txn-actions {
-    margin-left: auto;
-  }
   .record-note {
     font-size: 11px;
-  }
-  .financial-filters + div .txn-actions {
-    flex-basis: 100%;
-    justify-content: flex-end;
-    margin-top: 0;
-  }
-  .fixed-summary + .main-grid .txn-actions {
-    width: 100%;
-    justify-content: flex-end;
-  }
-  .fixed-summary + .main-grid .txn-info {
-    flex-basis: 45%;
   }
   .catalog-row {
     gap: 9px;
