@@ -2306,3 +2306,24 @@ html[data-app-loading] .app-skeleton {
     grid-row: 1;
   }
 }
+
+/* Lançamento: Hoje, Ontem e a data ficam numa linha só; a barra de botões não cobre o fim do formulário. */
+#financial-form[data-kind='entry'] .date-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#financial-form[data-kind='entry'] .date-field > legend {
+  flex-basis: 100%;
+}
+#financial-form[data-kind='entry'] .date-chips {
+  display: contents;
+}
+#financial-form[data-kind='entry'] .date-field input[type='date'] {
+  flex: 1 1 150px;
+}
+#financial-form[data-kind='entry'] .dialog-actions {
+  position: static;
+  margin-top: 20px;
+}
