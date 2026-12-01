@@ -49,6 +49,10 @@ import { financeTitles, financeRoute, financeView } from './finance-navigation.m
     document.body.className = 'area-' + next;
     document.getElementById('shopping-area').hidden = next !== 'shopping';
     document.getElementById('finance-area').hidden = next !== 'finance';
+    // A gaveta mostra só as seções da área aberta; Configurações fica sempre.
+    document.querySelectorAll('[data-drawer-area]').forEach((g) => {
+      g.hidden = g.dataset.drawerArea !== next;
+    });
     document.getElementById('settings-area').hidden = next !== 'settings';
     document.getElementById('finance-tabs').hidden = !['finance', 'settings'].includes(next);
     if (next === 'settings')
@@ -133,6 +137,12 @@ import { financeTitles, financeRoute, financeView } from './finance-navigation.m
   document.getElementById('menu-close').addEventListener('click', closeMenu);
   // Único acesso às configurações quando a barra de seções está oculta (espaço bloqueado).
   document.getElementById('menu-settings').addEventListener('click', () => navigate('settings'));
+  // Itens da gaveta de Compras: a tela de compras recebe o caminho pelo iframe.
+  document
+    .querySelectorAll('[data-shopping-path]')
+    .forEach((b) =>
+      b.addEventListener('click', () => navigate('shopping', b.dataset.shoppingPath)),
+    );
   // Itens da gaveta que levam a uma tela do financeiro (Orçamentos, Contas, Patrimônio etc.).
   document.querySelectorAll('[data-drawer-view]').forEach((b) =>
     b.addEventListener('click', () => {

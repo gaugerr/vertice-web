@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { ShoppingList } from '../../../domain/models/shopping';
 import { Plus, ShoppingBasket, ArrowRight } from 'lucide-react';
 import { useRepository } from '../../../app/repository-context';
@@ -25,6 +25,10 @@ export default function ListsPage() {
         : undefined) ?? dialog.source)
     : undefined;
   const [status, setStatus] = useState<'active' | 'completed'>('active');
+  // Aba pela URL (?status=completed), usada pelo menu lateral da preview.
+  const [params] = useSearchParams();
+  const requestedStatus = params.get('status') === 'completed' ? 'completed' : 'active';
+  useEffect(() => setStatus(requestedStatus), [requestedStatus]);
   const visible =
     result.status === 'ready'
       ? result.data
