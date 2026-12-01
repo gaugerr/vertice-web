@@ -1739,36 +1739,6 @@ dialog.area-drawer {
 .money-input:focus-within {
   border-color: #b69bff;
 }
-.date-field {
-  display: grid;
-  gap: 8px;
-}
-#financial-form[data-kind='entry'] .date-field > legend {
-  position: static;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  clip: auto;
-  font-size: 13px;
-  color: #d9d2e6;
-}
-.date-chips {
-  display: flex;
-  gap: 8px;
-}
-.chip {
-  min-height: 38px;
-  padding: 0 14px;
-  border: 1px solid #3a334a;
-  border-radius: 999px;
-  background: #1d1926;
-  color: #d9d2e6;
-  font-size: 13px;
-  font-weight: 600;
-}
-.chip:hover {
-  background: #2b2639;
-}
 .field-hint {
   margin: 4px 0 0 30px;
   font-size: 12px;
@@ -1798,9 +1768,6 @@ dialog.area-drawer {
   }
   .type-switch span {
     min-height: 50px;
-  }
-  .chip {
-    min-height: 42px;
   }
 }
 
@@ -2307,22 +2274,7 @@ html[data-app-loading] .app-skeleton {
   }
 }
 
-/* Lançamento: Hoje, Ontem e a data ficam numa linha só; a barra de botões não cobre o fim do formulário. */
-#financial-form[data-kind='entry'] .date-field {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-#financial-form[data-kind='entry'] .date-field > legend {
-  flex-basis: 100%;
-}
-#financial-form[data-kind='entry'] .date-chips {
-  display: contents;
-}
-#financial-form[data-kind='entry'] .date-field input[type='date'] {
-  flex: 1 1 150px;
-}
+/* Lançamento: a barra de botões não cobre o fim do formulário. */
 #financial-form[data-kind='entry'] .dialog-actions {
   position: static;
   margin-top: 20px;

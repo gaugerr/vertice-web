@@ -728,7 +728,7 @@ function entryFormBody(original, source, copy, e, type, date) {
       .join('')}</datalist>
     <div id="entry-category">${categoryField(e.categoryId, type)}</div>
     <div id="entry-method">${methodField(e.paymentMethodId, type, Boolean(source && source.paymentMethodId === null))}</div>
-    <fieldset class="date-field"><legend>Data</legend><div class="date-chips"><button type="button" class="chip" data-date-chip="today">Hoje</button><button type="button" class="chip" data-date-chip="yesterday">Ontem</button></div><input name="date" type="date" required value="${date}"></fieldset>
+    <label class="field-date">Data<input name="date" type="date" required value="${date}"></label>
     <div class="paid-field"><label class="check-label"><input name="paid" type="checkbox" ${paid ? 'checked' : ''}> <span id="paid-label">${hint.label}</span></label><p class="field-hint" id="paid-hint">${hint.hint}</p></div>
     <details class="entry-details"${source?.seriesId ? ' open' : ''}><summary>Parcelar, repetir e mais opções</summary>
       <label>Conta<select name="walletId">${walletOptions(e.walletId)}</select></label>
@@ -1051,14 +1051,6 @@ $('#financial-form').addEventListener(
 $('#financial-form').addEventListener('input', (e) => {
   e.target.removeAttribute('aria-invalid');
   if (['amount', 'date', 'seriesCount'].includes(e.target.name)) updateEntryHints();
-});
-$('#financial-form').addEventListener('click', (e) => {
-  const chip = e.target.closest('[data-date-chip]');
-  if (!chip) return;
-  const d = new Date(today() + 'T12:00:00Z');
-  if (chip.dataset.dateChip === 'yesterday') d.setUTCDate(d.getUTCDate() - 1);
-  $('#financial-form [name=date]').value = d.toISOString().slice(0, 10);
-  updateEntryHints();
 });
 let savingFinancial = false;
 $('#financial-form').addEventListener('submit', async (e) => {
