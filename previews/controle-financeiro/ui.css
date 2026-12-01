@@ -395,7 +395,7 @@ body.area-settings main#main {
 }
 .transaction {
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) minmax(90px, auto) auto;
+  grid-template-columns: 38px minmax(0, 1fr) auto auto;
   gap: 12px;
   padding: 18px 0;
   border-color: var(--border);
@@ -417,12 +417,17 @@ body.area-settings main#main {
   border-radius: 12px;
   background: #2b2338;
 }
+.txn-side {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  text-align: right;
+}
 .txn-amount {
-  font-size: 14px;
-  font-weight: 550;
-  max-width: 220px;
-  overflow-wrap: anywhere;
-  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   color: var(--pink);
 }
 .txn-amount.green {
@@ -1446,7 +1451,7 @@ dialog.area-drawer {
   align-self: start;
 }
 .transaction > .txn-side .txn-amount {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 650;
 }
 .txn-state {
@@ -1497,7 +1502,8 @@ dialog.area-drawer {
   grid-row: 1;
   min-width: 0;
   padding-right: 8px;
-  line-height: 38px;
+  line-height: 20px;
+  overflow-wrap: break-word;
 }
 .transaction > .txn-info > small {
   grid-column: 2;
@@ -1505,6 +1511,7 @@ dialog.area-drawer {
   align-self: center;
   min-width: 0;
   line-height: 20px;
+  overflow-wrap: anywhere;
 }
 .transaction > .txn-info > .record-note {
   grid-column: 2 / 4;
@@ -1514,6 +1521,7 @@ dialog.area-drawer {
 .transaction > .txn-side {
   grid-column: 3;
   grid-row: 2;
+  justify-self: end;
   align-self: center;
   flex-direction: row;
   align-items: center;
@@ -2095,10 +2103,66 @@ dialog.area-drawer {
 .fixed-summary + .main-grid .transaction {
   grid-template-columns: minmax(0, 1fr) auto auto;
 }
+.fixed-summary + .main-grid .transaction > .txn-info > strong {
+  grid-column: 1 / 3;
+  grid-row: 1;
+}
+.fixed-summary + .main-grid .transaction > .txn-info > small {
+  grid-column: 1;
+}
+.fixed-summary + .main-grid .transaction > .txn-info > small {
+  grid-row: 2;
+}
+.fixed-summary + .main-grid .transaction > .txn-info > .record-note {
+  grid-column: 1 / 4;
+  grid-row: 3;
+}
+.fixed-summary + .main-grid .transaction > .txn-side {
+  grid-column: 2 / 4;
+  grid-row: 2;
+  justify-self: end;
+}
+.fixed-summary + .main-grid .transaction > .txn-actions {
+  grid-column: 3;
+  grid-row: 1;
+}
 /* Totais de Contas fixas cabem no card em telas estreitas. */
 @media (max-width: 640px) {
   .fixed-summary strong {
     font-size: clamp(14px, 4vw, 18px);
+  }
+}
+/* Telas muito estreitas: sem ícone, nome na linha de cima e valor embaixo, à direita. */
+@media (max-width: 360px) {
+  .transaction {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .transaction > .txn-icon {
+    display: none;
+  }
+  .transaction > .txn-info > strong {
+    grid-column: 1 / 3;
+    grid-row: 1;
+  }
+  .transaction > .txn-info > small {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
+  .transaction > .txn-side {
+    grid-column: 1 / 4;
+    grid-row: 3;
+    justify-self: end;
+  }
+  .transaction > .txn-actions {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .fixed-summary + .main-grid .transaction > .txn-info > small {
+    grid-column: 1 / 3;
+  }
+  .fixed-summary + .main-grid .transaction > .txn-side {
+    grid-column: 1 / 4;
+    grid-row: 3;
   }
 }
 /* Telas muito estreitas: o valor encolhe para continuar em uma linha. */
