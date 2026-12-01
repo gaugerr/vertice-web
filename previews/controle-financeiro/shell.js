@@ -53,10 +53,8 @@ import { financeTitles, financeRoute, financeView } from './finance-navigation.m
     document.getElementById('finance-tabs').hidden = !['finance', 'settings'].includes(next);
     if (next === 'settings')
       document.querySelectorAll('#finance-tabs [data-view]').forEach((b) => {
-        const active = b.dataset.view === 'more';
-        b.classList.toggle('active', active);
-        if (active) b.setAttribute('aria-current', 'page');
-        else b.removeAttribute('aria-current');
+        b.classList.remove('active');
+        b.removeAttribute('aria-current');
       });
     breadcrumb();
     requestAnimationFrame(resizeShoppingFrame);
@@ -135,13 +133,22 @@ import { financeTitles, financeRoute, financeView } from './finance-navigation.m
   document.getElementById('menu-close').addEventListener('click', closeMenu);
   // Único acesso às configurações quando a barra de seções está oculta (espaço bloqueado).
   document.getElementById('menu-settings').addEventListener('click', () => navigate('settings'));
-  // "Mais" no menu, para telas estreitas (na barra, ele só aparece no desktop).
-  document.getElementById('menu-more').addEventListener('click', () => {
-    financialView = 'more';
-    enteringFinance = true;
-    navigate('finance');
-    window.dispatchEvent(new CustomEvent('vertice:finance-navigate', { detail: { view: 'more' } }));
-  });
+  // Itens da gaveta que levam a uma tela do financeiro (Orçamentos, Contas, Patrimônio etc.).
+  document.querySelectorAll('[data-drawer-view]').forEach((b) =>
+    b.addEventListener('click', () => {
+      closeMenu();
+      financialView = b.dataset.drawerView;
+      enteringFinance = true;
+      navigate('finance');
+      window.dispatchEvent(
+        new CustomEvent('vertice:finance-navigate', { detail: { view: financialView } }),
+      );
+    }),
+  );
+  // Categorias e formas abrem o diálogo de cadastro; a gaveta fecha antes, para não empilhar.
+  document
+    .querySelectorAll('#app-menu [data-catalog]')
+    .forEach((b) => b.addEventListener('click', closeMenu));
   menu.addEventListener('close', () => toggle.setAttribute('aria-expanded', 'false'));
   menu.addEventListener('click', (e) => {
     if (e.target === menu) closeMenu();

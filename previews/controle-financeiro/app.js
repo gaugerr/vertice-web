@@ -552,8 +552,8 @@ function render() {
   $('#page-subtitle').hidden = !screens[view][1];
   $('#page-subtitle').textContent = screens[view][1];
   $('#month').textContent = monthName();
-  $('#finance-area .toolbar').hidden = ['goals', 'more', 'wallets'].includes(view);
-  $('#new-entry').hidden = ['more', 'wallets'].includes(view);
+  $('#finance-area .toolbar').hidden = ['goals', 'wallets'].includes(view);
+  $('#new-entry').hidden = view === 'wallets';
   if (planningViews.includes(view)) planningView = view;
   $('#planning-tabs').hidden = !planningViews.includes(view);
   document.querySelectorAll('#planning-tabs [data-view]').forEach((b) => {
@@ -613,9 +613,6 @@ function render() {
       sourceSplit() +
       topExpenses() +
       monthComparison();
-  else if (view === 'more')
-    $('#content').innerHTML =
-      `<section class="panel more-links" aria-label="Mais opções do financeiro"><button data-view="wallets">${icon('wallet')}Contas e saldos ${icon('right')}</button><button class="more-analysis" data-view="analysis">${icon('chart')}Análises ${icon('right')}</button><button data-view="wealth">${icon('target')}Patrimônio ${icon('right')}</button></section>`;
   else if (view === 'wallets') $('#content').innerHTML = walletsPage();
   else if (view === 'wealth')
     $('#content').innerHTML =

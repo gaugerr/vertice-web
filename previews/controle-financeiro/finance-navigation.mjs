@@ -6,9 +6,8 @@ export const financeTitles = {
   fixed: 'Planejamento · Contas fixas',
   goals: 'Planejamento · Metas',
   analysis: 'Análises',
-  more: 'Mais',
-  wealth: 'Mais · Patrimônio',
-  wallets: 'Mais · Contas',
+  wealth: 'Patrimônio',
+  wallets: 'Contas',
 };
 export function financeGroup(view) {
   return planningViews.includes(view)

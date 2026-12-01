@@ -117,8 +117,6 @@
       <button data-view="planning">
         <span data-icon="planning"></span><small>Planejamento</small>
       </button>
-      <button data-view="analysis"><span data-icon="chart"></span><small>Análises</small></button>
-      <button data-view="more"><span data-icon="more"></span><small>Mais</small></button>
     </nav>
 
     <p id="workspace-message" role="status"></p>
@@ -276,9 +274,34 @@
         </button>
       </div>
       <nav aria-label="Menu do Vértice">
-        <button type="button" id="menu-more" class="menu-mobile-only" data-menu-view="more">
-          <span data-icon="more"></span><span>Mais</span>
+        <p class="nav-label">Planejar</p>
+        <button type="button" data-drawer-view="budget">
+          <span data-icon="planning"></span><span>Orçamentos</span>
         </button>
+        <button type="button" data-drawer-view="fixed">
+          <span data-icon="planning"></span><span>Contas fixas</span>
+        </button>
+        <button type="button" data-drawer-view="goals">
+          <span data-icon="target"></span><span>Metas</span>
+        </button>
+        <p class="nav-label">Acompanhar</p>
+        <button type="button" data-drawer-view="analysis">
+          <span data-icon="chart"></span><span>Análises</span>
+        </button>
+        <button type="button" data-drawer-view="wealth">
+          <span data-icon="target"></span><span>Patrimônio</span>
+        </button>
+        <p class="nav-label">Cadastros</p>
+        <button type="button" data-drawer-view="wallets">
+          <span data-icon="wallet"></span><span>Contas</span>
+        </button>
+        <button type="button" data-catalog="categories">
+          <span data-icon="edit"></span><span>Categorias</span>
+        </button>
+        <button type="button" data-catalog="methods">
+          <span data-icon="edit"></span><span>Formas de pagamento</span>
+        </button>
+        <p class="nav-label">Aplicativo</p>
         <button type="button" id="menu-settings" data-settings-section="settings-area">
           <span data-icon="settings"></span><span>Configurações</span>
         </button>
