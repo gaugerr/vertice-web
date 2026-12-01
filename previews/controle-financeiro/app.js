@@ -1,4 +1,15 @@
 import { icon, hydrateIcons } from './ui.mjs';
+// Categorias guardam um caractere antigo; a tela mostra o ícone equivalente, sem alterar os dados.
+const categoryIconNames = {
+  '↙': 'wallet',
+  '⌂': 'home',
+  '◈': 'category',
+  '♧': 'shopping',
+  '♡': 'people',
+  '↗': 'card',
+  '◎': 'target',
+};
+const categoryIcon = (glyph) => icon(categoryIconNames[glyph] ?? 'category');
 import { finishAppLoading } from './app-loading.mjs';
 import {
   stopSeries,
@@ -312,7 +323,7 @@ function row(e, full = false, grouped = false) {
   const date = e.paymentDate
     ? `${e.paid ? 'Pago' : 'Último pagamento'} em ${dateName(e.paymentDate)}`
     : dateName(e.date);
-  return `<article class="transaction"><span class="txn-icon ${e.type === 'income' ? 'income' : ''}" aria-hidden="true">${esc(c.icon)}</span><div class="txn-info"><strong>${esc(e.name)}${e.seriesId ? ` · ${e.seriesIndex}/${e.seriesCount}` : ''}</strong><small>${esc(c.name)}${!c.active ? ' · arquivada' : ''}${source}${grouped ? '' : ' · ' + date}</small>${e.observation ? `<p class="record-note">${esc(e.observation)}</p>` : ''}</div><div class="txn-side"><div class="txn-amount ${e.type === 'income' ? 'green' : ''}">${e.type === 'income' ? '+' : '−'} ${money(e.amount)}</div>${statusHtml}</div>${full ? `<div class="txn-actions">${fixed ? `<details class="row-menu"><summary aria-label="Mais ações de ${esc(e.name)}">${icon('more')}</summary><div class="row-menu-items">${e.paid ? '' : `<button data-fixed-action="pay" data-id="${esc(e.accountId)}">${icon('check')}Pagar</button>`}<button data-fixed-action="details" data-id="${esc(e.accountId)}">${icon('search')}Detalhes</button></div></details>` : `<details class="row-menu"><summary aria-label="Mais ações de ${esc(e.name)}">${icon('more')}</summary><div class="row-menu-items"><button data-entry-edit="${esc(e.id)}">${icon('edit')}Editar</button><button data-entry-copy="${esc(e.id)}">${icon('copy')}Copiar</button><button class="danger-action" data-entry-delete="${esc(e.id)}">${icon('trash')}Excluir</button></div></details>`}</div>` : ''}</article>`;
+  return `<article class="transaction"><span class="txn-icon ${e.type === 'income' ? 'income' : ''}" aria-hidden="true">${categoryIcon(c.icon)}</span><div class="txn-info"><strong>${esc(e.name)}${e.seriesId ? ` · ${e.seriesIndex}/${e.seriesCount}` : ''}</strong><small>${esc(c.name)}${!c.active ? ' · arquivada' : ''}${source}${grouped ? '' : ' · ' + date}</small>${e.observation ? `<p class="record-note">${esc(e.observation)}</p>` : ''}</div><div class="txn-side"><div class="txn-amount ${e.type === 'income' ? 'green' : ''}">${e.type === 'income' ? '+' : '−'} ${money(e.amount)}</div>${statusHtml}</div>${full ? `<div class="txn-actions">${fixed ? `<details class="row-menu"><summary aria-label="Mais ações de ${esc(e.name)}">${icon('more')}</summary><div class="row-menu-items">${e.paid ? '' : `<button data-fixed-action="pay" data-id="${esc(e.accountId)}">${icon('check')}Pagar</button>`}<button data-fixed-action="details" data-id="${esc(e.accountId)}">${icon('search')}Detalhes</button></div></details>` : `<details class="row-menu"><summary aria-label="Mais ações de ${esc(e.name)}">${icon('more')}</summary><div class="row-menu-items"><button data-entry-edit="${esc(e.id)}">${icon('edit')}Editar</button><button data-entry-copy="${esc(e.id)}">${icon('copy')}Copiar</button><button class="danger-action" data-entry-delete="${esc(e.id)}">${icon('trash')}Excluir</button></div></details>`}</div>` : ''}</article>`;
 }
 function budgetItems() {
   const limits = budgetsFor(state, month);
