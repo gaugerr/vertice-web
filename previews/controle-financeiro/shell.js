@@ -43,15 +43,18 @@ import { financeTitles, financeRoute, financeView } from './finance-navigation.m
           : 'Configurações';
     document.title = `${names[area]} · Vértice`;
   }
+  // Última área de Compras ou Financeiro, usada pela gaveta enquanto Configurações está aberta.
+  let drawerArea = 'shopping';
   function applyArea(next, save = true) {
     if (!Object.hasOwn(names, next)) next = 'shopping';
     area = next;
     document.body.className = 'area-' + next;
     document.getElementById('shopping-area').hidden = next !== 'shopping';
     document.getElementById('finance-area').hidden = next !== 'finance';
-    // A gaveta mostra só as seções da área aberta; Configurações fica sempre.
+    // A gaveta mostra as seções da última área usada (Compras ou Financeiro); Configurações fica sempre.
+    if (next === 'shopping' || next === 'finance') drawerArea = next;
     document.querySelectorAll('[data-drawer-area]').forEach((g) => {
-      g.hidden = g.dataset.drawerArea !== next;
+      g.hidden = g.dataset.drawerArea !== drawerArea;
     });
     document.getElementById('settings-area').hidden = next !== 'settings';
     document.getElementById('finance-tabs').hidden = !['finance', 'settings'].includes(next);
