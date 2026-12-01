@@ -57,7 +57,8 @@ import { financeTitles, financeRoute, financeView } from './finance-navigation.m
       g.hidden = g.dataset.drawerArea !== drawerArea;
     });
     document.getElementById('settings-area').hidden = next !== 'settings';
-    document.getElementById('finance-tabs').hidden = !['finance', 'settings'].includes(next);
+    // A barra inferior é só do financeiro; em Configurações ela sumiria junto com a área.
+    document.getElementById('finance-tabs').hidden = next !== 'finance';
     if (next === 'settings')
       document.querySelectorAll('#finance-tabs [data-view]').forEach((b) => {
         b.classList.remove('active');
@@ -141,11 +142,17 @@ import { financeTitles, financeRoute, financeView } from './finance-navigation.m
   // Único acesso às configurações quando a barra de seções está oculta (espaço bloqueado).
   document.getElementById('menu-settings').addEventListener('click', () => navigate('settings'));
   // Itens da gaveta de Compras: a tela de compras recebe o caminho pelo iframe.
-  document
-    .querySelectorAll('[data-shopping-path]')
-    .forEach((b) =>
-      b.addEventListener('click', () => navigate('shopping', b.dataset.shoppingPath)),
-    );
+  document.querySelectorAll('[data-shopping-path]').forEach((b) =>
+    b.addEventListener('click', () =>
+      // O carimbo de tempo faz a URL mudar a cada toque, mesmo na mesma aba.
+      navigate(
+        'shopping',
+        b.dataset.shoppingPath.includes('status=')
+          ? `${b.dataset.shoppingPath}&t=${Date.now()}`
+          : b.dataset.shoppingPath,
+      ),
+    ),
+  );
   // Itens da gaveta que levam a uma tela do financeiro (Orçamentos, Contas, Patrimônio etc.).
   document.querySelectorAll('[data-drawer-view]').forEach((b) =>
     b.addEventListener('click', () => {
@@ -188,9 +195,6 @@ import { financeTitles, financeRoute, financeView } from './finance-navigation.m
       breadcrumb();
     }
   });
-  document
-    .getElementById('shopping-settings')
-    .addEventListener('click', () => navigate('shopping', '/settings'));
   window.addEventListener('popstate', readLocation);
   window.addEventListener('hashchange', readLocation);
   document.getElementById('main').tabIndex = -1;

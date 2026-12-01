@@ -112,7 +112,8 @@ async function boot() {
     if (event.origin !== window.location.origin || event.source !== window.parent) return;
     if (
       event.data?.type === 'vertice:shopping-navigate' &&
-      ['/', '/?status=completed', '/settings'].includes(event.data.path)
+      (['/', '/settings'].includes(event.data.path) ||
+        /^\/\?status=completed(&t=\d+)?$/.test(String(event.data.path)))
     )
       router.navigate(event.data.path);
   });

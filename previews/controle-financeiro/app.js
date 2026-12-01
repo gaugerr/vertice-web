@@ -578,6 +578,10 @@ function render() {
   $('#new-entry').setAttribute('aria-label', newEntryLabel);
   $('#new-entry').disabled = Boolean(loadError);
   document.querySelectorAll('[data-catalog]').forEach((b) => (b.disabled = Boolean(loadError)));
+  // Análises, Patrimônio e Contas não têm botão na barra: o ☰ mostra que a tela está na gaveta.
+  document
+    .getElementById('menu-toggle')
+    .classList.toggle('has-current', ['analysis', 'wealth', 'wallets'].includes(view));
   document.querySelectorAll('#finance-tabs [data-view]').forEach((b) => {
     b.classList.toggle('active', b.dataset.view === financeGroup(view));
     if (b.dataset.view === financeGroup(view)) b.setAttribute('aria-current', 'page');

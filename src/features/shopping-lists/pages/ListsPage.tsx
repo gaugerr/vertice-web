@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { ShoppingList } from '../../../domain/models/shopping';
 import { Plus, ShoppingBasket, ArrowRight } from 'lucide-react';
 import { useRepository } from '../../../app/repository-context';
@@ -28,7 +28,9 @@ export default function ListsPage() {
   // Aba pela URL (?status=completed), usada pelo menu lateral da preview.
   const [params] = useSearchParams();
   const requestedStatus = params.get('status') === 'completed' ? 'completed' : 'active';
-  useEffect(() => setStatus(requestedStatus), [requestedStatus]);
+  // A chave muda a cada navegação, então pedir a mesma aba de novo também a seleciona.
+  const { key } = useLocation();
+  useEffect(() => setStatus(requestedStatus), [requestedStatus, key]);
   const visible =
     result.status === 'ready'
       ? result.data

@@ -403,3 +403,16 @@ main#main:focus {
     width: min(240px, 80vw);
   }
 }
+.menu-toggle.has-current {
+  border-color: var(--purple, #b69bff);
+  box-shadow: inset 0 0 0 1px var(--purple, #b69bff);
+}
+/* Telas baixas: a gaveta cabe sem rolar a lista de áreas. */
+@media (max-height: 760px) {
+  dialog.area-drawer nav button {
+    padding-block: 7px;
+  }
+  .area-drawer .nav-label {
+    margin-block: 8px 2px;
+  }
+}
