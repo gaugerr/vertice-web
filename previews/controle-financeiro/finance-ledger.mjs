@@ -6,7 +6,6 @@ import {
   adjacentMonth,
   saveEntry,
   isCreditEntry,
-  isCreditMethodId,
 } from './finance-domain.mjs';
 const fail = (message) => {
   throw Error(message);

@@ -21,6 +21,7 @@ import {
   summaryTotals,
   monthProjection,
   investedTotal,
+  savingsMessage,
   recentMonths,
   overviewData,
   saveCatalog,
@@ -124,8 +125,12 @@ function category(id) {
 function method(id) {
   return state.methods.find((m) => m.id === id)?.name || 'Não informado';
 }
+// Cache por estado e mês: cada alteração cria um estado novo, então o cache não fica obsoleto.
+let rowsCache = { state: null, month: null, value: null };
 function rows() {
-  return monthlyRows(state, month);
+  if (rowsCache.state !== state || rowsCache.month !== month)
+    rowsCache = { state, month, value: monthlyRows(state, month) };
+  return rowsCache.value;
 }
 function spend(id) {
   return rows()
@@ -189,31 +194,33 @@ function recentMonthsPanel() {
   const income = list.reduce((n, m) => n + m.income, 0);
   const invested = list.reduce((n, m) => n + m.invested, 0);
   const share = income > 0 ? Math.round((invested / income) * 100) : null;
+  const top = Math.max(1, ...list.map((m) => m.invested));
+  const compact = (cents) =>
+    new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 }).format(
+      cents / 100,
+    );
+  const short = (m) =>
+    new Date(m + '-15T12:00:00').toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+  const bars = list
+    .map((m) => {
+      if (!m.hasData)
+        return `<li class="month-bar" aria-label="${esc(monthName(m.month))}: sem dados"><span class="bar-track"></span><small>${short(m.month)}</small><em class="muted">—</em></li>`;
+      const negative = m.balance < 0;
+      return `<li class="month-bar${negative ? ' negative' : ''}" aria-label="${esc(monthName(m.month))}: guardado ${money(m.invested)}, ${negative ? 'saldo negativo de ' + money(-m.balance) : 'sobrou ' + money(m.balance)}"><span class="bar-track"><i style="height:${Math.round((m.invested / top) * 100)}%"></i></span><small>${short(m.month)}</small><strong>${compact(m.invested)}</strong>${negative ? '<em class="pink" aria-hidden="true">▼</em>' : ''}</li>`;
+    })
+    .join('');
   return panel(
     'Últimos 6 meses',
-    'Guardado e saldo de cada mês, pelos valores pagos.',
-    `${share === null ? '<p class="muted">Sem receitas pagas nos últimos 6 meses.</p>' : `<p>Você guardou <strong class="green">${share}%</strong> do que recebeu nesses meses.</p>`}<ul class="recent-months">${list
-      .map((m) => {
-        const label = monthName(m.month);
-        if (!m.hasData) return `<li><span>${label}</span><span class="muted">sem dados</span></li>`;
-        return `<li><span>${label}</span><span>Guardado ${money(m.invested)}</span><strong class="${m.balance < 0 ? 'pink' : 'green'}">${m.balance < 0 ? 'Saldo negativo ' : 'Sobrou '}${money(Math.abs(m.balance))}</strong></li>`;
-      })
-      .join('')}</ul>`,
+    'Valor guardado em cada mês. Em rosa, meses com saldo negativo.',
+    `${share === null ? '<p class="muted">Sem receitas pagas nos últimos 6 meses.</p>' : `<p>Você guardou <strong class="green">${share}%</strong> do que recebeu nesses meses.</p>`}<ul class="month-bars">${bars}</ul>`,
   );
 }
 function savingsPanel() {
   const t = summaryTotals(state, month);
-  const share = t.income > 0 ? Math.round((t.invested / t.income) * 100) : 0;
-  const phrase =
-    t.income <= 0
-      ? 'Sem receitas pagas neste mês.'
-      : t.invested === 0
-        ? 'Nada foi guardado neste mês.'
-        : `Você guardou ${share}% do que entrou neste mês.`;
   return panel(
     'Guardado no mês',
     'Lançamentos da categoria Reserva e Investimentos.',
-    `<p><strong class="green">${money(t.invested)}</strong></p><p class="muted">${phrase}</p>`,
+    `<p><strong class="green">${money(t.invested)}</strong></p><p class="muted">${savingsMessage(t)}</p>`,
   );
 }
 // Valor pago de uma despesa: o pagamento parcial, ou o total quando está marcada como paga.
@@ -251,7 +258,7 @@ function topExpenses() {
     'Maiores gastos do mês',
     'Despesas pagas, da maior para a menor.',
     top.length
-      ? `<ul class="top-expenses">${top.map((r) => `<li><span>${esc(r.name)}</span><strong>${money(paidExpenseValue(r))}</strong></li>`).join('')}</ul>`
+      ? `<ul class="top-expenses">${top.map((r) => `<li><button ${r.source === 'fixed' ? `data-fixed-open="${esc(r.accountId)}"` : `data-entry-edit="${esc(r.id)}"`}><span>${esc(r.name)}</span><strong>${money(paidExpenseValue(r))}</strong></button></li>`).join('')}</ul>`
       : empty('Nenhuma despesa paga neste mês.'),
   );
 }
@@ -1395,6 +1402,7 @@ document.addEventListener('click', async (e) => {
       refreshFormCatalogs();
     }
     if (b.dataset.entryEdit) openEntry(b.dataset.entryEdit);
+    if (b.dataset.fixedOpen) openDetails(b.dataset.fixedOpen);
     if (b.dataset.entryCopy) openEntry(b.dataset.entryCopy, true);
     if (
       b.dataset.entryDelete &&

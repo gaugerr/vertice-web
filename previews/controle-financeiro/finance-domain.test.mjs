@@ -15,6 +15,7 @@ import {
   monthProjection,
   investedTotal,
   recentMonths,
+  savingsMessage,
   overviewData,
   payFixed,
   correctPayment,
@@ -646,4 +647,13 @@ test('últimos meses trazem receita, guardado e saldo, com meses sem dados marca
     balance: 100000,
   });
   assert.equal(months[2].balance, -150000);
+});
+
+test('frase do guardado cobre sem receita, nada guardado e percentual', () => {
+  assert.equal(savingsMessage({ income: 0, invested: 0 }), 'Sem receitas pagas neste mês.');
+  assert.equal(savingsMessage({ income: 500000, invested: 0 }), 'Nada foi guardado neste mês.');
+  assert.equal(
+    savingsMessage({ income: 600000, invested: 200000 }),
+    'Você guardou 33% do que entrou neste mês.',
+  );
 });

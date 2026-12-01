@@ -530,23 +530,8 @@ body.area-settings main#main {
   gap: 10px;
   flex-wrap: wrap;
 }
-.line-chart {
-  height: auto;
-  min-height: 150px;
-}
-.chart-legend,
 .legend-row {
   font-size: 12px;
-}
-.chart-legend span:first-child {
-  color: var(--mint);
-}
-.donut {
-  width: 180px;
-  height: 180px;
-}
-.donut-center small {
-  font-size: 11px;
 }
 .legend-row {
   line-height: 1.6;
@@ -2222,4 +2207,35 @@ html[data-app-loading] .app-skeleton {
   width: 52px !important;
   height: 52px !important;
   border-radius: 50% !important;
+}
+
+/* Telas de até 360 px: Análises fica dentro de Mais, para a barra caber sem cortar abas. */
+@media (max-width: 360px) {
+  #finance-tabs [data-view='analysis'] {
+    display: none;
+  }
+  #finance-tabs [data-view='more'] {
+    display: flex;
+  }
+  #finance-tabs button {
+    padding: 6px 0;
+  }
+  #finance-tabs .nav-new-slot {
+    padding: 0 2px;
+  }
+  #finance-tabs #new-entry {
+    flex-basis: 44px;
+    width: 44px;
+    height: 44px;
+  }
+  #finance-tabs button small {
+    font-size: 10px;
+  }
+  .search-field > .ui-icon {
+    left: 12px;
+  }
+  .search-field input {
+    padding-left: 36px;
+    padding-right: 8px;
+  }
 }

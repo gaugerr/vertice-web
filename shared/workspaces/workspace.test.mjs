@@ -535,3 +535,24 @@ test('formulário financeiro preserva alterações remotas em outro registro', a
   await f.a.flush();
   expect((await f.a.finance()).entries.map((e) => e.amount).sort()).toEqual([200, 300]);
 });
+
+test('ciclo automático ocioso não consulta o servidor; ações explícitas sempre consultam', async () => {
+  const f = await setup();
+  let now = 1_000_000;
+  f.a.clock = () => now;
+  await f.a.flush();
+  const calls = [];
+  const original = f.a.transport.request;
+  f.a.transport.request = (op, input) => {
+    calls.push(op);
+    return original.call(f.a.transport, op, input);
+  };
+  await f.a.flush({ periodic: true });
+  expect(calls).toEqual([]);
+  now += 60_000;
+  await f.a.flush({ periodic: true });
+  expect(calls).toContain('access');
+  const before = calls.length;
+  await f.a.flush();
+  expect(calls.length).toBeGreaterThan(before);
+});

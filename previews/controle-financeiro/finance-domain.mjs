@@ -554,6 +554,12 @@ export function recentMonths(s, todayIso, count = 6) {
     };
   });
 }
+// Frase factual sobre o quanto foi guardado no mês, em relação ao que entrou.
+export function savingsMessage({ income, invested }) {
+  if (income <= 0) return 'Sem receitas pagas neste mês.';
+  if (invested === 0) return 'Nada foi guardado neste mês.';
+  return `Você guardou ${Math.round((invested / income) * 100)}% do que entrou neste mês.`;
+}
 // Fechamento estimado de um mês em andamento: contas previstas mais a média diária de gasto pago.
 // Retorna null para meses que não são o atual.
 export function monthProjection(s, month, todayIso) {

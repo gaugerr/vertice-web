@@ -10,7 +10,7 @@ import {
   keyOf,
   isLegacyCardRecord,
 } from './mapping.mjs';
-import { validateState, fixedRows } from '../../previews/controle-financeiro/finance-domain.mjs';
+import { validateState } from '../../previews/controle-financeiro/finance-domain.mjs';
 export const OFFLINE_MS = 86400000;
 export class WorkspaceError extends Error {
   constructor(code, message, detail) {
@@ -43,6 +43,7 @@ const dataTables = (db) => [
   db.workspaceMeta,
   db.workspaceConflicts,
 ];
+const IDLE_REFRESH_MS = 60000;
 export class WorkspaceClient {
   constructor({
     project,
@@ -227,9 +228,11 @@ export class WorkspaceClient {
           conflicting = new Set(
             pending.flatMap((o) => o.changes.map((c) => keyOf(c.entity, c.id))),
           );
-        for (const record of batch.records) {
-          const key = keyOf(record.entity, record.id),
-            current = await this.db.workspaceRecords.get(key);
+        const keys = batch.records.map((r) => keyOf(r.entity, r.id)),
+          currents = await this.db.workspaceRecords.bulkGet(keys);
+        for (const [index, record] of batch.records.entries()) {
+          const key = keys[index],
+            current = currents[index];
           if (
             record.entity.startsWith('finance_') &&
             Number(record.body.row_version) !== Number(current?.confirmedVersion ?? 0)
@@ -366,10 +369,13 @@ export class WorkspaceClient {
     let state;
     await this.db.transaction('rw', dataTables(this.db), async () => {
       await this.assertWrite();
-      state = await this.finance();
-      const before = (await this.db.workspaceRecords.toArray()).filter(
-        (r) => r.entity.startsWith('finance_') && !isLegacyCardRecord(r),
-      );
+      const financeRecords = await this.db.workspaceRecords
+        .where('entity')
+        .startsWith('finance_')
+        .toArray();
+      state = readFinance(financeRecords);
+      state.revision = (await this.db.workspaceMeta.get('finance-revision'))?.value ?? 0;
+      const before = financeRecords.filter((r) => !isLegacyCardRecord(r));
       if (expectedRevision !== undefined && state.revision !== expectedRevision && !baseline)
         throw new WorkspaceError(
           'conflict',
@@ -484,23 +490,30 @@ export class WorkspaceClient {
       );
     await this.cachedAccess();
   }
-  async flush() {
+  async flush({ periodic = false } = {}) {
     if (this.running || this.stopped) return this.running;
     this.syncError = null;
-    this.running = this.sendPending().finally(() => {
+    this.running = this.sendPending({ periodic }).finally(() => {
       this.running = null;
       this.notify();
     });
     this.notify();
     return this.running;
   }
-  async sendPending() {
+  async sendPending({ periodic = false } = {}) {
     try {
+      // Ciclo automático sem nada pendente: só atualiza a cada IDLE_REFRESH_MS.
+      // Ações explícitas (foco, volta da conexão, escrita) sempre verificam.
+      const idle = !(await this.db.workspaceOutbox.where('status').equals('pending').first());
+      if (periodic && idle && this.clock() - (this.lastRefreshAt ?? -Infinity) < IDLE_REFRESH_MS)
+        return;
       await this.refresh();
+      this.lastRefreshAt = this.clock();
       for (;;) {
-        const op = (await this.db.workspaceOutbox.orderBy('createdAt').toArray()).find(
-          (o) => o.status === 'pending',
-        );
+        const [op] = await this.db.workspaceOutbox
+          .where('status')
+          .equals('pending')
+          .sortBy('createdAt');
         if (!op) break;
         let response;
         try {
@@ -595,7 +608,9 @@ export class WorkspaceClient {
   start() {
     const tick = () => void this.flush();
     const unsubscribe = this.transport.subscribe?.(this.space.id, tick);
-    const timer = setInterval(tick, 15000);
+    const timer = setInterval(() => {
+      if (typeof document === 'undefined' || !document.hidden) void this.flush({ periodic: true });
+    }, 15000);
     if (typeof window !== 'undefined') {
       window.addEventListener('online', tick);
       window.addEventListener('focus', tick);
