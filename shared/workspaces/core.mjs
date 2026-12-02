@@ -165,6 +165,7 @@ export class WorkspaceClient {
       await this.pull();
     } catch (e) {
       if (['removed', 'forbidden'].includes(e.code)) {
+        if (e.code === 'removed') await this.wipeRemovedSpace();
         await this.db.workspaceMeta.put({
           key: 'revoked',
           value: true,
@@ -532,6 +533,7 @@ export class WorkspaceClient {
             });
           }
           if (['removed', 'forbidden', 'generation'].includes(e.code)) {
+            if (e.code === 'removed') await this.wipeRemovedSpace();
             await this.db.workspaceOutbox
               .filter((o) => o.generation === this.space.generation)
               .modify({ status: 'quarantined' });
@@ -594,6 +596,26 @@ export class WorkspaceClient {
     });
     await this.pull();
   }
+  // Participação removida (não titular): apaga os registros do espaço neste aparelho.
+  // Mantém a fila de alterações pendentes, que é a cópia de recuperação.
+  async wipeRemovedSpace() {
+    if (this.space.role === 'owner') return;
+    await this.db.transaction('rw', dataTables(this.db), async () => {
+      for (const table of [
+        this.db.lists,
+        this.db.categories,
+        this.db.items,
+        this.db.workspaceRecords,
+        this.db.workspaceConflicts,
+      ])
+        await table.clear();
+      await this.db.workspaceMeta
+        .filter((m) => m.key === 'recovery' || m.key.startsWith('recovery-epoch-'))
+        .delete();
+      await this.db.workspaceMeta.delete('snapshot-ready');
+      await this.db.workspaceMeta.delete('last-synced');
+    });
+  }
   async recovery() {
     const previous = (await this.db.workspaceMeta.get('recovery'))?.value;
     const current = {
@@ -603,6 +625,13 @@ export class WorkspaceClient {
     const priorEpochs = (await this.db.workspaceMeta.toArray())
       .filter((r) => r.key.startsWith('recovery-epoch-'))
       .map((r) => r.value);
+    const r = await this.db.workspaceMeta.get('revoked');
+    // Participação removida: exporta só as alterações pendentes, nunca os registros do espaço.
+    if (r?.value && (!r.generation || r.generation === this.space.generation))
+      return {
+        operations: (previous ?? current).operations,
+        priorEpochs: priorEpochs.map((e) => ({ operations: e.operations, at: e.at })),
+      };
     return { ...(previous ?? current), priorEpochs };
   }
   start() {

@@ -239,6 +239,21 @@ test('autorização compartilhada expira em 24h e relógio retrocedido bloqueia 
     code: 'read_only',
   });
 });
+test('participante removido perde os registros do espaço, mas mantém a fila pendente', async () => {
+  const f = await setup();
+  await f.a.commitFinance((s) => saveBudget(s, '2026-11', 'D01', 200));
+  await f.a.flush();
+  await f.b.flush();
+  expect(await f.b.db.workspaceRecords.count()).toBeGreaterThan(0);
+  f.online(false);
+  await f.b.commitFinance((s) => saveBudget(s, '2026-11', 'D01', 1));
+  f.online(true);
+  await f.owner.request('remove', { workspace_id: f.shared.id, user_id: DEMO_ACTORS[1].uid });
+  await f.b.flush();
+  expect(await f.b.db.workspaceRecords.count()).toBe(0);
+  expect(await f.b.db.workspaceOutbox.count()).toBe(1);
+  expect(await f.a.db.workspaceRecords.count()).toBeGreaterThan(0);
+});
 test('remoção bloqueia envio, preserva fila e novo convite não reaplica operações antigas', async () => {
   const f = await setup();
   f.online(false);
@@ -278,6 +293,11 @@ test('edições simultâneas geram conflito e preservam a versão local para rec
   await f.b.discardConflicts();
   expect((await f.b.finance()).monthlyBudgets['2026-11'].D01).toBe(200);
   expect((await f.b.recovery()).operations.length).toBeGreaterThan(0);
+  // Participação removida não exporta registros do espaço, só as alterações pendentes.
+  await f.b.db.workspaceMeta.put({ key: 'revoked', value: true, generation: f.b.space.generation });
+  const removed = await f.b.recovery();
+  expect(removed.records).toBeUndefined();
+  expect(removed.operations.length).toBeGreaterThan(0);
 });
 test('convites vinculados ao e-mail, uso único, rotação e limite de um casal', async () => {
   const name = 'inv-' + crypto.randomUUID(),

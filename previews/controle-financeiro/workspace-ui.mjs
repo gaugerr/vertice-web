@@ -232,7 +232,7 @@ async function render(force = false) {
   const shared = spaces.find((s) => s.kind === 'shared' && s.status === 'active');
   if (!shared) {
     content += actor.licensed
-      ? '<button class="primary" id="workspace-create">Compartilhar com alguém</button>'
+      ? '<button class="primary" id="workspace-create">Criar espaço compartilhado</button>'
       : '<p>Use o link recebido da outra pessoa para entrar no espaço compartilhado. Para ter seu espaço pessoal, entre com a conta Google vinculada à sua compra.</p>';
   } else {
     const data = memberDetails.get(shared.id);
@@ -245,7 +245,9 @@ async function render(force = false) {
         if (lastInvite)
           content += `<label>Link do convite<input id="workspace-invite-link" readonly value="${esc(lastInvite)}"></label><div class="workspace-buttons"><button class="primary" id="workspace-share">Compartilhar convite</button><button class="secondary" id="workspace-copy-link">Copiar link</button></div>`;
         content +=
-          '<button class="text-button" id="workspace-close">Encerrar compartilhamento</button>';
+          '<button class="secondary" id="workspace-copy-data">Copiar meus dados para o espaço</button>';
+        content +=
+          '<button class="text-button" id="workspace-close">Encerrar espaço compartilhado</button>';
       } else content += '<button class="secondary" id="workspace-leave">Sair do espaço</button>';
     }
   }
@@ -330,6 +332,18 @@ $('#workspace-form').onsubmit = async (e) => {
       location.reload();
       return;
     }
+    if (f.has('copyOnly')) {
+      const target = spaces.find((s) => s.kind === 'shared' && s.status === 'active');
+      await copyPersonal(target.id, String(f.get('copyArea')), e.target.dataset.operationId);
+      $('#workspace-dialog').close();
+      await render(true);
+      feedback('Dados copiados para o espaço compartilhado.');
+      return;
+    }
+    // Valida antes de criar: senão o espaço existe mesmo com convite inválido.
+    if (!String(f.get('name')).trim()) throw Error('Informe um nome para o espaço.');
+    if (String(f.get('email')).trim().toLowerCase() === actor.email?.toLowerCase())
+      throw Error('Use o e-mail Google de outra pessoa para o convite.');
     const shared = await transport.request('create', {
       name: f.get('name'),
       workspace_id: (e.target.dataset.createId ??= crypto.randomUUID()),
@@ -360,11 +374,17 @@ document.addEventListener('click', async (e) => {
     if (b.hasAttribute('data-workspace-close-dialog')) $('#workspace-dialog').close();
     if (b.id === 'workspace-create')
       dialog(
-        'Compartilhar com alguém',
-        `<label>Nome do espaço<input name="name" value="Espaço compartilhado" required maxlength="60"></label><label>E-mail Google do convidado<input name="email" type="email" value="" required></label><label>Seus dados pessoais<select name="copyArea"><option value="none">Não levar agora</option><option value="both">Levar compras e financeiro</option><option value="shopping">Levar só as compras</option><option value="finance">Levar só o financeiro</option></select></label><ul class="field-help"><li><strong>Não levar agora:</strong> o espaço começa vazio. Seus dados continuam só em Meu espaço.</li><li><strong>Levar compras e financeiro:</strong> o espaço compartilhado recebe uma cópia das suas listas, lançamentos e metas.</li><li><strong>Levar só as compras:</strong> copia apenas as listas de compras.</li><li><strong>Levar só o financeiro:</strong> copia apenas lançamentos e metas.</li></ul><p class="field-help">A cópia é independente: depois dela, mudanças nos seus dados pessoais não chegam ao espaço compartilhado, e o contrário também vale.</p>`,
+        'Criar espaço compartilhado',
+        `<label>Nome do espaço<input name="name" value="Espaço compartilhado" required maxlength="60"></label><label>E-mail Google do convidado<input name="email" type="email" value="" required></label><label>Seus dados pessoais<select name="copyArea"><option value="none">Não levar agora</option><option value="both">Levar compras e financeiro</option><option value="shopping">Levar só as compras</option><option value="finance">Levar só o financeiro</option></select></label><ul class="field-help"><li><strong>Não levar agora:</strong> o espaço começa vazio. Seus dados continuam só em Meu espaço. Depois, o titular pode copiá-los enquanto o espaço estiver vazio.</li><li><strong>Levar compras e financeiro:</strong> cópia de todas as listas e de todo o financeiro.</li><li><strong>Levar só as compras:</strong> listas, categorias e itens de compras.</li><li><strong>Levar só o financeiro:</strong> carteiras, meios de pagamento, lançamentos, movimentações, contas fixas, orçamentos e metas.</li></ul><p class="field-help">A cópia é independente: mudanças depois dela não se propagam, nos dois sentidos.</p>`,
         'Criar espaço e convite',
       );
     $('#workspace-form').dataset.operationId = crypto.randomUUID();
+    if (b.id === 'workspace-copy-data')
+      dialog(
+        'Copiar meus dados',
+        `<label>Dados pessoais a copiar<select name="copyArea"><option value="both">Compras e financeiro</option><option value="shopping">Só as compras</option><option value="finance">Só o financeiro</option></select></label><input name="copyOnly" type="hidden" value="1"><p class="field-help">Só é possível copiar para um espaço vazio. A cópia é independente.</p>`,
+        'Copiar dados',
+      );
     if (b.id === 'workspace-invite') {
       await makeInvite(shared, $('#workspace-invite-email').value);
       await render(true);
@@ -418,7 +438,7 @@ document.addEventListener('click', async (e) => {
     if (
       b.id === 'workspace-close' &&
       confirm(
-        'Encerrar o compartilhamento? O convidado perderá o acesso, e o titular manterá consulta e exportação dos registros.',
+        'Encerrar o espaço compartilhado? O convidado perderá o acesso, e o titular manterá consulta e exportação dos registros. Um aparelho offline pode manter a autorização por até 24 horas.',
       )
     ) {
       await transport.request('close', { workspace_id: shared.id });

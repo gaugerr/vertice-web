@@ -784,6 +784,19 @@ label textarea:focus {
 .dialog-actions button {
   min-width: 100px;
 }
+@media (max-width: 400px) {
+  .dialog-heading h2 {
+    min-width: 0;
+    font-size: 18px;
+    overflow-wrap: anywhere;
+  }
+  .dialog-actions {
+    flex-direction: column-reverse;
+  }
+  .dialog-actions button {
+    width: 100%;
+  }
+}
 .error:empty {
   display: none;
 }
