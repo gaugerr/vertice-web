@@ -190,7 +190,7 @@ export class DemoTransport {
       } else if (action === 'invite') {
         const { w } = owner(input.workspace_id);
         access(w.id, true);
-        if (w.kind !== 'shared') throw Error('Escolha o espaço do casal.');
+        if (w.kind !== 'shared') throw Error('Escolha o espaço compartilhado.');
         const email = String(input.email ?? '')
           .trim()
           .toLowerCase();

@@ -39,7 +39,7 @@ const feedback = (message) => {
 function personal() {
   return spaces.find((s) => s.kind === 'personal');
 }
-// Copia os dados pessoais para o espaço do casal. Com o mesmo operationId, repetir não duplica a cópia.
+// Copia os dados pessoais para o espaço compartilhado. Com o mesmo operationId, repetir não duplica a cópia.
 async function copyPersonal(sharedId, area, operationId) {
   const source = personal();
   if (!source) throw Error('Origem indisponível.');
@@ -284,14 +284,14 @@ async function inspectInvite() {
   } catch (e) {
     if (environment.mode === 'staging') {
       dialog(
-        'Convite do casal',
+        'Convite para espaço compartilhado',
         `<p>${esc(e.message)}</p><p>Conta atual: ${esc(actor.email)}</p><input name="switchGoogle" type="hidden" value="1">`,
         'Trocar conta Google',
       );
       return;
     }
     dialog(
-      'Convite do casal',
+      'Convite para espaço compartilhado',
       `<p>${esc(e.message)}</p><input name="recoveryClose" type="hidden" value="1">`,
       'Fechar',
     );
@@ -361,7 +361,7 @@ document.addEventListener('click', async (e) => {
     if (b.id === 'workspace-create')
       dialog(
         'Compartilhar com alguém',
-        `<label>Nome do espaço<input name="name" value="Nossa casa" required maxlength="60"></label><label>E-mail Google do convidado<input name="email" type="email" value="" required></label><label>Seus dados pessoais<select name="copyArea"><option value="none">Não levar agora</option><option value="both">Levar compras e financeiro</option><option value="shopping">Levar só as compras</option><option value="finance">Levar só o financeiro</option></select></label><ul class="field-help"><li><strong>Não levar agora:</strong> o espaço começa vazio. Seus dados continuam só em Meu espaço.</li><li><strong>Levar compras e financeiro:</strong> o casal recebe uma cópia das suas listas, lançamentos e metas.</li><li><strong>Levar só as compras:</strong> copia apenas as listas de compras.</li><li><strong>Levar só o financeiro:</strong> copia apenas lançamentos e metas.</li></ul><p class="field-help">A cópia é independente: depois dela, mudanças nos seus dados pessoais não chegam ao casal, e o contrário também vale.</p>`,
+        `<label>Nome do espaço<input name="name" value="Espaço compartilhado" required maxlength="60"></label><label>E-mail Google do convidado<input name="email" type="email" value="" required></label><label>Seus dados pessoais<select name="copyArea"><option value="none">Não levar agora</option><option value="both">Levar compras e financeiro</option><option value="shopping">Levar só as compras</option><option value="finance">Levar só o financeiro</option></select></label><ul class="field-help"><li><strong>Não levar agora:</strong> o espaço começa vazio. Seus dados continuam só em Meu espaço.</li><li><strong>Levar compras e financeiro:</strong> o espaço compartilhado recebe uma cópia das suas listas, lançamentos e metas.</li><li><strong>Levar só as compras:</strong> copia apenas as listas de compras.</li><li><strong>Levar só o financeiro:</strong> copia apenas lançamentos e metas.</li></ul><p class="field-help">A cópia é independente: depois dela, mudanças nos seus dados pessoais não chegam ao espaço compartilhado, e o contrário também vale.</p>`,
         'Criar espaço e convite',
       );
     $('#workspace-form').dataset.operationId = crypto.randomUUID();
@@ -383,7 +383,7 @@ document.addEventListener('click', async (e) => {
     if (b.id === 'workspace-share') {
       if (navigator.share)
         await navigator.share({
-          title: 'Vértice · Nossa casa',
+          title: 'Vértice · Espaço compartilhado',
           text: 'Convite para compartilhar compras e financeiro',
           url: lastInvite,
         });

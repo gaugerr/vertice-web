@@ -6,11 +6,11 @@
 
 Preview fixo: https://preview-controle-financeiro.vertice-financeiro-preview.pages.dev
 
-## Espaço do casal — demonstração e homologação
+## Espaço compartilhado — demonstração e homologação
 
-O seletor no cabeçalho separa Meu espaço e Nossa casa. Em Configurações, o titular
-pode criar o casal, gerar um link, copiar dados para o destino vazio e remover o
-participante. Os perfis de demonstração permitem testar titular e parceiro em duas
+O seletor no cabeçalho da gaveta separa Meu espaço do espaço compartilhado. O titular
+pode criar o espaço compartilhado, escolher o que levar dos dados pessoais, gerar um
+convite e remover o participante. Os perfis de demonstração permitem testar titular e parceiro em duas
 abas do mesmo navegador. Não há convite real nem compartilhamento entre aparelhos
 na demonstração principal.
 
@@ -21,7 +21,7 @@ espaço pessoal fictício do titular. As regras financeiras existentes são mant
 
 A entrada `/staging/` usa Google e o banco Vértice existente, somente no endereço
 estável autorizado. A demonstração principal permanece local. Documentação e testes completos:
-[Espaços pessoais e do casal](../../shared/workspaces/README.md).
+[Espaços pessoais e compartilhados](../../shared/workspaces/README.md).
 
 Menu ☰ troca entre Compras, Financeiro e Configurações. As abas inferiores Resumo,
 Lançamentos, Contas Fixas, Orçamento e Metas aparecem somente no Financeiro, no celular e no desktop.
