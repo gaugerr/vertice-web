@@ -4,7 +4,12 @@ import { financeTitles, financeRoute, financeView } from './finance-navigation.m
   const menu = document.getElementById('app-menu');
   const toggle = document.getElementById('menu-toggle');
   const frame = document.getElementById('shopping-frame');
-  const names = { shopping: 'Compras', finance: 'Financeiro', settings: 'Configurações' };
+  const names = {
+    shopping: 'Compras',
+    finance: 'Financeiro',
+    settings: 'Configurações',
+    shared: 'Espaço compartilhado',
+  };
   const screens = financeTitles;
   // O botão de novo lançamento fica na barra inferior no mobile e no cabeçalho da página no desktop.
   const compact = matchMedia('(max-width: 640px)');
@@ -40,7 +45,7 @@ import { financeTitles, financeRoute, financeView } from './finance-navigation.m
         ? screens[financialView]
         : area === 'shopping'
           ? shoppingScreen
-          : 'Configurações';
+          : names[area];
     document.title = `${names[area]} · Vértice`;
   }
   // Última área de Compras ou Financeiro, usada pela gaveta enquanto Configurações está aberta.
@@ -58,6 +63,7 @@ import { financeTitles, financeRoute, financeView } from './finance-navigation.m
     });
     document.getElementById('drawer-area-name').textContent = names[drawerArea];
     document.getElementById('settings-area').hidden = next !== 'settings';
+    document.getElementById('shared-area').hidden = next !== 'shared';
     // A barra inferior é só do financeiro; em Configurações ela sumiria junto com a área.
     document.getElementById('finance-tabs').hidden = next !== 'finance';
     if (next === 'settings')
@@ -96,7 +102,9 @@ import { financeTitles, financeRoute, financeView } from './finance-navigation.m
         ? 'financeiro/' + financeRoute(financialView)
         : next === 'settings'
           ? 'configuracoes'
-          : 'compras';
+          : next === 'shared'
+            ? 'espaco'
+            : 'compras';
     if (location.hash !== '#' + hash) history.pushState({ area: next }, '', '#' + hash);
     if (destination)
       frame.contentWindow.postMessage(
@@ -118,7 +126,13 @@ import { financeTitles, financeRoute, financeView } from './finance-navigation.m
       );
     }
     applyArea(
-      part === 'financeiro' ? 'finance' : part === 'configuracoes' ? 'settings' : 'shopping',
+      part === 'financeiro'
+        ? 'finance'
+        : part === 'configuracoes'
+          ? 'settings'
+          : part === 'espaco'
+            ? 'shared'
+            : 'shopping',
     );
   }
   document.addEventListener('click', (e) => {
@@ -127,6 +141,7 @@ import { financeTitles, financeRoute, financeView } from './finance-navigation.m
       navigate('settings');
       document.getElementById(b.dataset.settingsSection)?.scrollIntoView({ behavior: 'smooth' });
     }
+    if (e.target.closest('[data-shared-area]')) navigate('shared');
   });
   document.getElementById('finance-tabs').addEventListener('click', (e) => {
     if (e.target.closest('[data-view]') && area !== 'finance') {

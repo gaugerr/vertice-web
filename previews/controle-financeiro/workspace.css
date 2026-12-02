@@ -161,6 +161,7 @@
 [data-workspace-auth-required='true'] #shopping-area,
 [data-workspace-auth-required='true'] #finance-area,
 [data-workspace-auth-required='true'] #settings-area,
+[data-workspace-auth-required='true'] #shared-area,
 [data-workspace-auth-required='true'] #finance-tabs,
 [data-workspace-auth-required='true'] .workspace-bar,
 [data-workspace-auth-required='true'] .area-strip,

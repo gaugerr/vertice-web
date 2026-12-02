@@ -139,7 +139,8 @@ body.area-shopping main#main {
   color: #8e809d;
   margin-top: 19px;
 }
-#settings-area .secondary {
+#settings-area .secondary,
+#shared-area .secondary {
   margin-top: 22px;
 }
 .toast {
@@ -305,9 +306,6 @@ main#main:focus {
 }
 .area-drawer .workspace-bar button:hover {
   background: #25202e;
-}
-#workspace-logout {
-  margin-top: 2px;
 }
 @media (max-width: 640px) {
   .area-drawer {

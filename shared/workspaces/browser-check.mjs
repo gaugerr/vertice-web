@@ -29,7 +29,7 @@ import assert from 'node:assert/strict';
   };
   const save = async (p) => p.locator('#financial-form button[type=submit]').click();
   try {
-    await owner.goto(base + '#configuracoes');
+    await owner.goto(base + '#espaco');
     await owner.locator('#workspace-create').waitFor();
     await owner.locator('#workspace-create').click();
     await owner.locator('#workspace-form [name=name]').fill('Nossa casa de teste');

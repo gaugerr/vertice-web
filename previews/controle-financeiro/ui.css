@@ -48,7 +48,8 @@ header .sync-toggle,
   border-color: var(--border);
 }
 body.area-finance main#main,
-body.area-settings main#main {
+body.area-settings main#main,
+body.area-shared main#main {
   max-width: var(--content-max);
   margin-inline: auto;
 }
@@ -612,7 +613,8 @@ body.area-settings main#main {
 .catalog-row .text-button {
   font-size: 12px;
 }
-#settings-area .panel > .secondary {
+#settings-area .panel > .secondary,
+#shared-area .panel > .secondary {
   margin-top: 14px;
 }
 #settings-area .backup-actions {
@@ -820,7 +822,8 @@ footer {
 }
 @media (max-width: 640px) {
   body.area-finance main#main,
-  body.area-settings main#main {
+  body.area-settings main#main,
+  body.area-shared main#main {
     padding: 24px 18px calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px);
   }
   .page-heading {
@@ -918,7 +921,8 @@ footer {
 }
 @media (max-width: 360px) {
   body.area-finance main#main,
-  body.area-settings main#main {
+  body.area-settings main#main,
+  body.area-shared main#main {
     padding-inline: 12px;
   }
   .panel,
@@ -1189,10 +1193,10 @@ dialog.area-drawer {
   .nav-new-slot {
     display: none;
   }
-  body:is(.area-finance, .area-settings) #finance-tabs {
+  body:is(.area-finance, .area-settings, .area-shared) #finance-tabs {
     padding-inline: max(20px, calc((100% - 1160px) / 2 + 20px));
   }
-  body:is(.area-finance, .area-settings) .area-strip {
+  body:is(.area-finance, .area-settings, .area-shared) .area-strip {
     padding-inline: max(36px, calc((100% - 1160px) / 2));
   }
 }
@@ -1281,7 +1285,7 @@ dialog.area-drawer {
     display: flex;
   }
   /* Espaço de rolagem reservado para a barra inferior e a área segura do aparelho. */
-  body:is(.area-finance, .area-settings) main#main {
+  body:is(.area-finance, .area-settings, .area-shared) main#main {
     padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px);
   }
 }

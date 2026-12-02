@@ -215,6 +215,24 @@
         </div>
         <footer>vértice.</footer>
       </section>
+      <section id="shared-area" hidden>
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">VÉRTICE</div>
+            <h1>Espaço compartilhado</h1>
+            <p>Convites, participantes e cópia dos seus dados.</p>
+          </div>
+        </div>
+        <div class="main-grid">
+          <section class="panel" id="workspace-settings">
+            <h2>Participantes</h2>
+            <div id="workspace-settings-content"></div>
+            <button class="secondary" id="workspace-recovery" hidden>
+              Revisar alterações pendentes
+            </button>
+          </section>
+        </div>
+      </section>
       <section id="settings-area" hidden>
         <div class="page-heading">
           <div>
@@ -223,14 +241,8 @@
             <p>Conta, preferências e dados.</p>
           </div>
         </div>
+        <button class="secondary" id="workspace-logout" hidden>Sair da conta</button>
         <div class="main-grid">
-          <section class="panel" id="workspace-settings">
-            <h2>Espaço compartilhado</h2>
-            <div id="workspace-settings-content"></div>
-            <button class="secondary" id="workspace-recovery" hidden>
-              Revisar alterações pendentes
-            </button>
-          </section>
           <section class="panel">
             <h2>Backup do financeiro</h2>
             <p class="panel-subtitle">
@@ -265,9 +277,7 @@
             >Espaço<select id="workspace-selector" aria-label="Espaço ativo">
               <option>Carregando…</option>
             </select></label
-          ><button class="text-button" id="workspace-manage">Gerenciar espaço</button
-          ><button class="text-button" id="workspace-login" hidden>Entrar com Google</button
-          ><button class="text-button" id="workspace-logout" hidden>Sair</button>
+          ><button class="text-button" id="workspace-login" hidden>Entrar com Google</button>
         </div>
       </div>
       <nav aria-label="Menu do Vértice">
@@ -313,6 +323,9 @@
           </button>
         </div>
         <p class="nav-label">Aplicativo</p>
+        <button type="button" id="menu-shared" data-shared-area>
+          <span data-icon="people"></span><span>Espaço compartilhado</span>
+        </button>
         <button type="button" id="menu-settings" data-settings-section="settings-area">
           <span data-icon="settings"></span><span>Configurações</span>
         </button>

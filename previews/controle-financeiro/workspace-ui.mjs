@@ -303,11 +303,6 @@ $('#sync-review').onclick = () => {
   $('#sync-panel').hidePopover();
   $('#workspace-recovery').click();
 };
-$('#workspace-manage').onclick = () => {
-  $('#app-menu').close();
-  location.hash = 'configuracoes';
-  $('#workspace-settings').scrollIntoView({ behavior: 'smooth' });
-};
 $('#workspace-selector').onchange = (e) => void activate(e.target.value);
 $('#workspace-form').onsubmit = async (e) => {
   e.preventDefault();
@@ -496,6 +491,6 @@ setInterval(updateDetails, 30000);
 window.addEventListener('online', updateDetails);
 window.addEventListener('focus', updateDetails);
 document.addEventListener('click', (event) => {
-  if (event.target.closest('[data-area=settings],#workspace-manage')) updateDetails();
+  if (event.target.closest('[data-area=settings],[data-shared-area]')) updateDetails();
 });
 if (location.hash.startsWith('#convite?')) await inspectInvite();
