@@ -25,6 +25,9 @@ import assert from 'node:assert/strict';
     if (area === 'settings') {
       await p.getByRole('button', { name: 'Abrir menu' }).click();
       await p.locator('#menu-settings').click();
+    } else if (area === 'shared') {
+      await p.getByRole('button', { name: 'Abrir menu' }).click();
+      await p.locator('#menu-shared').click();
     } else await p.locator(`.area-switch [data-area=${area}]`).click();
   };
   const save = async (p) => p.locator('#financial-form button[type=submit]').click();
@@ -142,7 +145,7 @@ import assert from 'node:assert/strict';
       .locator('#workspace-selector option:checked')
       .filter({ hasText: 'Nossa casa de teste' })
       .waitFor({ state: 'attached' });
-    await go(owner, 'settings');
+    await go(owner, 'shared');
     await owner.locator('#workspace-copy-data').click();
     await owner.locator('#workspace-form button[type=submit]').click();
     await owner.locator('#workspace-form-error').filter({ hasText: 'já tem dados' }).waitFor();
@@ -181,7 +184,7 @@ import assert from 'node:assert/strict';
     }
     assert.deepEqual(errors, []);
     await owner.setViewportSize({ width: 390, height: 844 });
-    await go(owner, 'settings');
+    await go(owner, 'shared');
     await owner.screenshot({ path: '/workspace/vertice-couple-preview.png', fullPage: true });
     console.log(
       'PASS: criar/aceitar casal, duas pessoas, listas e finanças sincronizadas, offline/reconexão, rascunho protegido, dados pessoais separados, cópia não sobrescreve, remoção, homologação desativada, layout 320–1440.',

@@ -8,8 +8,9 @@ Preview fixo: https://preview-controle-financeiro.vertice-financeiro-preview.pag
 
 ## Espaço compartilhado — demonstração e homologação
 
-O seletor no cabeçalho da gaveta separa Meu espaço do espaço compartilhado. O titular
-pode criar o espaço compartilhado, escolher o que levar dos dados pessoais, gerar um
+O seletor na gaveta separa Meu espaço do espaço compartilhado. A tela "Espaço compartilhado",
+acessível pela gaveta de Compras e de Financeiro, reúne convites, participantes e a cópia dos
+dados pessoais. O titular pode criar o espaço, escolher o que levar dos dados pessoais, gerar um
 convite e remover o participante. Os perfis de demonstração permitem testar titular e parceiro em duas
 abas do mesmo navegador. Não há convite real nem compartilhamento entre aparelhos
 na demonstração principal.
@@ -23,7 +24,7 @@ A entrada `/staging/` usa Google e o banco Vértice existente, somente no endere
 estável autorizado. A demonstração principal permanece local. Documentação e testes completos:
 [Espaços pessoais e compartilhados](../../shared/workspaces/README.md).
 
-Menu ☰ troca entre Compras, Financeiro e Configurações. As abas inferiores Resumo,
+Menu ☰ troca entre Compras, Financeiro, Espaço compartilhado e Configurações (backup e sair da conta). As abas inferiores Resumo,
 Lançamentos, Contas Fixas, Orçamento e Metas aparecem somente no Financeiro, no celular e no desktop.
 A última área é lembrada; o primeiro acesso abre Compras. Voltar/avançar respeita a navegação.
 
