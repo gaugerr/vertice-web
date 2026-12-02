@@ -39,6 +39,31 @@ const feedback = (message) => {
 function personal() {
   return spaces.find((s) => s.kind === 'personal');
 }
+// Copia os dados pessoais para o espaço do casal. Com o mesmo operationId, repetir não duplica a cópia.
+async function copyPersonal(sharedId, area, operationId) {
+  const source = personal();
+  if (!source) throw Error('Origem indisponível.');
+  const sourceClient =
+    client?.space.id === source.id
+      ? client
+      : await new WorkspaceClient({
+          project: environment.mode === 'demo' ? 'couple_preview' : environment.project,
+          actor,
+          space: source,
+          transport,
+        }).initialize();
+  await sourceClient.flush();
+  if ((await sourceClient.status()) !== 'Sincronizado')
+    throw Error('Sincronize seus dados pessoais antes de copiar.');
+  await transport.request('copy', {
+    workspace_id: sharedId,
+    source_id: source.id,
+    area,
+    ledger_version: 2,
+    operation_id: operationId,
+  });
+  if (client?.space.id === sharedId) await client.pull();
+}
 async function canSwitch() {
   if ($('#financial-dialog').open || $('#catalog-dialog').open || $('#goal-history').open) {
     feedback('Salve ou cancele o formulário antes de trocar de espaço.');
@@ -219,9 +244,6 @@ async function render(force = false) {
           content += `<label>E-mail Google do convidado<input id="workspace-invite-email" type="email" value="${esc(data.pending[0]?.email ?? '')}"></label><button class="secondary" id="workspace-invite">${data.pending.length ? 'Gerar novo convite' : 'Gerar convite'}</button>${data.pending.length ? '<button class="text-button" id="workspace-revoke">Cancelar convite</button>' : ''}`;
         if (lastInvite)
           content += `<label>Link do convite<input id="workspace-invite-link" readonly value="${esc(lastInvite)}"></label><div class="workspace-buttons"><button class="primary" id="workspace-share">Compartilhar convite</button><button class="secondary" id="workspace-copy-link">Copiar link</button></div>`;
-        if (personal())
-          content +=
-            '<button class="secondary" id="workspace-copy-data">Copiar meus dados para o casal</button>';
         content +=
           '<button class="text-button" id="workspace-close">Encerrar compartilhamento</button>';
       } else content += '<button class="secondary" id="workspace-leave">Sair do espaço</button>';
@@ -308,48 +330,21 @@ $('#workspace-form').onsubmit = async (e) => {
       location.reload();
       return;
     }
-    if (f.has('copyArea')) {
-      if (f.get('copyArea') === 'none') {
-        $('#workspace-dialog').close();
-        feedback('Espaço do casal começa vazio. Seus dados pessoais continuam em Meu espaço.');
-        return;
-      }
-      const shared = spaces.find((s) => s.kind === 'shared' && s.status === 'active');
-      const source = personal();
-      if (!source) throw Error('Origem indisponível.');
-      const sourceClient =
-        client?.space.id === source.id
-          ? client
-          : await new WorkspaceClient({
-              project: environment.mode === 'demo' ? 'couple_preview' : environment.project,
-              actor,
-              space: source,
-              transport,
-            }).initialize();
-      await sourceClient.flush();
-      if ((await sourceClient.status()) !== 'Sincronizado')
-        throw Error('Sincronize seus dados pessoais antes de copiar.');
-      await transport.request('copy', {
-        workspace_id: shared.id,
-        source_id: source.id,
-        area: f.get('copyArea'),
-        ledger_version: 2,
-        operation_id: e.target.dataset.operationId,
-      });
-      $('#workspace-dialog').close();
-      feedback('Cópia independente concluída. Os dados pessoais foram preservados.');
-      if (client?.space.id === shared.id) await client.pull();
-      await render(true);
-      return;
-    }
     const shared = await transport.request('create', {
       name: f.get('name'),
       workspace_id: (e.target.dataset.createId ??= crypto.randomUUID()),
     });
+    // Se a cópia falhar, o espaço já existe e confirmar de novo reaproveita o mesmo espaço e a mesma cópia.
+    const copyArea = String(f.get('copyArea'));
+    if (copyArea !== 'none') await copyPersonal(shared.id, copyArea, e.target.dataset.operationId);
     await makeInvite(shared, String(f.get('email')));
     $('#workspace-dialog').close();
     await render(true);
-    feedback('Espaço criado vazio. Compartilhe o convite e escolha Nossa casa no seletor.');
+    feedback(
+      copyArea === 'none'
+        ? 'Espaço criado vazio. Compartilhe o convite com a outra pessoa.'
+        : 'Espaço criado com seus dados. Compartilhe o convite com a outra pessoa.',
+    );
   } catch (error) {
     $('#workspace-form-error').textContent = error.message;
   } finally {
@@ -366,9 +361,10 @@ document.addEventListener('click', async (e) => {
     if (b.id === 'workspace-create')
       dialog(
         'Compartilhar com alguém',
-        `<label>Nome do espaço<input name="name" value="Nossa casa" required maxlength="60"></label><label>E-mail Google do convidado<input name="email" type="email" value="" required></label><p>Vocês compartilharão as listas e todo o financeiro deste espaço. Os seus dados pessoais ficam separados.</p>`,
+        `<label>Nome do espaço<input name="name" value="Nossa casa" required maxlength="60"></label><label>E-mail Google do convidado<input name="email" type="email" value="" required></label><label>Seus dados pessoais<select name="copyArea"><option value="none">Não levar agora</option><option value="both">Levar compras e financeiro</option><option value="shopping">Levar só as compras</option><option value="finance">Levar só o financeiro</option></select></label><ul class="field-help"><li><strong>Não levar agora:</strong> o espaço começa vazio. Seus dados continuam só em Meu espaço.</li><li><strong>Levar compras e financeiro:</strong> o casal recebe uma cópia das suas listas, lançamentos e metas.</li><li><strong>Levar só as compras:</strong> copia apenas as listas de compras.</li><li><strong>Levar só o financeiro:</strong> copia apenas lançamentos e metas.</li></ul><p class="field-help">A cópia é independente: depois dela, mudanças nos seus dados pessoais não chegam ao casal, e o contrário também vale.</p>`,
         'Criar espaço e convite',
       );
+    $('#workspace-form').dataset.operationId = crypto.randomUUID();
     if (b.id === 'workspace-invite') {
       await makeInvite(shared, $('#workspace-invite-email').value);
       await render(true);
@@ -428,29 +424,6 @@ document.addEventListener('click', async (e) => {
       await transport.request('close', { workspace_id: shared.id });
       localStorage.setItem(selectionKey(actor.uid), personal()?.id ?? '');
       location.reload();
-    }
-    if (b.id === 'workspace-copy-data') {
-      await client?.flush();
-      const source = personal();
-      let count = 0;
-      if (source) {
-        const raw = await transport.request('pull', { workspace_id: source.id, cursor: 0 });
-        const latest = new Map();
-        for (const r of raw.records ?? []) latest.set(r.entity + '/' + r.id, r);
-        for (const batch of raw.batches ?? [])
-          for (const r of batch.records) latest.set(r.entity + '/' + r.id, r);
-        count = [...latest.values()].filter(
-          (r) =>
-            !r.body.deleted_at &&
-            ['shopping_lists', 'finance_entries', 'finance_goals'].includes(r.entity),
-        ).length;
-      }
-      dialog(
-        'Copiar meus dados',
-        `<p>${count ? `Encontramos ${count} listas, lançamentos ou metas no seu espaço pessoal.` : 'Não encontramos listas, lançamentos ou metas no seu espaço pessoal.'}</p><label>O que levar para o casal<select name="copyArea"><option value="none">Começar vazio</option><option value="both">Compras e financeiro</option><option value="shopping">Somente compras</option><option value="finance">Somente financeiro</option></select></label><ul class="field-help"><li><strong>Começar vazio:</strong> o espaço do casal começa sem dados. Seus dados pessoais continuam só em Meu espaço.</li><li><strong>Compras e financeiro:</strong> cria uma cópia das suas listas, lançamentos e metas no espaço do casal.</li><li><strong>Somente compras:</strong> copia só as suas listas de compras.</li><li><strong>Somente financeiro:</strong> copia só lançamentos e metas.</li></ul><p>A cópia é independente: depois de copiar, mudanças no seu espaço pessoal não aparecem no casal, e o contrário também vale. O espaço do casal precisa estar vazio para receber a cópia. Os dados originais são preservados.</p>`,
-        'Confirmar cópia',
-      );
-      $('#workspace-form').dataset.operationId = crypto.randomUUID();
     }
     if (b.id === 'workspace-recovery') {
       dialog(
