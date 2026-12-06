@@ -1,0 +1,38 @@
+import { afterEach, describe, expect, it } from 'vitest';
+// @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
+import { DemoTransport, DEMO_ACTORS } from '../../shared/workspaces/demo.mjs';
+import { guardRepository } from './account-repository';
+import { openAccountWorkspace, type AccountWorkspace } from './workspace';
+
+const opened: AccountWorkspace[] = [];
+afterEach(() => opened.splice(0).forEach((w) => w.close()));
+const input = { storeName: 'Mercado', date: '2026-12-06', description: '', budgetCents: null };
+
+describe('espaço sincronizado da conta', () => {
+  it('abre o espaço pessoal, grava pelo repositório de compras e respeita a licença local', async () => {
+    const actor = DEMO_ACTORS[0];
+    const transport = new DemoTransport(actor, { name: 'test-' + crypto.randomUUID() });
+    const workspace = await openAccountWorkspace({ uid: actor.uid, email: actor.email }, transport);
+    opened.push(workspace);
+
+    const id = await workspace.repository.createListWithCategories(input);
+    expect((await workspace.repository.getLists()).map((l) => l.id)).toContain(id);
+
+    let allowed = true;
+    const guarded = guardRepository(
+      workspace.repository,
+      () => allowed,
+      () => allowed,
+    );
+    allowed = false;
+    await expect(guarded.createListWithCategories(input)).rejects.toThrow('Reconecte');
+    await expect(guarded.getLists()).rejects.toThrow('Reconecte');
+    expect((await workspace.repository.getLists()).length).toBe(1);
+  });
+
+  it('sem transporte e sem espaços habilitados, recusa abrir', async () => {
+    await expect(
+      openAccountWorkspace({ uid: crypto.randomUUID(), email: 'a@b.c' }),
+    ).rejects.toThrow('Espaços não estão habilitados.');
+  });
+});

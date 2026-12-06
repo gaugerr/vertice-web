@@ -4,6 +4,23 @@ export function validateAccess(env) {
   if (env.CF_PAGES === '1' && mode !== 'enforced')
     throw new Error('Cloudflare Pages requires enforced access. Use tools/build-cloudflare.mjs.');
   if (!['legacy', 'enforced'].includes(mode)) throw new Error('Invalid VITE_ACCESS_MODE');
+  if (env.VITE_WORKSPACES === '1') {
+    let key;
+    try {
+      key = JSON.parse(env.VITE_WORKSPACE_PUBLIC_JWK ?? 'null');
+    } catch {
+      /* invalid below */
+    }
+    if (
+      mode !== 'enforced' ||
+      key?.kty !== 'EC' ||
+      key.crv !== 'P-256' ||
+      !key.x ||
+      !key.y ||
+      key.d
+    )
+      throw new Error('Workspaces require enforced access and a public ES256 verification key.');
+  }
   if (mode === 'enforced') {
     if (!/^https?:\/\//.test(env.VITE_SUPABASE_URL ?? '') || !env.VITE_SUPABASE_PUBLISHABLE_KEY)
       throw new Error('Enforced access requires Supabase URL and publishable key.');

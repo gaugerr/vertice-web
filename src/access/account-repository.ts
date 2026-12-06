@@ -24,7 +24,14 @@ export function guardedRepository(
   canRead: () => boolean,
   canWrite: () => boolean,
 ): ShoppingRepository {
-  const target = new DexieShoppingRepository(db);
+  return guardRepository(new DexieShoppingRepository(db), canRead, canWrite);
+}
+// A licença local vale para qualquer repositório da conta, inclusive o de espaços sincronizados.
+export function guardRepository(
+  target: ShoppingRepository,
+  canRead: () => boolean,
+  canWrite: () => boolean,
+): ShoppingRepository {
   return new Proxy(target, {
     get(repository, key) {
       const method = Reflect.get(repository, key);

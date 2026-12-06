@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useMemo, useState, type ReactNode } from 'react';
 import { VerticeDatabase } from '../data/database/database';
 import { RepositoryProvider } from '../app/repository-context';
-import { guardedRepository, accountDatabaseName } from './account-repository';
-import { accessConfig } from './config';
+import { guardedRepository, guardRepository, accountDatabaseName } from './account-repository';
+import { openAccountWorkspace, type AccountWorkspace } from './workspace';
+import { accessConfig, workspaceConfig } from './config';
 import { useAccess } from './use-access';
 import { accessController } from './controller';
 import type { Account } from './lease';
@@ -42,17 +43,101 @@ export function AccessBoundary({ children }: { children: ReactNode }) {
     </AccountTree>
   );
 }
-function AccountTree({
-  account,
-  allowed,
-  children,
-  onDiscard,
-}: {
+interface TreeProps {
   account: Account;
   allowed: boolean;
   children: ReactNode;
   onDiscard: () => void;
-}) {
+}
+function AccountTree(props: TreeProps) {
+  return workspaceConfig.enabled ? <WorkspaceTree {...props} /> : <LocalTree {...props} />;
+}
+// Conta com espaços sincronizados: abre o espaço (cache local + fila offline) e só então
+// libera as telas. Sem cache, o primeiro acesso exige internet.
+function WorkspaceTree({ account, allowed, children, onDiscard }: TreeProps) {
+  const project = new URL(accessConfig.url).hostname.split('.')[0];
+  const scope = `${project}:${account.uid}`;
+  const [workspace, setWorkspace] = useState<AccountWorkspace | null>(null);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    let opened: AccountWorkspace | null = null;
+    setError('');
+    openAccountWorkspace(account)
+      .then((value) => {
+        if (!live) return value.close();
+        opened = value;
+        setWorkspace(value);
+      })
+      .catch((e: unknown) => {
+        if (live)
+          setError(
+            e instanceof Error && e.message
+              ? e.message
+              : 'Não foi possível abrir seu espaço. O primeiro acesso exige internet.',
+          );
+      });
+    return () => {
+      live = false;
+      setWorkspace(null);
+      void waitForWrites().then(() => opened?.close());
+    };
+  }, [account, attempt]);
+  const repository = useMemo(
+    () =>
+      workspace &&
+      guardRepository(
+        workspace.repository,
+        () => accessController.canUse(account.uid),
+        () => accessController.canUse(account.uid),
+      ),
+    [workspace, account.uid],
+  );
+  async function exportCommitted() {
+    if (!repository || !accessController.canExport(account.uid))
+      throw new Error('Entre novamente com a mesma conta para exportar.');
+    await waitForWrites();
+    const snapshot = await repository.exportSnapshot();
+    if (!accessController.canExport(account.uid))
+      throw new Error('A conta mudou. Entre novamente para exportar.');
+    downloadBackup(encodeBackup(snapshot));
+  }
+  return (
+    <>
+      <div inert={!allowed} aria-hidden={!allowed || undefined}>
+        {repository ? (
+          <RepositoryProvider value={repository} scope={scope}>
+            {children}
+          </RepositoryProvider>
+        ) : (
+          <section className="access-card">
+            {error ? (
+              <>
+                <p role="alert">{error}</p>
+                <Button onClick={() => setAttempt((n) => n + 1)}>Tentar novamente</Button>
+              </>
+            ) : (
+              <p>Abrindo seu espaço…</p>
+            )}
+          </section>
+        )}
+      </div>
+      {!allowed && (
+        <BlockingOverlay>
+          <AccessScreen
+            frozen
+            onDiscard={onDiscard}
+            onExport={
+              repository && accessController.canExport(account.uid) ? exportCommitted : undefined
+            }
+          />
+        </BlockingOverlay>
+      )}
+    </>
+  );
+}
+function LocalTree({ account, allowed, children, onDiscard }: TreeProps) {
   const project = new URL(accessConfig.url).hostname.split('.')[0];
   const scope = `${project}:${account.uid}`;
   const db = useMemo(

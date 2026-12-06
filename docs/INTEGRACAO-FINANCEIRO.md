@@ -76,16 +76,31 @@ Objetivo novo: integrar tudo ao app principal e fazer **tudo funcionar offline d
 primeiro acesso com internet**. Isso substitui a regra antiga de que compras não sincronizam
 (`CLAUDE.md` e `AGENTS.md` já atualizados).
 
-- **Offline:** 7 dias de autorização (`lease.ts`), valor único. O runtime de espaços sobe
-  de 24 h (`OFFLINE_MS`) para 7 dias na fase 2.
+- **Offline:** 7 dias de autorização (`lease.ts`). No espaço **pessoal** o lease do servidor já
+  é de até 7 dias. No espaço **compartilhado** o servidor e o cliente limitam a 24 h
+  (`lease.mjs`): é uma regra de segurança contra membro removido continuar offline. **Decisão:** o compartilhado fica em 24 h. Depois disso, sem rede, o espaço compartilhado
+  pede reconexão; o pessoal segue por 7 dias.
 - **Primeiro acesso:** exige internet (login, licença e download do espaço).
 - **Planilhas:** o guia sai de `/financeiro` e continua em outra rota (`/planilhas`).
   `/financeiro` passa a ser o Financeiro novo. Conferir links externos e `marketing/`.
 - **Modo local sem conta:** só para testes e desenvolvimento. Em produção, tudo exige login.
 
+## Fase 2: estado (06/12/2026)
+
+Feito, atrás da flag `VITE_WORKSPACES=1` (desligada por padrão, sem efeito no app oficial):
+`shared/workspaces/open.mjs` (abertura do espaço, extraída de `runtime.mjs`),
+`src/access/workspace.ts` (ponte com a sessão do acesso), `workspaceConfig` em
+`src/access/config.ts`, `guardRepository` e `WorkspaceTree` em `AccessBoundary`. Com a flag
+ligada, o app pula a migração do legado e abre o espaço da conta (cache local primeiro).
+Medido: JS total 233,1 KiB (flag off) e 247,5 KiB (flag on), antes do Financeiro.
+Falta para ligar em produção: chave pública de assinatura dos espaços, origem do app
+principal permitida na Edge Function `workspaces` e deploy dela.
+
 ## Pontos abertos
 
-1. **Limite de 250 KiB gzip de JS.** O principal está em 233 KiB. O `workspaces.js` da
+1. **Limite de 250 KiB gzip de JS (medido em 06/12/2026).** Base 233,1; com espaços 247,5; com o
+   Financeiro (~28 KiB a mais) ~275. O limite é do repositório (`tools/check-size.mjs`), não da
+   plataforma. Proposta: orçamento do chunk inicial separado do total (total até ~300 KiB). O principal está em 233 KiB. O `workspaces.js` da
    preview pesa ~155 KiB gzip. Mesmo com sobreposição do cliente Supabase, vai estourar.
    Medir na fase 2. Opções: elevar o limite só para chunks lazy do Financeiro, ou
    carregar espaços e Financeiro sob demanda.
