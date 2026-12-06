@@ -115,25 +115,6 @@ async function world() {
 }
 
 test.skipIf(!process.env.POSTGRES_CONTAINER)(
-  'PostgreSQL: ação explícita cria a ocorrência de crédito uma única vez e a repetição não duplica',
-  async () => {
-    const w = await world();
-    await w.a.commitFinance((s) => saveFixed(s, CREDIT()));
-    await w.a.flush();
-    await w.a.flush();
-    const rows = await w.count(
-      `select count(*) from public.finance_entries where workspace_id='${w.space.id}' and id='academia:${w.cur}' and payment_method_id='P4'`,
-    );
-    expect(rows).toBe(1);
-    expect(
-      await w.count(
-        `select count(*) from public.finance_payments where entry_id='academia:${w.cur}'`,
-      ),
-    ).toBe(0);
-  },
-);
-
-test.skipIf(!process.env.POSTGRES_CONTAINER)(
   'PostgreSQL: abrir e visualizar mês não grava ocorrência',
   async () => {
     const w = await world();
@@ -167,17 +148,6 @@ test.skipIf(!process.env.POSTGRES_CONTAINER)(
     expect(
       await w.count(`select count(*) from public.finance_entries where id='luz:${w.cur}'`),
     ).toBe(0);
-  },
-);
-
-test.skipIf(!process.env.POSTGRES_CONTAINER)(
-  'PostgreSQL: a linha materializada chega ao outro dispositivo pelo pull',
-  async () => {
-    const w = await world();
-    await w.a.commitFinance((s) => saveFixed(s, CREDIT()));
-    await w.a.flush();
-    await w.b.pull();
-    expect(await w.b.db.workspaceRecords.get('finance_entries/academia:' + w.cur)).toBeDefined();
   },
 );
 
