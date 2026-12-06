@@ -17,3 +17,6 @@ test-results-access/
 
 # Grafo gerado pelo graphify (saída local, não versionar)
 graphify-out/
+
+# Config local do MCP
+.mcp.json

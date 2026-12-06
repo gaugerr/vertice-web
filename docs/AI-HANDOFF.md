@@ -3,6 +3,25 @@
 Atualizado em 11/11/2026 (America/Sao_Paulo). Registro de estado observado, não
 substitui consultas atuais aos serviços. Começar por este arquivo e AGENTS.md.
 
+## Regras de crédito, séries e contas fixas — atualizado em 06/12/2026
+
+Migração `20261128000000_finance_credit_series_rules.sql` (ação `materialize_fixed_credit`,
+validações de crédito/séries em `workspace_command`, encerramento de conta fixa de
+crédito): **aplicada** no Supabase `vertice` (ref `wqutcsjdozcukwxvkbtc`). Verificado em
+leitura (`list_migrations`): última versão aplicada `20261129000000`.
+
+- **Substituída em parte:** `20261129120000_finance_fixed_credit_payable.sql` redefine
+  `finance_post_check` e remove a recusa de pagamento em conta fixa de crédito (segue o
+  pagamento manual). **Ainda não aplicada**, assim como `20261202120000_shared_space_active_check.sql`
+  e `20261202130000_shared_owner_license_error.sql`. Aplicar só com autorização do titular.
+- **Banco:** PostgreSQL 17.11. Os lançamentos de teste antigos foram zerados, então os 6
+  pagamentos em crédito fixo citados antes não existem mais.
+- **Teste:** `shared/workspaces/finance-credit-rules-postgres.test.mjs` (6 cenários) roda
+  contra todas as migrações do repositório e exige `POSTGRES_CONTAINER`. O cenário de
+  materialização espera pagamento manual aceito em crédito fixo, de acordo com
+  `20261129120000`. Não foi executado depois desse ajuste.
+- **Não verificado:** cliente real em aparelho (IndexedDB) e e2e Playwright.
+
 ## Remoção de cartões e faturas — 27/11/2026
 
 Cartões de crédito, faturas, fechamento, vencimento e pagamento de fatura deixaram de
