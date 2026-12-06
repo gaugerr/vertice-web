@@ -31,11 +31,14 @@ Fluxo obrigatório: tela → `useRepository()` → `ShoppingRepository` (`src/do
 
 ## Offline-first e dados locais
 
-- Compras ficam no IndexedDB do aparelho. Login não faz backup nem sincronização. Não mover compras para o Supabase.
+- **Objetivo atual:** integrar Compras e Financeiro (espaços pessoal e compartilhado) ao app principal, conforme `docs/INTEGRACAO-FINANCEIRO.md`. Estas regras substituem as anteriores que dizem que compras não sincronizam ou não vão para o Supabase.
+- **Em modo protegido**, compras e financeiro vivem em espaços (`shared/workspaces`): cache local no IndexedDB com fila de operações, sincronizado pela Edge Function `workspaces`. Dexie local (`vertice_web`) fica para modo não protegido, testes e desenvolvimento.
+- **Offline após o primeiro acesso:** depois de um acesso com internet (login, licença e espaço baixado), tudo funciona sem rede por até 7 dias: ler, gravar, finalizar listas e usar o Financeiro. Gravações offline ficam na fila e sincronizam ao voltar. O primeiro acesso exige internet.
+- Servidor é a fonte de licença e de sincronização; o cliente nunca é a única cópia de dados que o usuário não possa recuperar do espaço.
 - Dexie está na versão 5 (`lists`, `categories`, `items`, `migrations`). Mudança de schema: nova `this.version(n)` preservando dados. Nunca apagar ou recriar o banco, renomear tabelas ou limpar armazenamento para corrigir a interface.
-- Dois bancos: `vertice_web` (modo `legacy`) e `vertice_web_<projeto>_<uid>` (modo protegido, `src/access/account-repository.ts`). Não misturar.
+- Bancos locais: `vertice_web` (modo `legacy`), `vertice_web_<projeto>_<uid>` (conta, `src/access/account-repository.ts`) e o cache de espaços (`shared/workspaces`). Não misturar.
 - Cascatas de exclusão, cópia, finalização e restauração são transacionais, com validação de relações e proteção entre abas.
-- Operação de compra não pode depender de rede. Autorização offline vale até 7 dias (`src/access/lease.ts`).
+- Nenhuma operação de compra ou financeiro pode depender de rede para concluir. Autorização offline vale até 7 dias (`src/access/lease.ts`), valor único também para o runtime de espaços.
 - Service worker só existe em produção. Atualização pede ação do usuário e não pode descartar rascunhos.
 - Backup v5: aceita v1–v5, até 10 MiB e 50 mil registros por coleção. Nunca incluir sessões, credenciais ou autorizações.
 

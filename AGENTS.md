@@ -67,10 +67,12 @@ ativo para preservar o acesso aos dados locais de quem já o utiliza.
 
 - **Stack:** React 19, TypeScript, Vite 7, Tailwind CSS 4, React Router 7,
   Dexie/IndexedDB, Zod, big.js e lucide-react. Node 24 e npm; versões no lockfile.
-- **Compras:** dados locais no navegador. Login não faz backup nem sincronização.
+- **Compras:** hoje, dados locais no navegador. Em integração (06/12/2026): em modo protegido,
+  compras e financeiro passam a viver em espaços sincronizados, com uso offline por até 7 dias
+  após o primeiro acesso online. Ver `docs/INTEGRACAO-FINANCEIRO.md`.
 - **Acesso:** Google via Supabase, licença vitalícia liberada pelo produtor ou pela Cakto e
   autorização offline assinada de até sete dias após validação online.
-- **Ainda não existem:** sincronização de compras na nuvem, leitura de etiquetas/códigos de barras ou integração automática com planilha.
+- **Ainda não existem no app oficial:** sincronização de compras na nuvem (existe na preview), leitura de etiquetas/códigos de barras ou integração automática com planilha.
   A automação Cakto está ativa em produção; modelos de configuração e migrações
   novas começam desativados por segurança. Não confundir esses dois estados.
 
@@ -95,7 +97,7 @@ dos registros. `useQuery` usa `useLiveQuery` para atualizar telas e outras abas.
 Rotas: `/` listas; `/lists/:listId` categorias/resumo;
 `/lists/:listId/categories/:id` produtos; `/settings` dados/app; `/login` acesso;
 `/auth/callback` retorno Google; `/admin` licenças; `/privacy` privacidade;
-`/financeiro` central de acesso às planilhas do kit (mesma proteção de acesso).
+`/financeiro` central de acesso às planilhas do kit (mesma proteção de acesso); na integração (fase 3) passa a ser o Financeiro novo e o guia vai para `/planilhas`.
 
 ## Mapa das funcionalidades
 
@@ -167,10 +169,13 @@ explícito daquela linha. Testes de regras/componentes ficam próximos ao códig
 
 ## Persistência, conta e segurança
 
-Há dois armazenamentos distintos: **compras no IndexedDB do aparelho** e
+Hoje há dois armazenamentos distintos: **compras no IndexedDB do aparelho** e
 **identidade/licenças/eventos de pagamento no Supabase**. A planilha é um terceiro
-arquivo independente, copiado/baixado pelo comprador. Não mover compras para o
-Supabase nem integrar a planilha como efeito colateral de alterações de interface.
+arquivo independente, copiado/baixado pelo comprador. Não integrar a planilha como efeito
+colateral de alterações de interface. **Decisão de 06/12/2026:** compras e financeiro passam
+para espaços sincronizados em modo protegido (ver `docs/INTEGRACAO-FINANCEIRO.md`); a regra
+antiga "não mover compras para o Supabase" deixa de valer à medida que as fases são
+entregues e liberadas.
 
 A base aditiva de compras/financeiro/casal está na migração
 `shared_shopping_finance_workspaces`; contrato e validação em
