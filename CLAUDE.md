@@ -12,7 +12,7 @@ Node 24 (`.nvmrc`). Instalar com `npm ci`.
 - `npm run typecheck`: `tsc -b`.
 - `npm test`: Vitest. Arquivo único: `npx vitest run <caminho>`.
 - `npm run lint`: ESLint (`--max-warnings 0`) + Prettier `--check`.
-- `npm run build`: tsc + Vite + PWA + limite de 250 KiB gzip de JS (`tools/check-size.mjs`).
+- `npm run build`: tsc + Vite + PWA + limites de JS gzip: 225 KiB no chunk inicial e 300 KiB no total (`tools/check-size.mjs`).
 - `npm run preview`: conferir build e PWA.
 - `npm run test:e2e`: Playwright. Rode `npm run build` antes. Suites: `e2e/`, `e2e-access/`, `e2e-hosted/`.
 - `npm run typecheck:cakto` e `npm run test:cakto`: funções Cakto.

@@ -100,7 +100,7 @@ principal permitida na Edge Function `workspaces` e deploy dela.
 
 1. **Limite de 250 KiB gzip de JS (medido em 06/12/2026).** Base 233,1; com espaços 247,5; com o
    Financeiro (~28 KiB a mais) ~275. O limite é do repositório (`tools/check-size.mjs`), não da
-   plataforma. Proposta: orçamento do chunk inicial separado do total (total até ~300 KiB). O principal está em 233 KiB. O `workspaces.js` da
+   plataforma. Aplicado: chunk inicial até 225 KiB e total até 300 KiB (`tools/check-size.mjs`). O principal está em 233 KiB. O `workspaces.js` da
    preview pesa ~155 KiB gzip. Mesmo com sobreposição do cliente Supabase, vai estourar.
    Medir na fase 2. Opções: elevar o limite só para chunks lazy do Financeiro, ou
    carregar espaços e Financeiro sob demanda.

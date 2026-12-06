@@ -339,7 +339,7 @@ npm run dev        # Desenvolvimento; sem service worker
 npm run typecheck
 npm run lint       # ESLint + Prettier
 npm test           # Vitest
-npm run build     # TypeScript, PWA e limite de JS: 250 KiB gzip
+npm run build     # TypeScript, PWA e limites de JS gzip: 225 KiB inicial, 300 KiB total
 npm run preview   # Conferir o build/PWA
 ```
 
