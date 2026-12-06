@@ -96,8 +96,9 @@ try {
   await go('shopping');
   const frame = page.frameLocator('#shopping-frame');
   await frame.getByRole('button', { name: 'Nova lista', exact: true }).waitFor();
-  await go('settings');
-  await page.locator('#shopping-settings').click();
+  // "Dados das compras" só existe na gaveta da área de compras.
+  await page.getByRole('button', { name: 'Abrir menu' }).click();
+  await page.locator('[data-shopping-path="/settings"]').click();
   await frame.getByRole('heading', { name: 'Backup das suas compras' }).waitFor();
   assert.doesNotMatch(
     await frame.locator('body').innerText(),
