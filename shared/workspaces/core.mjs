@@ -11,6 +11,7 @@ import {
   isLegacyCardRecord,
 } from './mapping.mjs';
 import { validateState } from '../../previews/controle-financeiro/finance-domain.mjs';
+import { applyShoppingToFinance } from './shopping-finance.mjs';
 export const OFFLINE_MS = 86400000;
 export class WorkspaceError extends Error {
   constructor(code, message, detail) {
@@ -309,6 +310,19 @@ export class WorkspaceClient {
         }
     }
   }
+  async financeFromShopping(beforeLists, snapshot, completedId) {
+    const records = await this.db.workspaceRecords.where('entity').startsWith('finance_').toArray();
+    const state = readFinance(records);
+    if (!applyShoppingToFinance(state, beforeLists, snapshot, completedId)) return [];
+    return changesBetween(
+      records.filter((r) => !isLegacyCardRecord(r)),
+      financeRows(state),
+    );
+  }
+  async bumpFinanceRevision() {
+    const v = (await this.db.workspaceMeta.get('finance-revision'))?.value ?? 0;
+    await this.db.workspaceMeta.put({ key: 'finance-revision', value: v + 1 });
+  }
   async materializeShopping() {
     const snapshot = readShopping(await this.db.workspaceRecords.toArray());
     await this.db.items.clear();
@@ -466,8 +480,16 @@ export class WorkspaceClient {
               r.entity.startsWith('shopping_'),
             );
             result = await fn.apply(repo, args);
-            const after = shoppingRows(await repo.exportSnapshot());
-            await this.enqueue(changesBetween(before, after));
+            const snapshot = await repo.exportSnapshot();
+            const changes = changesBetween(before, shoppingRows(snapshot));
+            // Finalizar, reabrir ou excluir uma lista atualiza o financeiro na mesma operação.
+            const finance = await this.financeFromShopping(
+              readShopping(before).lists,
+              snapshot,
+              key === 'completeList' ? args[0] : null,
+            );
+            await this.enqueue(changes.concat(finance));
+            if (finance.length) await this.bumpFinanceRevision();
           });
           this.notify();
           void this.flush();
