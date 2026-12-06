@@ -8,6 +8,7 @@ await mkdir(root + 'dist', { recursive: true });
 for (const file of [
   'index.html',
   'app.js',
+  'finance-boot.mjs',
   'shell.js',
   'styles.css',
   'shell.css',
@@ -100,6 +101,7 @@ await mkdir(root + 'dist/staging', { recursive: true });
 for (const file of [
   'index.html',
   'app.js',
+  'finance-boot.mjs',
   'shell.js',
   'styles.css',
   'shell.css',

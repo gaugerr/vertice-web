@@ -236,7 +236,7 @@ import { financeTitles, financeRoute, financeView } from './finance-navigation.m
 
 // Bind navigation before waiting for authentication, IndexedDB or network bootstrap.
 // A slow staging session must never leave the header and drawer inert.
-void import('./app.js')
+void import('./finance-boot.mjs')
   .then(() => {
     // workspace-ui.mjs has completed the single session bootstrap by this point.
     // Do not initialize auth a second time: the iframe must reuse that session.
