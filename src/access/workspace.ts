@@ -6,6 +6,8 @@ import type { Account } from './lease';
 // Espaço sincronizado da conta: repositório de compras com cache local e fila offline.
 export interface AccountWorkspace {
   repository: ShoppingRepository;
+  // Cliente do espaço (módulo JS compartilhado); o Financeiro lê e grava por ele.
+  client: unknown;
   close(): void;
 }
 interface Environment {
@@ -51,6 +53,7 @@ export async function openAccountWorkspace(
   const client: Opened = await openWorkspace(environment, { preferCache: true });
   return {
     repository: client.shopping(),
+    client,
     close() {
       client.stopSync?.();
       client.close();

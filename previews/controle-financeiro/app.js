@@ -58,8 +58,9 @@ import { createBackup, readBackup, BACKUP_LIMIT } from './finance-backup.mjs';
 import { STORAGE_KEY } from './finance-store.mjs';
 // Monta o Financeiro sobre o DOM já presente (casca da preview ou rota do app principal).
 // `open` devolve o cliente do espaço; `FinanceStore` é injetado para não acoplar este arquivo
-// ao empacotamento. Devolve a função que remove os ouvintes globais.
-export async function mountFinance({ open, FinanceStore }) {
+// ao empacotamento. `signal` cancela a montagem se a tela sair antes dos dados chegarem.
+// Devolve a função que remove os ouvintes globais.
+export async function mountFinance({ open, FinanceStore, signal }) {
   const unsubscribers = [];
   const listen = (target, type, fn) => {
     target.addEventListener(type, fn);
@@ -105,6 +106,7 @@ export async function mountFinance({ open, FinanceStore }) {
   await new Promise((r) =>
     setTimeout(r, Math.max(0, SKELETON_MIN_MS - (performance.now() - loadStarted))),
   );
+  if (signal?.aborted) return () => {};
   document.getElementById('finance-tabs').classList.remove('loading');
   let view = 'overview',
     month = today().slice(0, 7),
@@ -595,7 +597,7 @@ export async function mountFinance({ open, FinanceStore }) {
     // Análises, Patrimônio e Contas não têm botão na barra: o ☰ mostra que a tela está na gaveta.
     document
       .getElementById('menu-toggle')
-      .classList.toggle('has-current', ['analysis', 'wealth', 'wallets'].includes(view));
+      ?.classList.toggle('has-current', ['analysis', 'wealth', 'wallets'].includes(view));
     document.querySelectorAll('#finance-tabs [data-view]').forEach((b) => {
       b.classList.toggle('active', b.dataset.view === financeGroup(view));
       if (b.dataset.view === financeGroup(view)) b.setAttribute('aria-current', 'page');

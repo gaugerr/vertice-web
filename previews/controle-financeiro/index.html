@@ -106,18 +106,7 @@
       </div>
       <span aria-hidden="true">/</span><span id="current-screen">Minhas listas</span>
     </div>
-    <nav hidden id="finance-tabs" class="section-nav loading" aria-label="Seções do financeiro">
-      <button data-view="overview" class="active">
-        <span data-icon="home"></span><small>Resumo</small>
-      </button>
-      <button data-view="transactions">
-        <span data-icon="arrows"></span><small>Lançamentos</small>
-      </button>
-      <span class="nav-new-slot"></span>
-      <button data-view="planning">
-        <span data-icon="planning"></span><small>Planejamento</small>
-      </button>
-    </nav>
+    <!--@include finance-tabs.html-->
 
     <p id="workspace-message" role="status"></p>
     <main id="main" inert>
@@ -149,72 +138,7 @@
           allow="clipboard-write"
         ></iframe>
       </section>
-      <section id="finance-area" hidden>
-        <div class="page-heading">
-          <div>
-            <h1 id="page-title">Resumo</h1>
-            <p id="page-subtitle">
-              Um olhar simples para o que entra, o que sai e o que vem pela frente.
-            </p>
-          </div>
-          <button class="primary" id="new-entry">
-            <span data-icon="plus"></span> Novo lançamento
-          </button>
-        </div>
-        <div class="toolbar">
-          <div class="month-control">
-            <button id="prev-month" aria-label="Mês anterior"><span data-icon="left"></span></button
-            ><span id="month"></span
-            ><button id="next-month" aria-label="Próximo mês">
-              <span data-icon="right"></span>
-            </button>
-          </div>
-        </div>
-        <nav id="planning-tabs" class="planning-tabs" aria-label="Planejamento" hidden>
-          <button data-view="budget">Orçamentos</button
-          ><button data-view="fixed">Contas fixas</button><button data-view="goals">Metas</button>
-        </nav>
-        <div id="content" aria-live="polite">
-          <div class="skeleton-screen" role="status" aria-label="Carregando seus dados">
-            <div class="skeleton-panel">
-              <span class="sk sk-title"></span>
-              <div class="sk-metrics">
-                <span class="sk sk-metric"></span>
-                <span class="sk sk-metric"></span>
-                <span class="sk sk-metric"></span>
-              </div>
-            </div>
-            <div class="skeleton-panel">
-              <span class="sk sk-title short"></span>
-              <div class="sk-row">
-                <span class="sk sk-icon"></span>
-                <div class="sk-lines">
-                  <span class="sk sk-line w60"></span>
-                  <span class="sk sk-line w40"></span>
-                </div>
-                <span class="sk sk-value"></span>
-              </div>
-              <div class="sk-row">
-                <span class="sk sk-icon"></span>
-                <div class="sk-lines">
-                  <span class="sk sk-line w50"></span>
-                  <span class="sk sk-line w30"></span>
-                </div>
-                <span class="sk sk-value"></span>
-              </div>
-              <div class="sk-row">
-                <span class="sk sk-icon"></span>
-                <div class="sk-lines">
-                  <span class="sk sk-line w70"></span>
-                  <span class="sk sk-line w40"></span>
-                </div>
-                <span class="sk sk-value"></span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <footer>vértice.</footer>
-      </section>
+      <!--@include finance-area.html-->
       <section id="shared-area" hidden>
         <div class="page-heading">
           <div>
@@ -243,21 +167,7 @@
         </div>
         <button class="secondary" id="workspace-logout" hidden>Sair da conta</button>
         <div class="main-grid">
-          <section class="panel">
-            <h2>Backup do financeiro</h2>
-            <p class="panel-subtitle">
-              Guarde um arquivo ou restaure um backup. As listas de compras têm backup separado.
-            </p>
-            <div class="backup-actions">
-              <button class="secondary" id="export-finance">Exportar backup</button
-              ><button class="secondary" id="import-finance">Restaurar backup</button
-              ><button class="text-button" id="export-before-restore" hidden>
-                Baixar cópia anterior à restauração
-              </button>
-            </div>
-            <input id="finance-backup-file" type="file" accept=".json,application/json" hidden />
-            <p id="finance-backup-status" role="status" class="muted"></p>
-          </section>
+          <!--@include finance-backup.html-->
         </div>
       </section>
     </main>
@@ -338,55 +248,8 @@
       <p id="sync-last" class="muted">Aguardando a primeira sincronização completa</p>
       <button class="text-button" id="sync-review" hidden>Revisar pendências</button>
     </div>
-    <dialog id="financial-dialog"><form id="financial-form"></form></dialog>
-    <dialog id="fixed-detail"><div id="fixed-detail-content"></div></dialog>
-    <dialog id="goal-history"><div id="goal-history-content"></div></dialog>
+    <!--@include finance-dialogs.html-->
     <dialog id="workspace-dialog"><form id="workspace-form"></form></dialog>
-    <dialog id="catalog-dialog">
-      <div class="dialog-heading">
-        <h2 id="catalog-title">Cadastros</h2>
-        <button class="icon-button" data-close aria-label="Fechar">
-          <span data-icon="close"></span>
-        </button>
-      </div>
-      <p class="muted">
-        Renomear mantém os vínculos. Arquivar oculta a opção nos novos registros e preserva o
-        histórico.
-      </p>
-      <p class="muted" id="catalog-return" hidden>
-        Ao fechar, você volta ao lançamento com os dados preenchidos.
-      </p>
-      <form id="catalog-form">
-        <input id="catalog-id" type="hidden" /><label
-          >Nome<input id="catalog-name" maxlength="50" required /></label
-        ><label id="catalog-type-label"
-          >Tipo<select id="catalog-type">
-            <option value="expense">Despesa</option>
-            <option value="income">Receita</option>
-          </select></label
-        >
-        <p class="error" id="catalog-error" role="alert"></p>
-        <div class="dialog-actions">
-          <button class="secondary" type="button" id="catalog-new">Novo cadastro</button
-          ><button class="primary">Salvar cadastro</button>
-        </div>
-      </form>
-      <div class="catalog-tabs" id="catalog-tabs" role="group" aria-label="Filtrar cadastros">
-        <button type="button" class="catalog-tab" data-catalog-filter="active" aria-pressed="true">
-          Ativas <span id="catalog-count-active"></span>
-        </button>
-        <button
-          type="button"
-          class="catalog-tab"
-          data-catalog-filter="archived"
-          aria-pressed="false"
-        >
-          Arquivadas <span id="catalog-count-archived"></span>
-        </button>
-      </div>
-      <div id="catalog-list" class="catalog-list"></div>
-    </dialog>
-    <div class="toast" id="toast" role="status"></div>
     <script type="module" src="shell.js"></script>
   </body>
 </html>

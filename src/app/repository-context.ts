@@ -5,6 +5,9 @@ import { repository } from './services';
 
 const RepositoryContext = createContext<ShoppingRepository | null>(null);
 export const AccountScopeContext = createContext('legacy');
+// Cliente do espaço sincronizado; nulo fora do modo com espaços.
+export const WorkspaceClientContext = createContext<unknown>(null);
+export const useWorkspaceClient = () => useContext(WorkspaceClientContext);
 export function RepositoryProvider({
   value,
   scope,

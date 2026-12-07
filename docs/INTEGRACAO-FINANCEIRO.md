@@ -96,6 +96,17 @@ Medido: JS total 233,1 KiB (flag off) e 247,5 KiB (flag on), antes do Financeiro
 Falta para ligar em produção: chave pública de assinatura dos espaços, origem do app
 principal permitida na Edge Function `workspaces` e deploy dela.
 
+## Fase 3: estado (07/12/2026)
+
+Feito (3a, `fe11e70`: `mountFinance`; 3b, este passo): HTML do Financeiro em `previews/controle-financeiro/partials/`
+(a preview e o app principal usam os mesmos trechos); `src/features/finance/pages/FinanceApp.tsx` monta o
+Financeiro na rota `/financeiro` quando `VITE_WORKSPACES=1` (senão a rota segue com o guia de planilhas;
+o guia também está em `/planilhas`). O CSS da preview entra isolado em `.finance-root` por `@scope`
+(`tools/scope-finance-css.mjs`, plugin do Vite). `mountFinance` aceita `signal` para cancelar a montagem.
+Medido com a flag ligada: chunk inicial 219,7 KiB, JS total 276 KiB.
+Falta: check de interface no app principal com conta real (e2e), fase 4 (navegação, troca de espaço,
+convite; o bloco de backup do Financeiro está no fim de `/financeiro` até a fase 5).
+
 ## Pontos abertos
 
 1. **Limite de 250 KiB gzip de JS (medido em 06/12/2026).** Base 233,1; com espaços 247,5; com o

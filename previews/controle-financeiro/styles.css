@@ -1145,21 +1145,22 @@ form > label {
     align-items: flex-start;
   }
 }
+/* Fora do @media: o CSS do app principal envolve tudo em @scope, que não aceita @keyframes aninhado. */
+@keyframes appear {
+  from {
+    opacity: 0.5;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .track > div {
     transition: width 0.3s;
   }
   #content {
     animation: appear 0.25s ease;
-  }
-  @keyframes appear {
-    from {
-      opacity: 0.5;
-      transform: translateY(4px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
   }
 }

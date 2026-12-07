@@ -29,7 +29,16 @@ for (const file of [
   '_headers',
   'robots.txt',
 ])
-  await copyFile(root + file, root + 'dist/' + file);
+  if (file === 'index.html') {
+    // Trechos do Financeiro compartilhados com o app principal (src/features/finance/pages/FinanceApp.tsx).
+    let html = await readFile(root + file, 'utf8');
+    for (const [, name] of html.matchAll(/<!--@include ([\w-]+\.html)-->/g))
+      html = html.replace(
+        `<!--@include ${name}-->`,
+        await readFile(root + 'partials/' + name, 'utf8'),
+      );
+    await writeFile(root + 'dist/' + file, html);
+  } else await copyFile(root + file, root + 'dist/' + file);
 try {
   await access(repo + 'node_modules/vite/bin/vite.js');
 } catch {

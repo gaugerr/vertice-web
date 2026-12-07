@@ -6,6 +6,7 @@ import ItemsPage from '../features/items/pages/ItemsPage';
 import { Missing } from '../shared/ui/Feedback';
 
 import { RouteError } from '../shared/ui/RouteError';
+import { workspaceConfig } from '../access/config';
 
 export const router = createBrowserRouter([
   {
@@ -33,7 +34,18 @@ export const router = createBrowserRouter([
       { path: 'lists/:listId', Component: CategoriesPage },
       { path: 'lists/:listId/categories/:id', Component: ItemsPage },
       {
+        // Com espaços ligados, /financeiro é o Financeiro; o guia de planilhas fica em /planilhas.
         path: 'financeiro',
+        lazy: async () => ({
+          Component: (
+            await (workspaceConfig.enabled
+              ? import('../features/finance/pages/FinanceApp')
+              : import('../features/finance/pages/FinancePage'))
+          ).default,
+        }),
+      },
+      {
+        path: 'planilhas',
         lazy: async () => ({
           Component: (await import('../features/finance/pages/FinancePage')).default,
         }),
