@@ -45,6 +45,12 @@ export const router = createBrowserRouter([
         }),
       },
       {
+        path: 'espaco',
+        lazy: async () => ({
+          Component: (await import('../features/workspace/pages/SharedSpacePage')).default,
+        }),
+      },
+      {
         path: 'planilhas',
         lazy: async () => ({
           Component: (await import('../features/finance/pages/FinancePage')).default,

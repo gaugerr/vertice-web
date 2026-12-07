@@ -17,8 +17,26 @@ export interface SyncInfo {
   // Alterações pendentes em conflito: o usuário precisa baixar a cópia ou usar o servidor.
   needsReview: boolean;
 }
+export interface Member {
+  user_id: string;
+  name: string;
+  display_name?: string | null;
+  email: string;
+  role: 'owner' | 'member';
+}
+export interface MemberDetails {
+  members: Member[];
+  pending: { email: string }[];
+}
 export interface AccountWorkspace {
   repository: ShoppingRepository;
+  actorEmail: string;
+  // Operação do servidor de espaços (criar, convidar, aceitar, remover...). Exige conexão.
+  request<T = unknown>(action: string, params?: object): Promise<T>;
+  // Participantes do espaço compartilhado; sem rede, devolve a última cópia guardada.
+  members(spaceId: string): Promise<MemberDetails | null>;
+  // Copia os dados pessoais para o espaço compartilhado (repetir com o mesmo operationId não duplica).
+  copyPersonal(sharedId: string, area: string, operationId: string): Promise<void>;
   // Cliente do espaço (módulo JS compartilhado); o Financeiro lê e grava por ele.
   client: unknown;
   spaceId: string;
@@ -47,6 +65,7 @@ interface Opened {
   space: { id: string };
   flush(): Promise<void>;
   status(): Promise<string>;
+  pull(): Promise<void>;
   onChange(fn: () => void): () => void;
   recovery(): Promise<unknown>;
   discardConflicts(): Promise<void>;
@@ -83,7 +102,60 @@ export async function openAccountWorkspace(
   };
   // preferCache: depois do primeiro acesso, abre sem rede com o cache do espaço.
   const client: Opened = await openWorkspace(environment, { preferCache: true });
+  const transportRequest = (action: string, params: object = {}) =>
+    (environment.transport as { request(a: string, p: object): Promise<unknown> }).request(
+      action,
+      params,
+    );
   return {
+    actorEmail: account.email,
+    request: (action, params) => transportRequest(action, params) as Promise<never>,
+    async members(spaceId) {
+      const key = `vertice_members_${environment.project}_${account.uid}_${spaceId}`;
+      try {
+        const value = await transportRequest('members', { workspace_id: spaceId });
+        localStorage.setItem(key, JSON.stringify(value));
+        return value as MemberDetails;
+      } catch {
+        try {
+          return JSON.parse(localStorage.getItem(key) ?? 'null') as MemberDetails | null;
+        } catch {
+          return null;
+        }
+      }
+    },
+    async copyPersonal(sharedId, area, operationId) {
+      const source = (environment.spaces ?? []).find((s) => s.kind === 'personal');
+      if (!source) throw new Error('Origem indisponível.');
+      let sourceClient: Opened = client;
+      if (client.space.id !== source.id) {
+        const { WorkspaceClient } = await import(
+          // @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
+          '../../shared/workspaces/core.mjs'
+        );
+        sourceClient = await new WorkspaceClient({
+          project: environment.project,
+          actor: environment.actor,
+          space: source,
+          transport: environment.transport,
+        }).initialize();
+      }
+      try {
+        await sourceClient.flush();
+        if ((await sourceClient.status()) !== 'Sincronizado')
+          throw new Error('Sincronize seus dados pessoais antes de copiar.');
+        await transportRequest('copy', {
+          workspace_id: sharedId,
+          source_id: source.id,
+          area,
+          ledger_version: 2,
+          operation_id: operationId,
+        });
+      } finally {
+        if (sourceClient !== client) sourceClient.close();
+      }
+      if (client.space.id === sharedId) await client.pull();
+    },
     repository: client.shopping(),
     client,
     spaceId: client.space.id,

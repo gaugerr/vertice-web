@@ -1,16 +1,18 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useBlocker, useLocation, useNavigation } from 'react-router-dom';
-import { ArrowUpRight, HardDrive, Settings2, ShoppingBasket, Sheet } from 'lucide-react';
+import { ArrowUpRight, HardDrive, Settings2, ShoppingBasket, Sheet, Users } from 'lucide-react';
 import { PwaStatus } from '../pwa/components/PwaStatus';
 import { InstallButton } from '../pwa/components/InstallButton';
 import { hasUnsavedChanges } from '../shared/lib/drafts';
 import { hasPendingWrites } from '../data/database/writes';
 import { ComparisonProvider } from '../features/comparator/components/ComparisonProvider';
 import { Brand } from '../shared/ui/Brand';
+import { useWorkspace } from './repository-context';
 import { WorkspaceStatus } from '../access/WorkspaceStatus';
 
 export default function App() {
   const location = useLocation();
+  const workspace = useWorkspace();
   const navigation = useNavigation();
   const blocker = useBlocker(() => hasUnsavedChanges() || hasPendingWrites());
   useEffect(() => {
@@ -56,6 +58,12 @@ export default function App() {
               <Sheet size={18} aria-hidden="true" />
               <span className="nav-finance-label">Financeiro</span>
             </NavLink>
+            {workspace && (
+              <NavLink to="/espaco" aria-label="Espaço compartilhado">
+                <Users size={18} aria-hidden="true" />
+                <span className="nav-space-label">Espaço</span>
+              </NavLink>
+            )}
             <NavLink to="/settings" aria-label="Dados e aplicativo">
               <Settings2 size={19} aria-hidden="true" />
               <span className="nav-settings-label">Dados e aplicativo</span>

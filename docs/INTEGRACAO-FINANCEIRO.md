@@ -123,6 +123,13 @@ convite; o bloco de backup do Financeiro está no fim de `/financeiro` até a fa
 4. **Offline de verdade.** Garantir que o shell, os chunks lazy e o cache de espaços
    abrem sem rede após o primeiro acesso (service worker precisa pré-cachear o Financeiro).
 
+5. **Convidado sem licença (aberto desde a fase 4b).** No app principal, quem não tem licença
+   fica na tela de acesso e nunca chega a `/espaco?convite=…`; além disso `openWorkspace`
+   falha ("Aceite um convite…") enquanto a conta não tem espaço. Para o parceiro entrar sem
+   comprar, é preciso decidir: (a) a licença/lease do acesso admitir quem tem convite
+   pendente ou participação ativa, e (b) `openAccountWorkspace` abrir sem espaço para mostrar
+   só a tela de aceitar. Decisão do titular antes do piloto (fase 6).
+
 ## Fora de escopo
 
 Não mexer em `marketing/`, nas regras de licença e Cakto, nem no projeto Pages

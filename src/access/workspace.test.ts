@@ -45,6 +45,28 @@ describe('espaço sincronizado da conta', () => {
     expect((await workspace.sync()).needsReview).toBe(false);
   });
 
+  it('cria o espaço compartilhado e copia os dados pessoais para ele', async () => {
+    localStorage.clear();
+    const actor = DEMO_ACTORS[0];
+    const workspace = await openAccountWorkspace(
+      { uid: actor.uid, email: actor.email },
+      new DemoTransport(actor, { name: 'test-' + crypto.randomUUID() }),
+    );
+    opened.push(workspace);
+    await workspace.repository.createListWithCategories(input);
+    const shared = await workspace.request<{ id: string }>('create', {
+      name: 'Casa',
+      workspace_id: crypto.randomUUID(),
+    });
+    await workspace.refreshSpaces();
+    await expect
+      .poll(async () => (await workspace.sync()).label, { timeout: 3000 })
+      .toBe('Sincronizado');
+    await workspace.copyPersonal(shared.id, 'shopping', crypto.randomUUID());
+    const details = await workspace.members(shared.id);
+    expect(details?.members.map((m) => m.email)).toEqual([actor.email]);
+  });
+
   it('sem transporte e sem espaços habilitados, recusa abrir', async () => {
     await expect(
       openAccountWorkspace({ uid: crypto.randomUUID(), email: 'a@b.c' }),
