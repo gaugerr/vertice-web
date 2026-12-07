@@ -1,12 +1,17 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Download, FileJson, Upload } from 'lucide-react';
-import { useRepository } from '../../../app/repository-context';
+import { useRepository, useWorkspace } from '../../../app/repository-context';
 import {
   downloadBackup,
   encodeBackup,
   MAX_BACKUP_BYTES,
   parseBackup,
 } from '../../../data/backup/backup';
+import {
+  encodeFullBackup,
+  parseFullBackup,
+  type FullBackup,
+} from '../../../data/backup/full-backup';
 import type { ShoppingSnapshot } from '../../../domain/models/shopping';
 import { useMutation } from '../../../shared/hooks/useMutation';
 import { errorMessage } from '../../../shared/lib/errors';
@@ -17,16 +22,32 @@ import { ErrorMessage } from '../../../shared/ui/Feedback';
 
 export function BackupPanel() {
   const repository = useRepository();
+  const workspace = useWorkspace();
+  const space = workspace?.spaces().find((s) => s.id === workspace.spaceId);
+  // Restaurar sobrescreve também o que os outros participantes veem: só o titular.
+  const canRestore =
+    !workspace || (!!space?.writable && (space.kind === 'personal' || space.role === 'owner'));
+  const [full, setFull] = useState<FullBackup | null>(null);
   const [snapshot, setSnapshot] = useState<ShoppingSnapshot | null>(null);
   const [filename, setFilename] = useState('');
   const [fileError, setFileError] = useState('');
   const [message, setMessage] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const mutation = useMutation();
-  useUnsavedChanges(snapshot !== null);
+  useUnsavedChanges(snapshot !== null || full !== null);
   async function exportFile() {
     const result = await mutation.run(async () =>
-      downloadBackup(encodeBackup(await repository.exportSnapshot())),
+      downloadBackup(
+        workspace
+          ? await encodeFullBackup(
+              {
+                shopping: await repository.exportSnapshot(),
+                finance: await workspace.financeState(),
+              },
+              { kind: space?.kind ?? 'personal', name: space?.name ?? '' },
+            )
+          : encodeBackup(await repository.exportSnapshot()),
+      ),
     );
     if (result.ok) setMessage('Backup exportado. Guarde o arquivo em um lugar seguro.');
   }
@@ -38,18 +59,31 @@ export function BackupPanel() {
     setMessage('');
     try {
       if (file.size > MAX_BACKUP_BYTES) throw new Error('O arquivo excede 10 MiB.');
-      const parsed = parseBackup(await file.text());
       setFilename(file.name);
-      setSnapshot(parsed);
+      if (workspace) {
+        if (!canRestore) throw new Error('Só o titular do espaço pode restaurar um backup.');
+        const parsed = await parseFullBackup(await file.text());
+        setFull(parsed);
+        setSnapshot(parsed.shopping ?? null);
+      } else setSnapshot(parseBackup(await file.text()));
     } catch (error) {
       setFileError(errorMessage(error));
     }
   }
+  function close() {
+    setSnapshot(null);
+    setFull(null);
+  }
   async function restore() {
-    if (!snapshot) return;
-    const result = await mutation.run(() => repository.replaceSnapshot(snapshot));
+    if (!snapshot && full?.finance === undefined) return;
+    const result = await mutation.run(async () => {
+      // Financeiro primeiro: ele guarda a cópia de segurança antes de substituir.
+      if (full?.finance !== undefined) await workspace?.restoreFinance(full.finance);
+      if (snapshot) await repository.replaceSnapshot(snapshot);
+    });
     if (result.ok) {
       setSnapshot(null);
+      setFull(null);
       setMessage('Backup restaurado.');
     }
   }
@@ -60,8 +94,9 @@ export function BackupPanel() {
       </div>
       <h2>Seus dados, com você</h2>
       <p>
-        Salve uma cópia das suas compras. Você também pode importar um backup da versão anterior do
-        Vértice.
+        {workspace
+          ? 'Salve uma cópia completa deste espaço: compras e Financeiro. Backups só das compras ou só do Financeiro também podem ser importados.'
+          : 'Salve uma cópia das suas compras. Você também pode importar um backup da versão anterior do Vértice.'}
       </p>
       <div className="backup-actions">
         <Button disabled={mutation.pending} onClick={exportFile}>
@@ -94,30 +129,39 @@ export function BackupPanel() {
           {message}
         </p>
       )}
-      {snapshot && (
-        <Dialog title="Restaurar backup?" onClose={() => setSnapshot(null)} busy={mutation.pending}>
+      {(snapshot || full?.finance !== undefined) && (
+        <Dialog title="Restaurar backup?" onClose={close} busy={mutation.pending}>
           <p className="backup-filename">{filename}</p>
           <div className="backup-summary">
-            <span>
-              <strong>{snapshot.lists.length}</strong> listas
-            </span>
-            <span>
-              <strong>{snapshot.categories.length}</strong> categorias
-            </span>
-            <span>
-              <strong>{snapshot.items.length}</strong> itens
-            </span>
+            {snapshot && (
+              <>
+                <span>
+                  <strong>{snapshot.lists.length}</strong> listas
+                </span>
+                <span>
+                  <strong>{snapshot.categories.length}</strong> categorias
+                </span>
+                <span>
+                  <strong>{snapshot.items.length}</strong> itens
+                </span>
+              </>
+            )}
+            {full?.finance !== undefined && (
+              <span>
+                <strong>{(full.finance as { entries?: unknown[] }).entries?.length ?? 0}</strong>{' '}
+                lançamentos do Financeiro
+              </span>
+            )}
           </div>
+          {space?.kind === 'shared' && (
+            <p>Este é um espaço compartilhado: a restauração vale para todos os participantes.</p>
+          )}
           <p>
             Todos os dados atuais serão substituídos. Exporte um backup antes se quiser mantê-los.
           </p>
           <ErrorMessage message={mutation.error} />
           <div className="dialog-actions">
-            <Button
-              variant="secondary"
-              disabled={mutation.pending}
-              onClick={() => setSnapshot(null)}
-            >
+            <Button variant="secondary" disabled={mutation.pending} onClick={close}>
               Cancelar
             </Button>
             <Button disabled={mutation.pending} onClick={restore}>

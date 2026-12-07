@@ -10,6 +10,7 @@ export interface SpaceInfo {
   kind: 'personal' | 'shared';
   status: 'active' | 'closed';
   writable: boolean;
+  role?: 'owner' | 'member';
 }
 export interface SyncInfo {
   label: string;
@@ -37,6 +38,10 @@ export interface AccountWorkspace {
   members(spaceId: string): Promise<MemberDetails | null>;
   // Copia os dados pessoais para o espaço compartilhado (repetir com o mesmo operationId não duplica).
   copyPersonal(sharedId: string, area: string, operationId: string): Promise<void>;
+  // Estado do Financeiro do espaço atual, para o backup completo.
+  financeState(): Promise<unknown>;
+  // Substitui o Financeiro (guarda antes a cópia de segurança do Financeiro); sincroniza pela fila.
+  restoreFinance(state: unknown): Promise<void>;
   // Cliente do espaço (módulo JS compartilhado); o Financeiro lê e grava por ele.
   client: unknown;
   spaceId: string;
@@ -66,6 +71,7 @@ interface Opened {
   flush(): Promise<void>;
   status(): Promise<string>;
   pull(): Promise<void>;
+  finance(): Promise<unknown>;
   onChange(fn: () => void): () => void;
   recovery(): Promise<unknown>;
   discardConflicts(): Promise<void>;
@@ -163,6 +169,14 @@ export async function openAccountWorkspace(
         if (sourceClient !== client) sourceClient.close();
       }
       if (client.space.id === sharedId) await client.pull();
+    },
+    financeState: () => client.finance(),
+    async restoreFinance(state) {
+      // @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
+      const { WorkspaceFinanceStore } = await import('../../shared/workspaces/core.mjs');
+      const store = new WorkspaceFinanceStore(client);
+      await store.load();
+      await store.restore(state);
     },
     repository: client.shopping(),
     client,
