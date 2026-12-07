@@ -139,12 +139,14 @@ convite; o bloco de backup do Financeiro está no fim de `/financeiro` até a fa
    Fase 5 feita (5a–5e + lease/acesso): textos, migração do legado, backup completo, check de
    layout (`npm run test:e2e:workspace`) e aviso de acesso a validar com saída para o espaço pessoal.
 
-5. **Convidado sem licença (aberto desde a fase 4b).** No app principal, quem não tem licença
-   fica na tela de acesso e nunca chega a `/espaco?convite=…`; além disso `openWorkspace`
-   falha ("Aceite um convite…") enquanto a conta não tem espaço. Para o parceiro entrar sem
-   comprar, é preciso decidir: (a) a licença/lease do acesso admitir quem tem convite
-   pendente ou participação ativa, e (b) `openAccountWorkspace` abrir sem espaço para mostrar
-   só a tela de aceitar. Decisão do titular antes do piloto (fase 6).
+5. **Convidado sem licença (decidido em 07/12/2026, feito na fase 5g).** O convidado não precisa
+   de licença, mas só aceita o convite com o e-mail Google a que ele foi enviado (o servidor
+   já exige: `wrong_account`). Sem licença e sem espaço, o app mostra só a tela do convite
+   (`inviteOnly`); depois de aceitar, abre só o espaço compartilhado, nunca o pessoal. Quem
+   limita a escrita é a licença do titular (já era assim no servidor, sem migração nova).
+   Limites: o convidado precisa de internet para abrir o app (não há lease de acesso próprio;
+   o espaço aberto continua offline pelo prazo de 24 h do compartilhado). A validade offline
+   do titular segue em 7 dias (mantida por decisão do titular).
 
 ## Fora de escopo
 

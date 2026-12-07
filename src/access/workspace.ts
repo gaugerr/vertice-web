@@ -30,6 +30,8 @@ export interface MemberDetails {
   pending: { email: string }[];
 }
 export interface AccountWorkspace {
+  // Convidado sem espaço ainda: só consegue inspecionar e aceitar um convite (sem repositório nem cliente).
+  inviteOnly?: boolean;
   repository: ShoppingRepository;
   actorEmail: string;
   // Operação do servidor de espaços (criar, convidar, aceitar, remover...). Exige conexão.
@@ -83,6 +85,8 @@ export async function openAccountWorkspace(
   account: Account,
   // Só os testes injetam o transporte; em produção usa a sessão do acesso.
   transport?: unknown,
+  // Convidado sem licença própria: só abre espaço compartilhado, nunca o pessoal.
+  options: { guest?: boolean } = {},
 ): Promise<AccountWorkspace> {
   if (!workspaceConfig.enabled && !transport) throw new Error('Espaços não estão habilitados.');
   const [{ openWorkspace, selectionKey }, { HttpWorkspaceTransport }] = await Promise.all([
@@ -106,8 +110,53 @@ export async function openAccountWorkspace(
         audience: window.location.origin,
       }),
   };
+  const transportRequest = (action: string, params: object = {}) =>
+    (environment.transport as { request(a: string, p: object): Promise<unknown> }).request(
+      action,
+      params,
+    );
+  // Sem espaço compartilhado, o convidado só vê a tela de convite (aceitar já recarrega no espaço).
+  const inviteOnly = (): AccountWorkspace =>
+    ({
+      inviteOnly: true,
+      actorEmail: account.email,
+      request: (action: string, params?: object) => transportRequest(action, params),
+      spaces: () => [],
+      refreshSpaces: async () =>
+        ((await environment.refreshSpaces?.()) ?? []).filter((s) => s.kind === 'shared'),
+      members: async () => null,
+      select: async (id: string) => {
+        localStorage.setItem(selectionKey(account.uid), id);
+        location.reload();
+      },
+      close() {},
+    }) as unknown as AccountWorkspace;
+  if (options.guest) {
+    // O cache de espaços de uma conta que já teve licença pode listar o pessoal: refaz a lista.
+    localStorage.removeItem(`vertice_spaces_${environment.project}_${account.uid}`);
+    const base = environment.transport as { request(a: string, p: object): Promise<unknown> };
+    environment.transport = new Proxy(base, {
+      get(target, key) {
+        const value = Reflect.get(target, key, target);
+        if (key !== 'request') return typeof value === 'function' ? value.bind(target) : value;
+        return async (action: string, params: object) => {
+          const result = await target.request(action, params);
+          return action === 'list'
+            ? (result as SpaceInfo[]).filter((s) => s.kind === 'shared')
+            : result;
+        };
+      },
+    });
+  }
   // preferCache: depois do primeiro acesso, abre sem rede com o cache do espaço.
-  const client: Opened = await openWorkspace(environment, { preferCache: true });
+  let client: Opened;
+  try {
+    client = await openWorkspace(environment, { preferCache: true });
+  } catch (error) {
+    if (options.guest && error instanceof Error && error.message.includes('Aceite um convite'))
+      return inviteOnly();
+    throw error;
+  }
   // Listas do banco local da conta (antes dos espaços) sobem uma vez, com recibo por lista.
   // Sem o primeiro download ainda, tenta de novo no próximo acesso.
   // @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
@@ -116,11 +165,6 @@ export async function openAccountWorkspace(
     ...environment,
     sourceProject: new URL(accessConfig.url || 'https://local.invalid').hostname.split('.')[0],
   }).catch(() => undefined);
-  const transportRequest = (action: string, params: object = {}) =>
-    (environment.transport as { request(a: string, p: object): Promise<unknown> }).request(
-      action,
-      params,
-    );
   return {
     actorEmail: account.email,
     request: (action, params) => transportRequest(action, params) as Promise<never>,

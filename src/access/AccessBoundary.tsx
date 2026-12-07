@@ -1,4 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useMemo, useState, type ReactNode } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { VerticeDatabase } from '../data/database/database';
 import { RepositoryProvider, WorkspaceContext } from '../app/repository-context';
 import { encodeFullBackup } from '../data/backup/full-backup';
@@ -20,6 +29,19 @@ export function AccessBoundary({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!mounted && state.phase === 'active' && state.account) setMounted(state.account);
   }, [mounted, state]);
+  // Convidado: sem licença própria, mas com Google válido, só entra em espaço compartilhado por convite.
+  if (!mounted && workspaceConfig.enabled && state.phase === 'denied' && state.account)
+    return (
+      <WorkspaceTree
+        key={`guest-${state.account.uid}`}
+        guest
+        account={state.account}
+        allowed
+        onDiscard={() => undefined}
+      >
+        {children}
+      </WorkspaceTree>
+    );
   if (!mounted)
     return (
       <AccessScreen
@@ -46,6 +68,7 @@ export function AccessBoundary({ children }: { children: ReactNode }) {
 }
 interface TreeProps {
   account: Account;
+  guest?: boolean;
   allowed: boolean;
   children: ReactNode;
   onDiscard: () => void;
@@ -55,7 +78,7 @@ function AccountTree(props: TreeProps) {
 }
 // Conta com espaços sincronizados: abre o espaço (cache local + fila offline) e só então
 // libera as telas. Sem cache, o primeiro acesso exige internet.
-function WorkspaceTree({ account, allowed, children, onDiscard }: TreeProps) {
+function WorkspaceTree({ account, guest, allowed, children, onDiscard }: TreeProps) {
   const project = new URL(accessConfig.url).hostname.split('.')[0];
   const scope = `${project}:${account.uid}`;
   const [workspace, setWorkspace] = useState<AccountWorkspace | null>(null);
@@ -65,7 +88,7 @@ function WorkspaceTree({ account, allowed, children, onDiscard }: TreeProps) {
     let live = true;
     let opened: AccountWorkspace | null = null;
     setError('');
-    openAccountWorkspace(account)
+    openAccountWorkspace(account, undefined, { guest })
       .then((value) => {
         if (!live) return value.close();
         opened = value;
@@ -84,16 +107,18 @@ function WorkspaceTree({ account, allowed, children, onDiscard }: TreeProps) {
       setWorkspace(null);
       void waitForWrites().then(() => opened?.close());
     };
-  }, [account, attempt]);
+  }, [account, guest, attempt]);
   const repository = useMemo(
     () =>
       workspace &&
+      !workspace.inviteOnly &&
       guardRepository(
         workspace.repository,
-        () => accessController.canUse(account.uid),
-        () => accessController.canUse(account.uid),
+        // Convidado não tem licença própria: quem limita é o servidor (licença do titular).
+        () => guest || accessController.canUse(account.uid),
+        () => guest || accessController.canUse(account.uid),
       ),
-    [workspace, account.uid],
+    [workspace, account.uid, guest],
   );
   async function exportCommitted() {
     if (!repository || !accessController.canExport(account.uid))
@@ -116,7 +141,11 @@ function WorkspaceTree({ account, allowed, children, onDiscard }: TreeProps) {
   return (
     <>
       <div inert={!allowed} aria-hidden={!allowed || undefined}>
-        {repository ? (
+        {workspace?.inviteOnly ? (
+          <WorkspaceContext.Provider value={workspace}>
+            <InviteOnlyShell />
+          </WorkspaceContext.Provider>
+        ) : repository ? (
           <WorkspaceContext.Provider value={workspace}>
             <RepositoryProvider value={repository} scope={scope}>
               {children}
@@ -147,6 +176,20 @@ function WorkspaceTree({ account, allowed, children, onDiscard }: TreeProps) {
         </BlockingOverlay>
       )}
     </>
+  );
+}
+const SharedSpacePage = lazy(() => import('../features/workspace/pages/SharedSpacePage'));
+// Convidado sem espaço: só a tela do convite, sem listas nem Financeiro.
+function InviteOnlyShell() {
+  return (
+    <main id="main" className="main-content">
+      <Suspense fallback={<p>Carregando…</p>}>
+        <SharedSpacePage />
+      </Suspense>
+      <Button variant="secondary" onClick={() => void accessController.logout()}>
+        Sair da conta
+      </Button>
+    </main>
   );
 }
 function LocalTree({ account, allowed, children, onDiscard }: TreeProps) {

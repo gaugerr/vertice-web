@@ -96,6 +96,46 @@ describe('espaço sincronizado da conta', () => {
     expect((await workspace.repository.getLists()).map((l) => l.id)).toEqual([id]);
   });
 
+  it('convidado sem licença só vê o convite; depois de aceitar abre o espaço compartilhado', async () => {
+    localStorage.clear();
+    const server = 'test-' + crypto.randomUUID();
+    const [owner, guest] = [DEMO_ACTORS[0], DEMO_ACTORS[1]];
+    const ownerSpace = await openAccountWorkspace(
+      { uid: owner.uid, email: owner.email },
+      new DemoTransport(owner, { name: server }),
+    );
+    opened.push(ownerSpace);
+    const shared = await ownerSpace.request<{ id: string }>('create', {
+      name: 'Casa',
+      workspace_id: crypto.randomUUID(),
+    });
+    const { token } = await ownerSpace.request<{ token: string }>('invite', {
+      workspace_id: shared.id,
+      email: guest.email,
+    });
+    const account = { uid: guest.uid, email: guest.email };
+    const open = () =>
+      openAccountWorkspace(account, new DemoTransport(guest, { name: server }), { guest: true });
+
+    const stub = await open();
+    expect(stub.inviteOnly).toBe(true);
+    expect(stub.spaces()).toEqual([]);
+    await stub.request('accept', { token });
+
+    const full = await open();
+    opened.push(full);
+    expect(full.inviteOnly).toBeUndefined();
+    expect(full.spaces().map((s) => s.kind)).toEqual(['shared']);
+    // Quem não é o convidado não aceita o convite.
+    await expect(
+      openAccountWorkspace(
+        { uid: DEMO_ACTORS[2].uid, email: DEMO_ACTORS[2].email },
+        new DemoTransport(DEMO_ACTORS[2], { name: server }),
+        { guest: true },
+      ).then((w) => w.request('accept', { token })),
+    ).rejects.toThrow();
+  });
+
   it('sem transporte e sem espaços habilitados, recusa abrir', async () => {
     await expect(
       openAccountWorkspace({ uid: crypto.randomUUID(), email: 'a@b.c' }),
