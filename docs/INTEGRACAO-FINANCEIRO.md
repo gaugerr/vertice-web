@@ -133,6 +133,9 @@ convite; o bloco de backup do Financeiro está no fim de `/financeiro` até a fa
    revogação só vale no aparelho depois de reconectar.
 4. **Offline de verdade.** Garantir que o shell, os chunks lazy e o cache de espaços
    abrem sem rede após o primeiro acesso (service worker precisa pré-cachear o Financeiro).
+   Conferido em 07/12/2026: com `VITE_WORKSPACES=1` o build pré-cacheia `FinanceApp`, o CSS e
+   `finance-domain` (o glob do Workbox cobre todos os chunks). Falta testar offline num
+   navegador real, com login, no piloto.
 
 5. **Convidado sem licença (aberto desde a fase 4b).** No app principal, quem não tem licença
    fica na tela de acesso e nunca chega a `/espaco?convite=…`; além disso `openWorkspace`
