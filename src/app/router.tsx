@@ -34,8 +34,9 @@ export const router = createBrowserRouter([
       { path: 'lists/:listId', Component: CategoriesPage },
       { path: 'lists/:listId/categories/:id', Component: ItemsPage },
       {
-        // Com espaços ligados, /financeiro é o Financeiro; o guia de planilhas fica em /planilhas.
-        path: 'financeiro',
+        // Com espaços ligados, /financeiro (e /financeiro/<tela>) é o Financeiro; o guia de planilhas
+        // fica em /planilhas. Uma só rota, para trocar de tela sem remontar.
+        path: 'financeiro/*',
         lazy: async () => ({
           Component: (
             await (workspaceConfig.enabled

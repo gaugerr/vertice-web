@@ -2144,3 +2144,8 @@ dialog > p {
   display: grid;
   gap: 8px;
 }
+.finance-more {
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 12px 0 0;
+}

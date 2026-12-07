@@ -104,6 +104,10 @@ Financeiro na rota `/financeiro` quando `VITE_WORKSPACES=1` (senão a rota segue
 o guia também está em `/planilhas`). O CSS da preview entra isolado em `.finance-root` por `@scope`
 (`tools/scope-finance-css.mjs`, plugin do Vite). `mountFinance` aceita `signal` para cancelar a montagem.
 Medido com a flag ligada: chunk inicial 219,7 KiB, JS total 276 KiB.
+Fase 4a (`9511b72`): troca de espaço e estado da sincronização no cabeçalho. Fase 4b (`80a16c0`): `/espaco`.
+Fase 4c: rotas `/financeiro/<tela>` (mesmos nomes da preview: `transactions`, `planning/budget`,
+`more/wealth`, `analysis`...), sincronizadas com a tela escolhida dentro do Financeiro; barra
+"Mais do Financeiro" (Análises, Patrimônio, Contas, Categorias, Formas de pagamento) no lugar da gaveta.
 Falta: check de interface no app principal com conta real (e2e), fase 4 (navegação, troca de espaço,
 convite; o bloco de backup do Financeiro está no fim de `/financeiro` até a fase 5).
 
