@@ -7,6 +7,7 @@ import { hasUnsavedChanges } from '../shared/lib/drafts';
 import { hasPendingWrites } from '../data/database/writes';
 import { ComparisonProvider } from '../features/comparator/components/ComparisonProvider';
 import { Brand } from '../shared/ui/Brand';
+import { WorkspaceStatus } from '../access/WorkspaceStatus';
 
 export default function App() {
   const location = useLocation();
@@ -60,6 +61,7 @@ export default function App() {
               <span className="nav-settings-label">Dados e aplicativo</span>
             </NavLink>
           </nav>
+          <WorkspaceStatus />
         </div>
       </header>
       <main id="main" className="main-content" aria-busy={navigation.state === 'loading'}>

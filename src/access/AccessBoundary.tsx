@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useMemo, useState, type ReactNode } from 'react';
 import { VerticeDatabase } from '../data/database/database';
-import { RepositoryProvider, WorkspaceClientContext } from '../app/repository-context';
+import { RepositoryProvider, WorkspaceContext } from '../app/repository-context';
 import { guardedRepository, guardRepository, accountDatabaseName } from './account-repository';
 import { openAccountWorkspace, type AccountWorkspace } from './workspace';
 import { accessConfig, workspaceConfig } from './config';
@@ -107,11 +107,11 @@ function WorkspaceTree({ account, allowed, children, onDiscard }: TreeProps) {
     <>
       <div inert={!allowed} aria-hidden={!allowed || undefined}>
         {repository ? (
-          <WorkspaceClientContext.Provider value={workspace?.client ?? null}>
+          <WorkspaceContext.Provider value={workspace}>
             <RepositoryProvider value={repository} scope={scope}>
               {children}
             </RepositoryProvider>
-          </WorkspaceClientContext.Provider>
+          </WorkspaceContext.Provider>
         ) : (
           <section className="access-card">
             {error ? (

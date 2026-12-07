@@ -30,6 +30,21 @@ describe('espaço sincronizado da conta', () => {
     expect((await workspace.repository.getLists()).length).toBe(1);
   });
 
+  it('expõe espaços, estado de sincronização e escolha do espaço', async () => {
+    // O cache de espaços fica no localStorage, por usuário: limpa o do teste anterior.
+    localStorage.clear();
+    const actor = DEMO_ACTORS[0];
+    const workspace = await openAccountWorkspace(
+      { uid: actor.uid, email: actor.email },
+      new DemoTransport(actor, { name: 'test-' + crypto.randomUUID() }),
+    );
+    opened.push(workspace);
+    const spaces = await workspace.refreshSpaces();
+    expect(spaces.find((s) => s.id === workspace.spaceId)?.kind).toBe('personal');
+    expect(typeof (await workspace.sync()).label).toBe('string');
+    expect((await workspace.sync()).needsReview).toBe(false);
+  });
+
   it('sem transporte e sem espaços habilitados, recusa abrir', async () => {
     await expect(
       openAccountWorkspace({ uid: crypto.randomUUID(), email: 'a@b.c' }),

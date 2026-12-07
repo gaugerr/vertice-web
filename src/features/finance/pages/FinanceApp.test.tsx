@@ -3,7 +3,7 @@ import { afterEach, expect, it } from 'vitest';
 import { cleanup, render, waitFor } from '@testing-library/react';
 // @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
 import { DemoTransport, DEMO_ACTORS } from '../../../../shared/workspaces/demo.mjs';
-import { WorkspaceClientContext } from '../../../app/repository-context';
+import { WorkspaceContext } from '../../../app/repository-context';
 import { openAccountWorkspace, type AccountWorkspace } from '../../../access/workspace';
 import FinanceApp from './FinanceApp';
 
@@ -27,9 +27,9 @@ it('monta o Financeiro da preview sobre o espaço da conta (também em StrictMod
   );
   const { container, unmount } = render(
     <StrictMode>
-      <WorkspaceClientContext.Provider value={workspace.client}>
+      <WorkspaceContext.Provider value={workspace}>
         <FinanceApp />
-      </WorkspaceClientContext.Provider>
+      </WorkspaceContext.Provider>
     </StrictMode>,
   );
   const tabs = container.querySelector<HTMLElement>('#finance-tabs')!;
