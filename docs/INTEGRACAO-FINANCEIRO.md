@@ -108,6 +108,13 @@ Fase 4a (`9511b72`): troca de espaço e estado da sincronização no cabeçalho.
 Fase 4c: rotas `/financeiro/<tela>` (mesmos nomes da preview: `transactions`, `planning/budget`,
 `more/wealth`, `analysis`...), sincronizadas com a tela escolhida dentro do Financeiro; barra
 "Mais do Financeiro" (Análises, Patrimônio, Contas, Categorias, Formas de pagamento) no lugar da gaveta.
+Fase 4d (07/12/2026): removidos a casca da preview (`shell.js`, `shell.css`, `index.html`, `build.mjs`, `workspace-ui.mjs`,
+`finance-boot.mjs`), o iframe de compras (`shopping.*`), `runtime.mjs`, `real.mjs`, `connection.mjs` e os oito checks de
+navegador que dependiam do servidor da preview. Ficam em `previews/controle-financeiro/` o domínio, `app.js`, CSS e
+`partials/` do Financeiro. A configuração conectada da preview (chave pública e origem) está em `connected-preview.json`
+no commit `98db566`. **Pendente:** o projeto Pages `vertice-financeiro-preview` publica esta branch automaticamente e o
+`build.mjs` não existe mais, então o próximo push falha o build lá (o último deploy continua no ar); desligar a publicação
+automática é decisão no Cloudflare. Também falta um check de interface no app principal (fase 5/6) no lugar dos removidos.
 Falta: check de interface no app principal com conta real (e2e), fase 4 (navegação, troca de espaço,
 convite; o bloco de backup do Financeiro está no fim de `/financeiro` até a fase 5).
 

@@ -44,8 +44,7 @@ bloqueia a navegação ao detectar remoção; não promete apagar cópias extern
 - `mapping.mjs`: conversão entre os modelos atuais e as tabelas normalizadas.
 - `demo.mjs`: servidor local fictício para explorar a interface sem tocar no Supabase.
 - `http.mjs` e `lease.mjs`: transporte autenticado, eventos e validação da autorização assinada.
-- `real.mjs`: entrada de homologação Google PKCE, separada e desativada por padrão.
-- `runtime.mjs`: seleciona exclusivamente demonstração ou homologação configurada.
+- `open.mjs`: abre o espaço escolhido da conta (usado por `src/access/workspace.ts`).
 
 O financeiro usa `WorkspaceFinanceStore`; compras reutilizam as telas e o
 repositório existentes dentro de uma transação que também persiste a outbox.
@@ -130,16 +129,14 @@ POSTGRES_CONTAINER=<container-pg17> node node_modules/vitest/vitest.mjs run --co
 # Verificações de schema, RLS e convites no mesmo container
 POSTGRES_CONTAINER=<container-pg17> node supabase/drafts/shared-spaces/verify.mjs
 
-# Financeiro existente e build completo da preview
+# Financeiro existente
 node --test --test-isolation=none previews/controle-financeiro/finance-domain.test.mjs previews/controle-financeiro/finance-improvements.test.mjs
-node previews/controle-financeiro/build.mjs
-
-# Servir dist em 5195 e rodar o fluxo mobile com o Chromium disponível
-node shared/workspaces/browser-check.mjs
 ```
+
+A preview e os checks de navegador que dependiam dela (`browser-check`, `user-interface-browser-check`
+e semelhantes) foram removidos em 07/12/2026; continuam no histórico do Git (commit `98db566`).
 
 Os testes PostgreSQL criam bancos descartáveis com três identidades sintéticas.
 Não apontar `POSTGRES_CONTAINER` para um ambiente existente ou de produção.
-O teste do navegador usa a demonstração, duas abas e perfis fictícios; não comprova
-Google real nem compartilhamento entre aparelhos. Verificar a etapa autenticada
-separadamente na homologação antes da liberação.
+Os testes usam a demonstração e perfis fictícios; não comprovam Google real nem
+compartilhamento entre aparelhos. Verificar a etapa autenticada separadamente antes da liberação.

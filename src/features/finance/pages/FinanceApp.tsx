@@ -10,7 +10,7 @@ import '../../../../previews/controle-financeiro/styles.css';
 import '../../../../previews/controle-financeiro/ui.css';
 import '../../../../previews/controle-financeiro/finance.css';
 import '../../../../previews/controle-financeiro/workspace.css';
-// Trechos de HTML compartilhados com a preview (placeholders de previews/controle-financeiro/index.html).
+// Trechos de HTML do Financeiro (a preview que os compartilhava foi removida).
 import tabs from '../../../../previews/controle-financeiro/partials/finance-tabs.html?raw';
 import area from '../../../../previews/controle-financeiro/partials/finance-area.html?raw';
 import dialogs from '../../../../previews/controle-financeiro/partials/finance-dialogs.html?raw';

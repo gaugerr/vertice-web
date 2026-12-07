@@ -1,3 +1,8 @@
+> **Preview desligada em 07/12/2026.** Este diretório guarda só o código do Financeiro (domínio,
+> tela em `app.js`, CSS e `partials/`), montado pelo app principal em `src/features/finance/pages/FinanceApp.tsx`.
+> Casca, iframe de compras, build e checks de navegador da preview estão no histórico (commit `98db566`).
+> Trechos abaixo que citam `shell.js`, `shopping.tsx`, `build.mjs` ou o projeto Pages descrevem a preview antiga.
+
 # Vértice — Preview de Compras e Financeiro
 
 > **Estado atual e retomada por IA (09/11/2026):** leia [AI-HANDOFF](../../docs/AI-HANDOFF.md).
