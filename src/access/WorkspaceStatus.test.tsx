@@ -7,9 +7,9 @@ import type { AccountWorkspace, SpaceInfo, SyncInfo } from './workspace';
 const space = (id: string, kind: SpaceInfo['kind'], status: SpaceInfo['status'] = 'active') =>
   ({ id, name: id, kind, status, writable: true }) satisfies SpaceInfo;
 
-function fake(spaces: SpaceInfo[], sync: SyncInfo) {
+function fake(spaces: SpaceInfo[], sync: SyncInfo, spaceId = 'p') {
   const workspace = {
-    spaceId: 'p',
+    spaceId,
     spaces: () => spaces,
     refreshSpaces: async () => spaces,
     select: vi.fn(async () => {}),
@@ -37,6 +37,18 @@ describe('estado do espaço no cabeçalho', () => {
     fake([space('p', 'personal')], { label: 'Sincronizado', needsReview: false });
     await screen.findByRole('button', { name: 'Sincronização: Sincronizado' });
     expect(screen.queryByRole('combobox')).toBeNull();
+  });
+
+  it('lease vencida no compartilhado: explica e oferece o espaço pessoal', async () => {
+    const workspace = fake(
+      [space('p', 'personal'), space('s', 'shared')],
+      { label: 'Reconecte para validar', needsReview: false },
+      's',
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Sincronização/ }));
+    expect((await screen.findByText(/a cada 24 horas/)).textContent).toContain('guardados');
+    fireEvent.click(screen.getByRole('button', { name: 'Ir para o espaço pessoal' }));
+    await waitFor(() => expect(workspace.select).toHaveBeenCalledWith('p'));
   });
 
   it('troca de espaço pelo seletor', async () => {

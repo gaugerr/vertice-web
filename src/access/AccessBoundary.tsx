@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useMemo, useState, type ReactNode } from 'react';
 import { VerticeDatabase } from '../data/database/database';
 import { RepositoryProvider, WorkspaceContext } from '../app/repository-context';
+import { encodeFullBackup } from '../data/backup/full-backup';
 import { guardedRepository, guardRepository, accountDatabaseName } from './account-repository';
 import { openAccountWorkspace, type AccountWorkspace } from './workspace';
 import { accessConfig, workspaceConfig } from './config';
@@ -99,9 +100,18 @@ function WorkspaceTree({ account, allowed, children, onDiscard }: TreeProps) {
       throw new Error('Entre novamente com a mesma conta para exportar.');
     await waitForWrites();
     const snapshot = await repository.exportSnapshot();
+    const finance = await workspace?.financeState();
     if (!accessController.canExport(account.uid))
       throw new Error('A conta mudou. Entre novamente para exportar.');
-    downloadBackup(encodeBackup(snapshot));
+    const space = workspace?.spaces().find((s) => s.id === workspace.spaceId);
+    downloadBackup(
+      finance === undefined
+        ? encodeBackup(snapshot)
+        : await encodeFullBackup(
+            { shopping: snapshot, finance },
+            { kind: space?.kind ?? 'personal', name: space?.name ?? '' },
+          ),
+    );
   }
   return (
     <>

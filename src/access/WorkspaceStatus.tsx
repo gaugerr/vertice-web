@@ -17,6 +17,13 @@ const kindOf = (label: string) =>
         ? 'offline'
         : 'attention';
 
+// O que cada estado de acesso significa para quem usa; os dados continuam no aparelho.
+const hints: Record<string, string> = {
+  'Reconecte para validar':
+    'Seu acesso a este espaço precisa ser validado com internet (no espaço compartilhado, a cada 24 horas). Seus dados continuam guardados neste aparelho.',
+  'Entre novamente': 'Sua sessão expirou. Entre de novo para voltar a sincronizar.',
+};
+
 // Seletor de espaço (pessoal/compartilhado) e estado da sincronização, no cabeçalho do app.
 export function WorkspaceStatus() {
   const workspace = useWorkspace();
@@ -55,6 +62,10 @@ export function WorkspaceStatus() {
   if (!workspace) return null;
 
   const options = spaces.filter((s) => s.status === 'active' || s.id === workspace.spaceId);
+  const personal =
+    workspace.spaceId !== spaces.find((s) => s.kind === 'personal')?.id
+      ? spaces.find((s) => s.kind === 'personal')
+      : undefined;
   const kind = sync ? kindOf(sync.label) : 'syncing';
   const Icon = icons[kind];
 
@@ -137,6 +148,12 @@ export function WorkspaceStatus() {
                   ? `Última sincronização completa: ${new Date(sync.lastSynced).toLocaleString('pt-BR')}`
                   : 'Aguardando a primeira sincronização completa'}
               </small>
+              {sync && hints[sync.label] && <p>{hints[sync.label]}</p>}
+              {sync?.label === 'Reconecte para validar' && personal && (
+                <Button variant="secondary" onClick={() => void choose(personal.id)}>
+                  Ir para o espaço pessoal
+                </Button>
+              )}
               {sync?.needsReview && (
                 <>
                   <p>

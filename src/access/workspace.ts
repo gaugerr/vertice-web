@@ -184,7 +184,8 @@ export async function openAccountWorkspace(
     spaces: () => environment.spaces ?? [],
     refreshSpaces: async () => (await environment.refreshSpaces?.()) ?? [],
     async select(id) {
-      await client.flush();
+      // O envio pendente fica na fila local: trocar de espaço não pode depender de rede nem de acesso válido.
+      await client.flush().catch(() => undefined);
       localStorage.setItem(selectionKey(account.uid), id);
       location.reload();
     },

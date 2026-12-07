@@ -136,6 +136,8 @@ convite; o bloco de backup do Financeiro está no fim de `/financeiro` até a fa
    Conferido em 07/12/2026: com `VITE_WORKSPACES=1` o build pré-cacheia `FinanceApp`, o CSS e
    `finance-domain` (o glob do Workbox cobre todos os chunks). Falta testar offline num
    navegador real, com login, no piloto.
+   Fase 5 feita (5a–5e + lease/acesso): textos, migração do legado, backup completo, check de
+   layout (`npm run test:e2e:workspace`) e aviso de acesso a validar com saída para o espaço pessoal.
 
 5. **Convidado sem licença (aberto desde a fase 4b).** No app principal, quem não tem licença
    fica na tela de acesso e nunca chega a `/espaco?convite=…`; além disso `openWorkspace`
