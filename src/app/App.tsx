@@ -83,7 +83,7 @@ export default function App() {
         </div>
         <div>
           <HardDrive size={14} aria-hidden="true" />
-          <span>Dados neste aparelho</span>
+          <span>{workspace ? 'Dados neste aparelho e na sua conta' : 'Dados neste aparelho'}</span>
           <InstallButton />
           <Link to="/settings" aria-label="Abrir configurações">
             <ArrowUpRight size={17} />

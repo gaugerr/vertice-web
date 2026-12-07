@@ -8,9 +8,13 @@ import { shoppingRows, keyOf } from './mapping.mjs';
 // Only account-owned shopping databases are eligible. Never probe global demo
 // storage or claim the unowned legacy database on a shared device.
 export async function importAccountShopping(client, environment) {
-  if (environment.mode !== 'staging' || client.space.kind !== 'personal') return;
+  if (!['staging', 'account'].includes(environment.mode) || client.space.kind !== 'personal')
+    return;
   if (environment.actor.uid !== client.actor.uid) throw Error('Conta diferente da origem.');
-  const source = accountDatabaseName(environment.project, client.actor.uid);
+  const source = accountDatabaseName(
+    environment.sourceProject ?? environment.project,
+    client.actor.uid,
+  );
   if (!(await Dexie.exists(source))) return;
   const old = new VerticeDatabase(source);
   let snapshot;

@@ -102,6 +102,14 @@ export async function openAccountWorkspace(
   };
   // preferCache: depois do primeiro acesso, abre sem rede com o cache do espaço.
   const client: Opened = await openWorkspace(environment, { preferCache: true });
+  // Listas do banco local da conta (antes dos espaços) sobem uma vez, com recibo por lista.
+  // Sem o primeiro download ainda, tenta de novo no próximo acesso.
+  // @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
+  const { importAccountShopping } = await import('../../shared/workspaces/local-import.mjs');
+  await importAccountShopping(client, {
+    ...environment,
+    sourceProject: new URL(accessConfig.url || 'https://local.invalid').hostname.split('.')[0],
+  }).catch(() => undefined);
   const transportRequest = (action: string, params: object = {}) =>
     (environment.transport as { request(a: string, p: object): Promise<unknown> }).request(
       action,

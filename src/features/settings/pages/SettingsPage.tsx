@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { useWorkspace } from '../../../app/repository-context';
 import { accessConfig } from '../../../access/config';
 const AccountPanel = lazy(() => import('../../../access/AccountPanel'));
 import { HardDrive, Smartphone } from 'lucide-react';
@@ -7,6 +8,7 @@ import { InstallButton } from '../../../pwa/components/InstallButton';
 import { BackLink } from '../../../shared/ui/BackLink';
 
 export default function SettingsPage() {
+  const workspace = useWorkspace();
   return (
     <>
       <BackLink to="/">Minhas listas</BackLink>
@@ -25,12 +27,21 @@ export default function SettingsPage() {
         <div className="settings-icon">
           <HardDrive size={24} aria-hidden="true" />
         </div>
-        <h2>Salvo neste aparelho</h2>
-        <p>
-          Suas listas ficam no armazenamento deste navegador. Limpar os dados do site pode apagar os
-          registros. Mantenha um backup atualizado.
-        </p>
-        <p className="field-help">Ainda não há sincronização das compras entre aparelhos.</p>
+        <h2>{workspace ? 'Salvo neste aparelho e na sua conta' : 'Salvo neste aparelho'}</h2>
+        {workspace ? (
+          <p>
+            Suas listas e o Financeiro ficam neste aparelho e sincronizam com a sua conta. Depois do
+            primeiro acesso, tudo funciona sem internet por até 7 dias.
+          </p>
+        ) : (
+          <>
+            <p>
+              Suas listas ficam no armazenamento deste navegador. Limpar os dados do site pode
+              apagar os registros. Mantenha um backup atualizado.
+            </p>
+            <p className="field-help">Ainda não há sincronização das compras entre aparelhos.</p>
+          </>
+        )}
       </section>
       <section className="settings-card">
         <div className="settings-icon">

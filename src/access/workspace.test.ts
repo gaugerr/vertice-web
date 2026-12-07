@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 // @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
 import { DemoTransport, DEMO_ACTORS } from '../../shared/workspaces/demo.mjs';
-import { guardRepository } from './account-repository';
+import { VerticeDatabase } from '../data/database/database';
+import { accountDatabaseName, guardRepository } from './account-repository';
 import { openAccountWorkspace, type AccountWorkspace } from './workspace';
 
 const opened: AccountWorkspace[] = [];
@@ -65,6 +66,34 @@ describe('espaço sincronizado da conta', () => {
     await workspace.copyPersonal(shared.id, 'shopping', crypto.randomUUID());
     const details = await workspace.members(shared.id);
     expect(details?.members.map((m) => m.email)).toEqual([actor.email]);
+  });
+
+  it('sobe para o espaço as listas do banco local da conta, uma vez', async () => {
+    localStorage.clear();
+    const actor = DEMO_ACTORS[0];
+    const now = new Date().toISOString();
+    const id = crypto.randomUUID();
+    const source = new VerticeDatabase(accountDatabaseName('local', actor.uid));
+    await source.lists.put({
+      id,
+      storeName: 'Feira',
+      date: '2026-12-06',
+      description: '',
+      budgetCents: null,
+      status: 'active',
+      completedAt: null,
+      purchaseDate: null,
+      marketName: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+    source.close();
+    const workspace = await openAccountWorkspace(
+      { uid: actor.uid, email: actor.email },
+      new DemoTransport(actor, { name: 'test-' + crypto.randomUUID() }),
+    );
+    opened.push(workspace);
+    expect((await workspace.repository.getLists()).map((l) => l.id)).toEqual([id]);
   });
 
   it('sem transporte e sem espaços habilitados, recusa abrir', async () => {
