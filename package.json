@@ -17,7 +17,8 @@
     "test:cakto": "node --experimental-strip-types --test --test-isolation=none supabase/functions/cakto-webhook/handler.test.ts",
     "test": "vitest run && node --test previews/controle-financeiro/*.test.mjs",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:workspace": "playwright test -c playwright.workspace.config.ts"
   },
   "dependencies": {
     "big.js": "7.0.1",
