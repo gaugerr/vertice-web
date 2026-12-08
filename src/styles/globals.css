@@ -294,20 +294,6 @@ nav a.active {
   margin: auto;
   padding: 0 32px 64px;
 }
-.hero {
-  padding: 40px 0 32px;
-  border-bottom: 1px solid #ffffff0d;
-  margin-bottom: 24px;
-}
-.hero h1 {
-  font-size: clamp(32px, 5.1vw, 49px);
-  line-height: 1.15;
-  font-weight: 600;
-  letter-spacing: -0.055em;
-}
-.hero h1 span {
-  color: #c9bbef;
-}
 .section-heading {
   display: flex;
   flex-wrap: wrap;
@@ -783,7 +769,15 @@ nav a.active {
   position: sticky;
   top: 8px;
   z-index: 5;
+  margin-top: 12px;
   background: #17171c;
+}
+/* O switch já separa do cabeçalho; o espaçamento de .page-heading e da raiz do Financeiro sobrava. */
+.finance-root .page-heading {
+  padding: 0;
+}
+div.finance-root {
+  padding-top: 0;
 }
 .section-actions,
 .shopping-tools {
@@ -1409,13 +1403,6 @@ dialog > p {
   }
   .main-content {
     padding: 0 20px 36px;
-  }
-  .hero {
-    padding: 30px 0 26px;
-    margin-bottom: 24px;
-  }
-  .hero h1 {
-    font-size: clamp(27px, 7.5vw, 36px);
   }
   .lists-grid {
     grid-template-columns: 1fr;

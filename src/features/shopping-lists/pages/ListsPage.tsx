@@ -45,13 +45,7 @@ export default function ListsPage() {
       : [];
   return (
     <>
-      <section className="hero" aria-labelledby="home-title">
-        <h1 id="home-title">
-          Onde suas compras
-          <br />
-          <span>encontram o equilíbrio.</span>
-        </h1>
-      </section>
+      <h1 className="sr-only">Minhas compras</h1>
       <FinanceEntry />
       <div className="section-heading has-actions">
         <div>
