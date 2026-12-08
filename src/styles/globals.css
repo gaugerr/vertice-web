@@ -2221,12 +2221,21 @@ dialog > p {
   background: #ffffff0a;
   border-color: #ffffff12;
 }
+.drawer-group {
+  display: grid;
+  gap: 2px;
+  padding: 12px 0 10px;
+}
+.drawer-group + .drawer-group {
+  border-top: 1px solid #ffffff26;
+}
 .drawer-label {
-  margin: 14px 12px 4px;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  margin: 0 12px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: #8c869b;
+  color: #b9a6f0;
 }
 @media (max-width: 800px) {
   .menu-button {

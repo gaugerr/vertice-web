@@ -60,30 +60,46 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
         <WorkspaceStatus selectOnly />
       </div>
       <nav aria-label="Menu do Vértice" className="drawer-nav">
-        <p className="drawer-label">Compras</p>
-        <NavLink to="/" end className={item}>
-          Minhas listas
-        </NavLink>
-        <p className="drawer-label">Financeiro</p>
-        {finance.map(([to, label, end]) => (
-          <NavLink key={to} to={to} end={end} className={item}>
-            {label}
+        <div role="group" aria-labelledby="drawer-shopping" className="drawer-group">
+          <p id="drawer-shopping" className="drawer-label">
+            Compras
+          </p>
+          <NavLink to="/" end className={item}>
+            Minhas listas
           </NavLink>
-        ))}
-        <p className="drawer-label">Cadastros</p>
-        <button type="button" onClick={() => catalog('categories')}>
-          Categorias
-        </button>
-        <button type="button" onClick={() => catalog('methods')}>
-          Formas de pagamento
-        </button>
-        <p className="drawer-label">Aplicativo</p>
-        <NavLink to="/espaco" className={item}>
-          Espaço compartilhado
-        </NavLink>
-        <NavLink to="/settings" className={item}>
-          Dados e aplicativo
-        </NavLink>
+        </div>
+        <div role="group" aria-labelledby="drawer-finance" className="drawer-group">
+          <p id="drawer-finance" className="drawer-label">
+            Financeiro
+          </p>
+          {finance.map(([to, label, end]) => (
+            <NavLink key={to} to={to} end={end} className={item}>
+              {label}
+            </NavLink>
+          ))}
+        </div>
+        <div role="group" aria-labelledby="drawer-catalogs" className="drawer-group">
+          <p id="drawer-catalogs" className="drawer-label">
+            Cadastros
+          </p>
+          <button type="button" onClick={() => catalog('categories')}>
+            Categorias
+          </button>
+          <button type="button" onClick={() => catalog('methods')}>
+            Formas de pagamento
+          </button>
+        </div>
+        <div role="group" aria-labelledby="drawer-app" className="drawer-group">
+          <p id="drawer-app" className="drawer-label">
+            Aplicativo
+          </p>
+          <NavLink to="/espaco" className={item}>
+            Espaço compartilhado
+          </NavLink>
+          <NavLink to="/settings" className={item}>
+            Dados e aplicativo
+          </NavLink>
+        </div>
       </nav>
     </dialog>
   );
