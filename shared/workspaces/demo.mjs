@@ -285,14 +285,20 @@ export class DemoTransport {
               m.workspace_id === w.id &&
               m.active &&
               ((action === 'remove' && m.user_id === input.user_id) ||
-                (action === 'leave' && m.user_id === actor.uid) ||
-                (action === 'close' && m.role !== 'owner'))
+                (action === 'leave' && m.user_id === actor.uid))
             ) {
               m.active = false;
               m.generation++;
             }
-          if (action === 'close') w.status = 'closed';
           for (const i of s.invites) if (i.workspace_id === w.id) i.revoked = true;
+          // Encerrar apaga o espaço e os dados dele, como o servidor.
+          if (action === 'close') {
+            s.spaces = s.spaces.filter((x) => x.id !== w.id);
+            s.members = s.members.filter((m) => m.workspace_id !== w.id);
+            s.invites = s.invites.filter((i) => i.workspace_id !== w.id);
+            delete s.records[w.id];
+            delete s.journals[w.id];
+          }
         }
         result = { ok: true };
       } else if (action === 'access') {

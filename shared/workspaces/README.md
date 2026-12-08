@@ -17,7 +17,7 @@ aparelhos nessa demonstração. Duas abas no mesmo navegador podem testar o casa
   dias, cancelamento, rotação e aceite transacional.
 - Ambos editam compras e financeiro; somente o titular administra participantes.
 - Seletor de espaço, proteção de formulários abertos, cópia opcional para destino
-  vazio, saída, remoção e encerramento com consulta pelo titular.
+  vazio, saída, remoção e encerramento (apaga o espaço e os dados dele).
 - Banco local por projeto/usuário/espaço. Dados e fila são gravados na mesma
   transação IndexedDB. Dados antigos da preview são preservados e importados
   somente no espaço pessoal fictício do titular.

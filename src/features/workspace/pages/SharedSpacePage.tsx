@@ -46,7 +46,6 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
 
   const personal = spaces.find((s) => s.kind === 'personal');
   const shared = spaces.find((s) => s.kind === 'shared' && s.status === 'active');
-  const archives = spaces.filter((s) => s.kind === 'shared' && s.status === 'closed');
   const isOwner = shared?.role === 'owner';
 
   const load = useCallback(async () => {
@@ -343,14 +342,14 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
                 disabled={busy}
                 onClick={() =>
                   sure(
-                    'Encerrar o espaço compartilhado? O convidado perderá o acesso, e o titular manterá consulta e exportação dos registros. Um aparelho offline pode manter a autorização por até 24 horas.',
+                    'Apagar o espaço compartilhado? Todos os dados dele (compras e financeiro) serão apagados para os dois, sem como recuperar. Seus dados pessoais não mudam. Exporte um backup antes, se quiser guardar.',
                   ) &&
                   void run(() =>
                     reloadAfter(() => workspace.request('close', { workspace_id: shared.id })),
                   )
                 }
               >
-                Encerrar espaço compartilhado
+                Apagar espaço compartilhado
               </Button>
             </>
           )}
@@ -371,21 +370,6 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
             </Button>
           )}
         </div>
-      )}
-
-      {archives.length > 0 && (
-        <details>
-          <summary>Espaços encerrados</summary>
-          {archives.map((space) => (
-            <Button
-              key={space.id}
-              variant="secondary"
-              onClick={() => void run(() => workspace.select(space.id))}
-            >
-              {space.name} · consultar e exportar
-            </Button>
-          ))}
-        </details>
       )}
     </section>
   );
