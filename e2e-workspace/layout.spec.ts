@@ -104,3 +104,16 @@ test('o switch da tela inicial leva ao Financeiro e as planilhas ficam no menu',
   await area.getByRole('button', { name: 'Financeiro' }).click();
   await expect(page).toHaveURL(/\/financeiro$/);
 });
+
+test('o switch continua na tela do Financeiro e volta para Compras', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto('/financeiro');
+  const area = page.getByRole('group', { name: 'Área do aplicativo' });
+  await expect(area.getByRole('button', { name: 'Financeiro' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await fits(page);
+  await area.getByRole('button', { name: 'Compras' }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
