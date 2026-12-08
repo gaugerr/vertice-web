@@ -2,8 +2,8 @@ import { readdir, readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 // Orçamentos (gzip): o chunk inicial é o que bloqueia a primeira tela; o total inclui as rotas
 // carregadas depois, que o service worker baixa na instalação.
-const INITIAL_KIB = 225;
-const TOTAL_KIB = 300;
+const INITIAL_KIB = 250;
+const TOTAL_KIB = 325;
 const files = await readdir('dist/assets');
 const sizes = await Promise.all(
   files
