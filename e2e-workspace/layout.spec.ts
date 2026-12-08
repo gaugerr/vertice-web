@@ -85,3 +85,22 @@ test('na tela larga o menu do topo continua e não há botão de menu', async ({
   await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Abrir menu' })).toBeHidden();
 });
+
+test('o switch da tela inicial leva ao Financeiro e as planilhas ficam no menu', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto('/');
+  const area = page.getByRole('group', { name: 'Área do aplicativo' });
+  await expect(area.getByRole('button', { name: 'Compras' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('link', { name: 'Acessar planilhas' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Abrir menu' }).click();
+  await page.locator('dialog.app-drawer').getByRole('link', { name: 'Planilhas' }).click();
+  await expect(page).toHaveURL(/\/planilhas$/);
+  await page.goto('/');
+  await area.getByRole('button', { name: 'Financeiro' }).click();
+  await expect(page).toHaveURL(/\/financeiro$/);
+});

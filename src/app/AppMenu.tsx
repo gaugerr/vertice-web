@@ -93,6 +93,9 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
           <p id="drawer-app" className="drawer-label">
             Aplicativo
           </p>
+          <NavLink to="/planilhas" className={item}>
+            Planilhas
+          </NavLink>
           <NavLink to="/espaco" className={item}>
             Espaço compartilhado
           </NavLink>

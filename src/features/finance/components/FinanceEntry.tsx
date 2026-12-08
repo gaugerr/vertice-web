@@ -1,10 +1,27 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Sheet } from 'lucide-react';
-import { useAccountScope } from '../../../app/repository-context';
+import { useAccountScope, useWorkspace } from '../../../app/repository-context';
 import { hasVisitedFinance } from '../visit';
+
+// Com espaços, a tela inicial troca de área por um switch; o guia de planilhas fica no menu.
+function AreaSwitch() {
+  const navigate = useNavigate();
+  return (
+    <div className="filter-bar" role="group" aria-label="Área do aplicativo">
+      <button type="button" aria-pressed="true">
+        Compras
+      </button>
+      <button type="button" aria-pressed="false" onClick={() => navigate('/financeiro')}>
+        Financeiro
+      </button>
+    </div>
+  );
+}
 
 export function FinanceEntry() {
   const scope = useAccountScope();
+  const workspace = useWorkspace();
+  if (workspace) return <AreaSwitch />;
   const compact = hasVisitedFinance(scope);
   return (
     <section

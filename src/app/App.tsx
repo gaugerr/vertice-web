@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useBlocker, useLocation, useNavigation } from 'react-router-dom';
 import {
   ArrowUpRight,
+  FileSpreadsheet,
   HardDrive,
   Menu,
   Settings2,
@@ -81,6 +82,12 @@ export default function App() {
               <Sheet size={18} aria-hidden="true" />
               <span className="nav-finance-label">Financeiro</span>
             </NavLink>
+            {workspace && (
+              <NavLink to="/planilhas" aria-label="Planilhas">
+                <FileSpreadsheet size={18} aria-hidden="true" />
+                <span className="nav-finance-label">Planilhas</span>
+              </NavLink>
+            )}
             {workspace && (
               <NavLink to="/espaco" aria-label="Espaço compartilhado">
                 <Users size={18} aria-hidden="true" />
