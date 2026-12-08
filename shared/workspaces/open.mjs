@@ -30,8 +30,11 @@ export async function openWorkspace(
     return environment.spaces;
   };
   let spaces = environment.spaces;
-  if (!spaces.length) spaces = await environment.refreshSpaces();
   const chosen = localStorage.getItem(selectionKey(actor.uid));
+  if (!spaces.length) spaces = await environment.refreshSpaces();
+  // Espaço escolhido que o cache não conhece (convite aceito agora): atualiza a lista; sem rede, segue com o cache.
+  else if (chosen && !spaces.some((s) => s.id === chosen))
+    spaces = await environment.refreshSpaces().catch(() => spaces);
   const space = spaces.find((s) => s.id === chosen) ?? spaces.find((s) => s.status === 'active');
   if (!space) throw Error('Aceite um convite para abrir um espaço compartilhado.');
   localStorage.setItem(selectionKey(actor.uid), space.id);

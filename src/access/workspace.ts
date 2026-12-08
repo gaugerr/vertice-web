@@ -131,23 +131,32 @@ export async function openAccountWorkspace(
       },
       close() {},
     }) as unknown as AccountWorkspace;
-  if (options.guest) {
-    // O cache de espaços de uma conta que já teve licença pode listar o pessoal: refaz a lista.
-    localStorage.removeItem(`vertice_spaces_${environment.project}_${account.uid}`);
-    const base = environment.transport as { request(a: string, p: object): Promise<unknown> };
-    environment.transport = new Proxy(base, {
-      get(target, key) {
-        const value = Reflect.get(target, key, target);
-        if (key !== 'request') return typeof value === 'function' ? value.bind(target) : value;
-        return async (action: string, params: object) => {
-          const result = await target.request(action, params);
-          return action === 'list'
-            ? (result as SpaceInfo[]).filter((s) => s.kind === 'shared')
-            : result;
-        };
-      },
-    });
+  // Convidado (sem licença ou participante de um espaço de outra pessoa) só vê o espaço compartilhado:
+  // nunca o pessoal, nem a opção de criar outro.
+  const guestView = (list: SpaceInfo[]) =>
+    options.guest ||
+    list.some((s) => s.kind === 'shared' && s.role === 'member' && s.status === 'active')
+      ? list.filter((s) => s.kind === 'shared')
+      : list;
+  // O cache de espaços pode ter sido gravado antes de a conta virar participante: refiltra.
+  const cacheKey = `vertice_spaces_${environment.project}_${account.uid}`;
+  try {
+    const cached = JSON.parse(localStorage.getItem(cacheKey) ?? 'null') as SpaceInfo[] | null;
+    if (cached) localStorage.setItem(cacheKey, JSON.stringify(guestView(cached)));
+  } catch {
+    localStorage.removeItem(cacheKey);
   }
+  const base = environment.transport as { request(a: string, p: object): Promise<unknown> };
+  environment.transport = new Proxy(base, {
+    get(target, key) {
+      const value = Reflect.get(target, key, target);
+      if (key !== 'request') return typeof value === 'function' ? value.bind(target) : value;
+      return async (action: string, params: object) => {
+        const result = await target.request(action, params);
+        return action === 'list' ? guestView(result as SpaceInfo[]) : result;
+      };
+    },
+  });
   // preferCache: depois do primeiro acesso, abre sem rede com o cache do espaço.
   let client: Opened;
   try {

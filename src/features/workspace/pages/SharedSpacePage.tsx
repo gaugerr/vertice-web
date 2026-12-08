@@ -163,7 +163,7 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
   return (
     <section className="workspace-page" aria-labelledby="space-title">
       <h1 id="space-title">Espaço compartilhado</h1>
-      <p>Seu login pessoal continua separado do espaço compartilhado.</p>
+      {personal && <p>Seu login pessoal continua separado do espaço compartilhado.</p>}
       {message && <p role="status">{message}</p>}
 
       {token && (
@@ -195,7 +195,7 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
       )}
 
       {!shared ? (
-        personal?.writable ? (
+        personal?.writable && !token ? (
           <form className="workspace-card" onSubmit={create}>
             <h2>Criar espaço compartilhado</h2>
             <label>
@@ -226,10 +226,12 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
             </Button>
           </form>
         ) : (
-          <p>
-            Use o link recebido da outra pessoa para entrar no espaço compartilhado. Para ter seu
-            espaço pessoal, entre com a conta Google vinculada à sua compra.
-          </p>
+          !token && (
+            <p>
+              Use o link recebido da outra pessoa para entrar no espaço compartilhado. Para ter seu
+              espaço pessoal, entre com a conta Google vinculada à sua compra.
+            </p>
+          )
         )
       ) : (
         <div className="workspace-card">

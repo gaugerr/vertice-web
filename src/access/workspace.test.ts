@@ -136,6 +136,48 @@ describe('espaço sincronizado da conta', () => {
     ).rejects.toThrow();
   });
 
+  it('participante com licença própria também abre só o espaço compartilhado', async () => {
+    localStorage.clear();
+    const server = 'test-' + crypto.randomUUID();
+    const [owner, guest] = [DEMO_ACTORS[0], DEMO_ACTORS[1]];
+    const ownerSpace = await openAccountWorkspace(
+      { uid: owner.uid, email: owner.email },
+      new DemoTransport(owner, { name: server }),
+    );
+    opened.push(ownerSpace);
+    const shared = await ownerSpace.request<{ id: string }>('create', {
+      name: 'Casa',
+      workspace_id: crypto.randomUUID(),
+    });
+    const { token } = await ownerSpace.request<{ token: string }>('invite', {
+      workspace_id: shared.id,
+      email: guest.email,
+    });
+    const demo = new DemoTransport(guest, { name: server });
+    await demo.request('accept', { token });
+    // A conta do participante também tem licença e espaço pessoal próprios.
+    const personal = { id: crypto.randomUUID(), kind: 'personal', status: 'active', role: 'owner' };
+    const licensed = new Proxy(demo, {
+      get(target, key) {
+        const value = Reflect.get(target, key, target);
+        if (key !== 'request') return typeof value === 'function' ? value.bind(target) : value;
+        return async (action: string, params: object) => {
+          const result = await target.request(action, params);
+          return action === 'list' ? [personal, ...result] : result;
+        };
+      },
+    });
+    const account = { uid: guest.uid, email: guest.email };
+    // Cache antigo, gravado antes de ele virar participante, também não vale.
+    const project = 'app_local';
+    localStorage.setItem(`vertice_workspace_selection_${guest.uid}`, shared.id);
+    localStorage.setItem(`vertice_spaces_${project}_${guest.uid}`, JSON.stringify([personal]));
+    const workspace = await openAccountWorkspace(account, licensed);
+    opened.push(workspace);
+    expect(workspace.spaces().map((s) => s.kind)).toEqual(['shared']);
+    expect((await workspace.refreshSpaces()).map((s) => s.kind)).toEqual(['shared']);
+  });
+
   it('sem transporte e sem espaços habilitados, recusa abrir', async () => {
     await expect(
       openAccountWorkspace({ uid: crypto.randomUUID(), email: 'a@b.c' }),
