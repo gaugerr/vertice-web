@@ -25,7 +25,8 @@ const hints: Record<string, string> = {
 };
 
 // Seletor de espaço (pessoal/compartilhado) e estado da sincronização, no cabeçalho do app.
-export function WorkspaceStatus() {
+// `selectOnly`: só o seletor de espaço (usado na gaveta do celular; o estado fica no cabeçalho).
+export function WorkspaceStatus({ selectOnly = false }: { selectOnly?: boolean }) {
   const workspace = useWorkspace();
   const [spaces, setSpaces] = useState<SpaceInfo[]>(() => workspace?.spaces() ?? []);
   const [sync, setSync] = useState<SyncInfo | null>(null);
@@ -127,17 +128,19 @@ export function WorkspaceStatus() {
           ))}
         </select>
       )}
-      <button
-        type="button"
-        className="workspace-sync"
-        data-state={kind}
-        aria-expanded={open}
-        aria-label={`Sincronização: ${sync?.label ?? 'verificando'}`}
-        title={sync?.label}
-        onClick={() => setOpen(!open)}
-      >
-        <Icon size={18} aria-hidden="true" />
-      </button>
+      {!selectOnly && (
+        <button
+          type="button"
+          className="workspace-sync"
+          data-state={kind}
+          aria-expanded={open}
+          aria-label={`Sincronização: ${sync?.label ?? 'verificando'}`}
+          title={sync?.label}
+          onClick={() => setOpen(!open)}
+        >
+          <Icon size={18} aria-hidden="true" />
+        </button>
+      )}
       {(open || message) && (
         <div className="workspace-panel" role="status">
           {open && (

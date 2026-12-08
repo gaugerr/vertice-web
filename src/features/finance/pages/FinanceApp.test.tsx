@@ -85,3 +85,11 @@ it('sem espaço da conta, avisa em vez de montar', () => {
   at('/financeiro', null);
   expect(screen.getByRole('alert').textContent).toContain('Abra sua conta');
 });
+
+it('?cadastro= abre o cadastro pedido pela gaveta', async () => {
+  const { container } = at('/financeiro?cadastro=categories', await open());
+  await waitFor(
+    () => expect(container.querySelector('#catalog-title')!.textContent).toContain('Categorias'),
+    { timeout: 4000 },
+  );
+}, 10000);

@@ -2149,3 +2149,105 @@ dialog > p {
   gap: 4px 14px;
   padding: 12px 0 0;
 }
+
+/* Gaveta de navegação (celular): o menu do topo some e o botão ☰ abre a gaveta. */
+.menu-button {
+  display: none;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  color: #d5c6ff;
+  background: transparent;
+  border: 1px solid #ffffff12;
+  border-radius: 10px;
+}
+.app-drawer {
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(320px, calc(100% - 44px));
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0 20px 20px 0;
+  padding: 18px 16px 28px;
+  overscroll-behavior: contain;
+}
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.drawer-close {
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  color: #aaa5b6;
+  background: transparent;
+  border: 1px solid #ffffff12;
+  border-radius: 10px;
+}
+.drawer-account {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 4px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #ffffff0d;
+  overflow-wrap: anywhere;
+}
+.drawer-account select {
+  max-width: 100%;
+}
+.drawer-nav {
+  display: grid;
+  align-items: stretch;
+  gap: 2px;
+}
+.drawer-nav a,
+.drawer-nav button {
+  width: 100%;
+  min-height: 44px;
+  justify-content: flex-start;
+  padding: 10px 12px;
+  font-size: 15px;
+  text-align: left;
+  color: #cfc9db;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+.drawer-nav a.active {
+  color: #d5c6ff;
+  background: #ffffff0a;
+  border-color: #ffffff12;
+}
+.drawer-label {
+  margin: 14px 12px 4px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8c869b;
+}
+@media (max-width: 800px) {
+  .menu-button {
+    display: grid;
+  }
+  .has-drawer .header-inner > nav,
+  .has-drawer .header-inner .workspace-status select {
+    display: none;
+  }
+  .has-drawer .header-inner {
+    flex-wrap: nowrap;
+  }
+  .has-drawer .header-inner .brand {
+    margin-right: auto;
+  }
+  .finance-more {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .has-drawer .header-inner .brand-mark {
+    display: none;
+  }
+}

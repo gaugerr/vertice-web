@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Navigate, NavLink, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Navigate, NavLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useWorkspaceClient } from '../../../app/repository-context';
 import {
   financeRoute,
@@ -31,10 +31,13 @@ export default function FinanceApp() {
   const client = useWorkspaceClient();
   const navigate = useNavigate();
   const route = useParams()['*'];
+  const [params, setParams] = useSearchParams();
+  const catalog = params.get('cadastro');
   const view: string | null = route ? financeView(route) : 'overview';
   // A rota manda na tela do Financeiro; as telas escolhidas dentro dele voltam para a rota.
   const viewRef = useRef(view);
   const mounted = useRef(false);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     viewRef.current = view;
     if (view && mounted.current)
@@ -82,6 +85,7 @@ export default function FinanceApp() {
       else {
         stop = off;
         mounted.current = true;
+        setReady(true);
         if (viewRef.current && viewRef.current !== 'overview')
           window.dispatchEvent(
             new CustomEvent('vertice:finance-navigate', { detail: { view: viewRef.current } }),
@@ -90,11 +94,18 @@ export default function FinanceApp() {
     });
     return () => {
       mounted.current = false;
+      setReady(false);
       abort.abort();
       compact.removeEventListener('change', placeNewEntry);
       stop?.();
     };
   }, [client]);
+  // `?cadastro=categories|methods` (vindo da gaveta) abre o cadastro quando o Financeiro estiver pronto.
+  useEffect(() => {
+    if (!catalog || !ready) return;
+    root.current?.querySelector<HTMLElement>(`[data-catalog="${CSS.escape(catalog)}"]`)?.click();
+    setParams({}, { replace: true });
+  }, [catalog, ready, setParams]);
   if (!client) return <p role="alert">Abra sua conta para usar o Financeiro.</p>;
   if (!view) return <Navigate to="/financeiro" replace />;
   return (
