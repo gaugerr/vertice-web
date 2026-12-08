@@ -1,0 +1,95 @@
+import { StrictMode } from 'react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+// @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
+import { DemoTransport, DEMO_ACTORS } from '../../../../shared/workspaces/demo.mjs';
+import { WorkspaceContext } from '../../../app/repository-context';
+import { openAccountWorkspace, type AccountWorkspace } from '../../../access/workspace';
+import FinanceApp from './FinanceApp';
+
+// jsdom não implementa matchMedia.
+window.matchMedia ??= (() => ({
+  matches: false,
+  addEventListener() {},
+  removeEventListener() {},
+})) as unknown as typeof window.matchMedia;
+let workspace: AccountWorkspace | undefined;
+beforeEach(() => {
+  // O cache de espaços fica no localStorage, por usuário: não pode vazar entre testes.
+  localStorage.clear();
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+});
+const Where = () => <output data-testid="where">{useLocation().pathname}</output>;
+async function open() {
+  const actor = DEMO_ACTORS[0];
+  workspace = await openAccountWorkspace(
+    { uid: actor.uid, email: actor.email },
+    new DemoTransport(actor, { name: 'test-' + crypto.randomUUID() }),
+  );
+  return workspace;
+}
+const at = (url: string, value: AccountWorkspace | null) =>
+  render(
+    <StrictMode>
+      <MemoryRouter initialEntries={[url]}>
+        <WorkspaceContext.Provider value={value}>
+          <Routes>
+            <Route path="/financeiro/*" element={<FinanceApp />} />
+          </Routes>
+          <Where />
+        </WorkspaceContext.Provider>
+      </MemoryRouter>
+    </StrictMode>,
+  );
+afterEach(() => {
+  cleanup();
+  workspace?.close();
+});
+
+it('monta o Financeiro da preview sobre o espaço da conta (também em StrictMode) e sai sem erro', async () => {
+  const { container, unmount } = at('/financeiro', await open());
+  const tabs = container.querySelector<HTMLElement>('#finance-tabs')!;
+  await waitFor(() => expect(tabs.classList.contains('loading')).toBe(false), { timeout: 4000 });
+  expect(tabs.hidden).toBe(false);
+  expect(container.querySelector<HTMLElement>('#finance-area')!.hidden).toBe(false);
+  expect(container.querySelector('#content')!.textContent).toContain('Vamos começar');
+  unmount();
+}, 10000);
+
+it('abre a tela da rota e mantém a rota em sincronia com a tela escolhida', async () => {
+  const { container } = at('/financeiro/more/wealth', await open());
+  await waitFor(
+    () => expect(container.querySelector('#page-title')!.textContent).toBe('Patrimônio'),
+    {
+      timeout: 4000,
+    },
+  );
+  fireEvent.click(container.querySelector('#finance-tabs [data-view="transactions"]')!);
+  await waitFor(() =>
+    expect(screen.getByTestId('where').textContent).toBe('/financeiro/transactions'),
+  );
+  fireEvent.click(screen.getByRole('link', { name: 'Análises' }));
+  await waitFor(() => expect(container.querySelector('#page-title')!.textContent).toBe('Análises'));
+  expect(screen.getByTestId('where').textContent).toBe('/financeiro/analysis');
+  fireEvent.click(container.querySelector('#finance-tabs [data-view="overview"]')!);
+  await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/financeiro'));
+}, 10000);
+
+it('rota de tela desconhecida volta para o Resumo', async () => {
+  at('/financeiro/nada', await open());
+  await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/financeiro'));
+});
+
+it('sem espaço da conta, avisa em vez de montar', () => {
+  at('/financeiro', null);
+  expect(screen.getByRole('alert').textContent).toContain('Abra sua conta');
+});
+
+it('?cadastro= abre o cadastro pedido pela gaveta', async () => {
+  const { container } = at('/financeiro?cadastro=categories', await open());
+  await waitFor(
+    () => expect(container.querySelector('#catalog-title')!.textContent).toContain('Categorias'),
+    { timeout: 4000 },
+  );
+}, 10000);

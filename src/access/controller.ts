@@ -111,7 +111,7 @@ function invalidate(
     message:
       phase === 'denied'
         ? (message ??
-          'Estamos aguardando a confirmação da sua compra para liberar o acesso ao Vértice. Confira se entrou com o e-mail informado na compra.')
+          'Ainda não encontramos uma compra ativa para este e-mail. Confira se entrou com o mesmo e-mail da compra.')
         : '',
     busy: false,
   });

@@ -54,7 +54,7 @@ test('a customer without a license is denied and cannot invoke admin or grant it
   await enter(page, 'unknown');
   await expect(page.getByRole('heading', { name: 'Vamos conferir seu acesso' })).toBeVisible();
   await expect(
-    page.getByText('Estamos aguardando a confirmação da sua compra', { exact: false }),
+    page.getByText('Ainda não encontramos uma compra ativa', { exact: false }),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Acessar com outra conta do Google' }),

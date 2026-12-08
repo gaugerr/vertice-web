@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { ShoppingList } from '../../../domain/models/shopping';
 import { Plus, ShoppingBasket, ArrowRight } from 'lucide-react';
-import { useRepository } from '../../../app/repository-context';
+import { useRepository, useWorkspace } from '../../../app/repository-context';
 import { useQuery } from '../../../shared/hooks/useQuery';
 import { Button } from '../../../shared/ui/Button';
 import { Loading, QueryError } from '../../../shared/ui/Feedback';
@@ -13,6 +13,7 @@ import { FinanceEntry } from '../../finance/components/FinanceEntry';
 
 export default function ListsPage() {
   const repository = useRepository();
+  const synced = !!useWorkspace();
   const result = useQuery(() => repository.getListSummaries(), []);
   const [creating, setCreating] = useState(false);
   const [dialog, setDialog] = useState<{ kind: 'edit' | 'copy'; source: ShoppingList } | null>(
@@ -25,6 +26,12 @@ export default function ListsPage() {
         : undefined) ?? dialog.source)
     : undefined;
   const [status, setStatus] = useState<'active' | 'completed'>('active');
+  // Aba pela URL (?status=completed), usada pelo menu lateral da preview.
+  const [params] = useSearchParams();
+  const requestedStatus = params.get('status') === 'completed' ? 'completed' : 'active';
+  // A chave muda a cada navegação, então pedir a mesma aba de novo também a seleciona.
+  const { key } = useLocation();
+  useEffect(() => setStatus(requestedStatus), [requestedStatus, key]);
   const visible =
     result.status === 'ready'
       ? result.data
@@ -94,7 +101,11 @@ export default function ListsPage() {
             {result.data.length ? 'Criar nova lista' : 'Criar minha primeira lista'}{' '}
             <ArrowRight size={17} aria-hidden="true" />
           </Button>
-          <small>Seus dados ficam salvos neste aparelho.</small>
+          <small>
+            {synced
+              ? 'Seus dados ficam neste aparelho e na sua conta.'
+              : 'Seus dados ficam salvos neste aparelho.'}
+          </small>
         </div>
       ) : (
         <div className="lists-grid">

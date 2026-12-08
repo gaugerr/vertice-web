@@ -1,0 +1,42 @@
+<dialog id="financial-dialog"><form id="financial-form"></form></dialog>
+<dialog id="fixed-detail"><div id="fixed-detail-content"></div></dialog>
+<dialog id="goal-history"><div id="goal-history-content"></div></dialog>
+<dialog id="catalog-dialog">
+  <div class="dialog-heading">
+    <h2 id="catalog-title">Cadastros</h2>
+    <button class="icon-button" data-close aria-label="Fechar">
+      <span data-icon="close"></span>
+    </button>
+  </div>
+  <p class="muted">
+    Renomear mantém os vínculos. Arquivar oculta a opção nos novos registros e preserva o histórico.
+  </p>
+  <p class="muted" id="catalog-return" hidden>
+    Ao fechar, você volta ao lançamento com os dados preenchidos.
+  </p>
+  <form id="catalog-form">
+    <input id="catalog-id" type="hidden" /><label
+      >Nome<input id="catalog-name" maxlength="50" required /></label
+    ><label id="catalog-type-label"
+      >Tipo<select id="catalog-type">
+        <option value="expense">Despesa</option>
+        <option value="income">Receita</option>
+      </select></label
+    >
+    <p class="error" id="catalog-error" role="alert"></p>
+    <div class="dialog-actions">
+      <button class="secondary" type="button" id="catalog-new">Novo cadastro</button
+      ><button class="primary">Salvar cadastro</button>
+    </div>
+  </form>
+  <div class="catalog-tabs" id="catalog-tabs" role="group" aria-label="Filtrar cadastros">
+    <button type="button" class="catalog-tab" data-catalog-filter="active" aria-pressed="true">
+      Ativas <span id="catalog-count-active"></span>
+    </button>
+    <button type="button" class="catalog-tab" data-catalog-filter="archived" aria-pressed="false">
+      Arquivadas <span id="catalog-count-archived"></span>
+    </button>
+  </div>
+  <div id="catalog-list" class="catalog-list"></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>

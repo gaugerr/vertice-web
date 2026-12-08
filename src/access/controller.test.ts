@@ -128,7 +128,7 @@ describe('access lifecycle', () => {
     mocks.call.mockResolvedValue({ status: 'absent' });
     await start();
     expect(controller.snapshot().phase).toBe('denied');
-    expect(controller.snapshot().message).toContain('confirmação da sua compra');
+    expect(controller.snapshot().message).toContain('compra ativa para este e-mail');
     expect(controller.canUse(uid)).toBe(false);
     expect(controller.canExport(uid)).toBe(false);
   });

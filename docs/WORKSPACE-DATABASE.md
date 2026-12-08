@@ -45,8 +45,9 @@ em serviço autenticado, nunca por uma RPC pública de navegador.
 Licença revogada bloqueia novas gravações, preservando consulta e exportação dos
 participantes ativos. As consultas verificam o status atual de `public.licenses`;
 não há trigger nova nessa tabela. Assim, pagamento, reembolso e override manual
-continuam sob responsabilidade da integração existente. Remoção e encerramento
-não apagam os dados nem mudam a licença.
+continuam sob responsabilidade da integração existente. Remover um participante não apaga
+os dados. Encerrar o espaço compartilhado apaga o espaço e todos os dados dele
+(`workspace_private.purge_space`), libera o titular para criar outro e não muda a licença.
 
 Todas as tabelas novas usam RLS. Clientes autenticados têm somente leitura dos
 espaços autorizados; anônimos não têm acesso. Escrita direta e execução de

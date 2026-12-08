@@ -1,29 +1,12 @@
-#finance-tabs button {
-  width: 25%;
-  min-width: 0;
-  flex: 1;
-}
-#finance-tabs button small {
-  max-width: 100%;
-  font-size: 10px;
-  text-align: center;
-  line-height: 1.3;
-}
-#finance-tabs {
-  align-items: stretch;
-}
-#finance-tabs button {
-  min-height: 61px;
-}
 .competence-note {
-  font-size: 10px;
+  font-size: 11px;
   color: #a698b5;
   line-height: 1.8;
   margin: 14px 1px 23px;
   max-width: 800px;
 }
 .record-note {
-  font-size: 10px;
+  font-size: 11px;
   color: #a79bb6;
   line-height: 1.6;
   margin-top: 7px;
@@ -41,7 +24,7 @@
 }
 .financial-filters label {
   min-width: 0;
-  font-size: 10px;
+  font-size: 11px;
 }
 .financial-filters select {
   font-size: 11px;
@@ -110,7 +93,7 @@ textarea {
 .manage-link {
   display: block;
   margin: 0 0 13px auto;
-  font-size: 10px;
+  font-size: 11px;
 }
 #catalog-dialog {
   width: min(600px, calc(100% - 28px));
@@ -139,13 +122,13 @@ textarea {
   overflow-wrap: anywhere;
 }
 .catalog-row small {
-  font-size: 10px;
+  font-size: 11px;
   color: #a89ab7;
   display: block;
   margin-top: 5px;
 }
 .catalog-row .text-button {
-  font-size: 10px;
+  font-size: 11px;
 }
 .catalog-row strong,
 .payment-history {
@@ -176,35 +159,10 @@ textarea {
 .payment-history small {
   display: block;
   color: #a798b6;
-  font-size: 10px;
+  font-size: 11px;
 }
 #financial-dialog .form-grid {
   margin-bottom: 17px;
-}
-.transaction .txn-info {
-  align-self: center;
-}
-.financial-filters + div .transaction {
-  align-items: flex-start;
-}
-.financial-filters + div .txn-icon {
-  margin-top: 3px;
-}
-.financial-filters + div .txn-amount,
-.financial-filters + div .txn-actions {
-  margin-top: 8px;
-}
-.fixed-summary + .main-grid .transaction {
-  align-items: flex-start;
-}
-.fixed-summary + .main-grid .txn-amount {
-  margin-top: 4px;
-}
-.fixed-summary + .main-grid .txn-info strong {
-  line-height: 1.5;
-}
-.fixed-summary + .main-grid .txn-icon {
-  display: none;
 }
 #financial-dialog p.muted {
   line-height: 1.8;
@@ -236,6 +194,9 @@ textarea {
   .financial-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .financial-filters > label:last-child {
+    grid-column: 1 / -1;
+  }
   .fixed-summary {
     gap: 8px;
   }
@@ -243,57 +204,26 @@ textarea {
     padding: 15px 10px;
   }
   .fixed-summary small {
-    font-size: 10px;
+    font-size: 11px;
   }
   .fixed-summary strong {
-    font-size: 19px;
-  }
-  .transaction {
-    flex-wrap: wrap;
-  }
-  .txn-info {
-    flex-basis: 35%;
-  }
-  .txn-actions {
-    margin-left: auto;
+    font-size: 17px;
+    white-space: nowrap;
   }
   .record-note {
-    font-size: 10px;
-  }
-  .financial-filters + div .txn-actions {
-    flex-basis: 100%;
-    justify-content: flex-end;
-    margin-top: 0;
-  }
-  .fixed-summary + .main-grid .txn-actions {
-    width: 100%;
-    justify-content: flex-end;
-  }
-  .fixed-summary + .main-grid .txn-info {
-    flex-basis: 45%;
+    font-size: 11px;
   }
   .catalog-row {
     gap: 9px;
   }
   .catalog-row .text-button {
-    font-size: 9px;
+    font-size: 11px;
   }
   .catalog-row strong {
     font-size: 11px;
   }
-  #finance-tabs {
-    padding-left: 5px;
-    padding-right: 5px;
-  }
-  #finance-tabs button {
-    padding: 6px 2px;
-    min-height: 58px;
-  }
-  #finance-tabs button small {
-    font-size: 9px;
-  }
   .competence-note {
-    font-size: 10px;
+    font-size: 11px;
   }
   .detail-actions {
     flex-direction: column;
@@ -311,13 +241,10 @@ textarea {
     font-size: 16px;
   }
   .fixed-summary small {
-    font-size: 9px;
-  }
-  #finance-tabs button small {
-    font-size: 8px;
+    font-size: 11px;
   }
   .txn-amount {
-    font-size: 10px;
+    font-size: 13px;
   }
   .catalog-row {
     flex-wrap: wrap;
@@ -329,7 +256,7 @@ textarea {
     grid-template-columns: 1fr 1fr;
   }
   .financial-filters label {
-    font-size: 9px;
+    font-size: 11px;
   }
 }
 .transaction .txn-actions {
@@ -457,7 +384,7 @@ textarea {
 .overview-indicators small {
   display: block;
   color: #8f879e;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
 }
 .overview-indicators {
@@ -520,7 +447,7 @@ textarea {
 .recent-transactions li small {
   display: block;
   color: #8f879e;
-  font-size: 10px;
+  font-size: 11px;
   margin-top: 5px;
   line-height: 1.5;
 }
@@ -528,7 +455,7 @@ textarea {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .overview-balance {
     padding: 16px 0 22px;
   }
@@ -537,10 +464,10 @@ textarea {
     margin-top: 24px;
   }
   .overview-indicators span {
-    font-size: 10px;
+    font-size: 11px;
   }
   .overview-indicators small {
-    font-size: 9px;
+    font-size: 11px;
   }
   .overview-indicators strong {
     font-size: clamp(13px, 3.9vw, 18px);
@@ -571,10 +498,6 @@ textarea {
   margin: 22px 0 12px;
 }
 @media (max-width: 360px) {
-  #finance-area[data-view='overview'] #new-entry {
-    padding: 12px 10px;
-    font-size: 11px;
-  }
 }
 
 .overview-balance {
@@ -608,7 +531,7 @@ textarea {
 .monthly-result small {
   display: block;
   color: #8f879e;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
 }
 .overview-indicators {
@@ -632,7 +555,7 @@ textarea {
 .summary-budget small {
   display: block;
   margin-top: 10px;
-  font-size: 10px;
+  font-size: 11px;
   color: #8f879e;
   line-height: 1.5;
 }
@@ -659,17 +582,19 @@ textarea {
   font-size: 12px;
   font-weight: 500;
 }
-.category-meter {
-  grid-column: 1 / -1;
-  height: 4px;
-  background: #302837;
-  border-radius: 4px;
-  overflow: hidden;
-}
-.category-meter i {
+.category-donut {
   display: block;
-  height: 100%;
-  border-radius: inherit;
+  width: min(200px, 70%);
+  height: auto;
+  margin: 4px auto 12px;
+}
+.category-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: middle;
 }
 .summary-old-pending {
   margin-top: 12px;
@@ -694,15 +619,8 @@ textarea {
   .monthly-result strong {
     font-size: 22px;
   }
-  #finance-area[data-view='overview'] #new-entry {
-    position: fixed;
-    right: 16px;
-    bottom: calc(85px + env(safe-area-inset-bottom));
-    z-index: 17;
-    box-shadow: 0 4px 20px #0006;
-  }
   body.area-finance main#main {
-    padding-bottom: 160px;
+    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px);
   }
 }
 @media (max-width: 360px) {
@@ -778,7 +696,7 @@ textarea {
 }
 @media (max-width: 360px) {
   .planning-tabs button {
-    font-size: 10px;
+    font-size: 11px;
   }
 }
 .entry-details {
@@ -809,4 +727,111 @@ textarea {
 .overview-balance .competence-note {
   margin-bottom: 0;
   text-align: left;
+}
+.source-split {
+  height: 10px;
+  margin: 8px 0 12px;
+  border-radius: 6px;
+  background: #efaab7;
+  overflow: hidden;
+}
+.source-split i {
+  display: block;
+  height: 100%;
+  background: #b39ddb;
+}
+.source-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 12px;
+}
+.source-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.source-fixed,
+.source-legend .source-fixed {
+  background: #b39ddb;
+}
+.source-entry,
+.source-legend .source-entry {
+  background: #efaab7;
+}
+.top-expenses {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.top-expenses li {
+  border-top: 1px solid #302837;
+}
+.top-expenses button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 0;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+  font-size: 13px;
+  text-align: left;
+}
+.top-expenses span {
+  overflow-wrap: anywhere;
+}
+.month-bars {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+.month-bar {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 11px;
+}
+.bar-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 84px;
+  border-radius: 6px;
+  background: #22202b;
+  overflow: hidden;
+}
+.bar-track i {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  border-radius: 6px 6px 0 0;
+  background: var(--mint);
+}
+.month-bar.negative .bar-track i {
+  background: var(--pink);
+}
+.month-bar small {
+  color: var(--muted);
+  text-transform: capitalize;
+}
+.month-bar strong {
+  font-size: 11px;
+  font-weight: 600;
+}
+.month-bar em {
+  font-style: normal;
+  font-size: 10px;
 }

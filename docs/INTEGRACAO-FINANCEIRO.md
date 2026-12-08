@@ -1,0 +1,154 @@
+# Integração do Financeiro ao app principal
+
+Plano de 06/12/2026. Estado de partida: a preview (`previews/controle-financeiro/`)
+tem Compras + Financeiro + espaço pessoal/compartilhado e sincronização. O app principal
+(`src/`) tem acesso por licença, administração, PWA com atualização e testes, mas o
+Financeiro dele é só um guia de planilhas (`FinancePage.tsx`).
+
+## Decisão
+
+**O app principal continua sendo a casa. A preview entra nele; o caminho de dados só
+local deixa de existir em produção e o guia de planilhas muda para `/planilhas`.** Não recomendo aposentar o app principal e promover a
+preview.
+
+Por quê:
+
+- O que o principal tem e a preview não tem é a parte difícil de refazer: login e
+  licença (`src/access`, ~2,4 mil linhas), `/admin`, privacidade, lease offline de 7
+  dias, service worker com atualização que preserva rascunhos, limite de tamanho de JS,
+  e2e de acesso e hospedado.
+- O que a preview tem e o principal não tem é o Financeiro (~6,5 mil linhas de JS puro,
+  12 arquivos de teste) e o runtime de espaços (`shared/workspaces`). Isso se leva para o
+  principal sem reescrever.
+- A preview já usa as mesmas telas de compras (`src/features/*`) dentro de um iframe,
+  com o repositório trocado por `WorkspaceClient.shopping()`. Ou seja, o principal já
+  aceita esse repositório sem mudar as telas.
+- Promover a preview obrigaria a recriar acesso, admin, PWA e testes dentro de uma casca
+  em JS puro com iframe. É mais trabalho e mais risco do que o caminho acima.
+- Não há usuários, então não há migração de dados antigos. Isso permite remover o que
+  sobrar, em vez de manter compatibilidade.
+
+## O que fica de cada lado
+
+| Peça                                                             | Origem                        | Destino                            |
+| ---------------------------------------------------------------- | ----------------------------- | ---------------------------------- |
+| Login Google, licença, lease, `/admin`, privacidade, PWA         | principal                     | fica                               |
+| Telas de compras (listas, produtos, backup, comparador)          | principal                     | fica, com repositório de espaços   |
+| Espaços pessoal/compartilhado, fila, sincronização               | preview (`shared/workspaces`) | entra                              |
+| Financeiro (resumo, lançamentos, contas fixas, metas)            | preview                       | entra                              |
+| Lançamento automático ao finalizar lista                         | preview                       | entra junto                        |
+| Login próprio da preview (`stagingEnvironment`)                  | preview                       | **sai**, usa a sessão do principal |
+| Iframe de compras e casca `shell.js`                             | preview                       | **sai**                            |
+| Guia de planilhas (`FinancePage.tsx`, `CopyTemplateLink`)        | principal                     | muda para `/planilhas`             |
+| Repositório Dexie local para conta logada, `legacy-migration.ts` | principal                     | **sai** em modo protegido          |
+
+## Fases
+
+Cada fase termina com testes verdes e pode ir para a preview sem afetar o app oficial.
+
+1. **Decisões e regras** (sem código). Atualizar `CLAUDE.md` e `AGENTS.md`: hoje dizem
+   "login não faz backup nem sincronização, não mover compras para o Supabase", o que a
+   preview contradiz. Fixar o contrato de offline (ver "Pontos abertos").
+2. **Dados.** Em modo protegido, `RepositoryProvider` passa a usar o repositório de
+   espaços, com o transporte alimentado pela sessão do `src/access`. Um só cliente
+   Supabase. O repositório Dexie continua para modo não protegido e para os e2e atuais.
+   Critério: e2e de compras e `e2e-access` passam; compras sincronizam entre dois
+   aparelhos.
+3. **Financeiro como rota.** Rota `/financeiro` carrega o Financeiro da preview, em chunk
+   lazy. Primeiro como ponte (o `app.js` atual montado num componente React, com o HTML
+   do `index.html` extraído para um template), sem reescrever lógica. Move o guia de
+   planilhas para `/planilhas`. Critério: `user-interface-browser-check` equivalente no app principal e
+   `finance-*.test.mjs` verdes.
+4. **Navegação e espaços.** Troca de área (Compras/Financeiro), gaveta, troca
+   pessoal/compartilhado, convite e saída da conta dentro do `Root`/`App`. Remove
+   `shell.js`, o iframe e `shopping.tsx`.
+5. **Acabamento.** Layout de 280 a 844 px (`e2e/responsive.spec.ts`), foco, offline,
+   atualização do service worker sem perder rascunho, backup v5 cobrindo (ou excluindo
+   de propósito) o Financeiro.
+6. **Piloto e liberação.** Duas contas Google reais, depois PR para `main`, CI verde
+   (inclui `workspaces-db.yml`), autorização do titular para migrações e deploy.
+7. **Opcional, depois.** Reescrever o Financeiro em React por tela, só se a ponte
+   atrapalhar manutenção. Não é pré-requisito.
+
+## Decisões do titular (06/12/2026)
+
+Objetivo novo: integrar tudo ao app principal e fazer **tudo funcionar offline depois de um
+primeiro acesso com internet**. Isso substitui a regra antiga de que compras não sincronizam
+(`CLAUDE.md` e `AGENTS.md` já atualizados).
+
+- **Offline:** 7 dias de autorização (`lease.ts`). No espaço **pessoal** o lease do servidor já
+  é de até 7 dias. No espaço **compartilhado** o servidor e o cliente limitam a 24 h
+  (`lease.mjs`): é uma regra de segurança contra membro removido continuar offline. **Decisão:** o compartilhado fica em 24 h. Depois disso, sem rede, o espaço compartilhado
+  pede reconexão; o pessoal segue por 7 dias.
+- **Primeiro acesso:** exige internet (login, licença e download do espaço).
+- **Planilhas:** o guia sai de `/financeiro` e continua em outra rota (`/planilhas`).
+  `/financeiro` passa a ser o Financeiro novo. Conferir links externos e `marketing/`.
+- **Modo local sem conta:** só para testes e desenvolvimento. Em produção, tudo exige login.
+
+## Fase 2: estado (06/12/2026)
+
+Feito, atrás da flag `VITE_WORKSPACES=1` (desligada por padrão, sem efeito no app oficial):
+`shared/workspaces/open.mjs` (abertura do espaço, extraída de `runtime.mjs`),
+`src/access/workspace.ts` (ponte com a sessão do acesso), `workspaceConfig` em
+`src/access/config.ts`, `guardRepository` e `WorkspaceTree` em `AccessBoundary`. Com a flag
+ligada, o app pula a migração do legado e abre o espaço da conta (cache local primeiro).
+Medido: JS total 233,1 KiB (flag off) e 247,5 KiB (flag on), antes do Financeiro.
+Falta para ligar em produção: chave pública de assinatura dos espaços, origem do app
+principal permitida na Edge Function `workspaces` e deploy dela.
+
+## Fase 3: estado (07/12/2026)
+
+Feito (3a, `fe11e70`: `mountFinance`; 3b, este passo): HTML do Financeiro em `previews/controle-financeiro/partials/`
+(a preview e o app principal usam os mesmos trechos); `src/features/finance/pages/FinanceApp.tsx` monta o
+Financeiro na rota `/financeiro` quando `VITE_WORKSPACES=1` (senão a rota segue com o guia de planilhas;
+o guia também está em `/planilhas`). O CSS da preview entra isolado em `.finance-root` por `@scope`
+(`tools/scope-finance-css.mjs`, plugin do Vite). `mountFinance` aceita `signal` para cancelar a montagem.
+Medido com a flag ligada: chunk inicial 219,7 KiB, JS total 276 KiB.
+Fase 4a (`9511b72`): troca de espaço e estado da sincronização no cabeçalho. Fase 4b (`80a16c0`): `/espaco`.
+Fase 4c: rotas `/financeiro/<tela>` (mesmos nomes da preview: `transactions`, `planning/budget`,
+`more/wealth`, `analysis`...), sincronizadas com a tela escolhida dentro do Financeiro; barra
+"Mais do Financeiro" (Análises, Patrimônio, Contas, Categorias, Formas de pagamento) no lugar da gaveta.
+Fase 4d (07/12/2026): removidos a casca da preview (`shell.js`, `shell.css`, `index.html`, `build.mjs`, `workspace-ui.mjs`,
+`finance-boot.mjs`), o iframe de compras (`shopping.*`), `runtime.mjs`, `real.mjs`, `connection.mjs` e os oito checks de
+navegador que dependiam do servidor da preview. Ficam em `previews/controle-financeiro/` o domínio, `app.js`, CSS e
+`partials/` do Financeiro. A configuração conectada da preview (chave pública e origem) está em `connected-preview.json`
+no commit `98db566`. **Pendente:** o projeto Pages `vertice-financeiro-preview` publica esta branch automaticamente e o
+`build.mjs` não existe mais, então o próximo push falha o build lá (o último deploy continua no ar); desligar a publicação
+automática é decisão no Cloudflare. Também falta um check de interface no app principal (fase 5/6) no lugar dos removidos.
+Falta: check de interface no app principal com conta real (e2e), fase 4 (navegação, troca de espaço,
+convite; o bloco de backup do Financeiro está no fim de `/financeiro` até a fase 5).
+
+## Pontos abertos
+
+1. **Limite de 250 KiB gzip de JS (medido em 06/12/2026).** Base 233,1; com espaços 247,5; com o
+   Financeiro (~28 KiB a mais) ~275. O limite é do repositório (`tools/check-size.mjs`), não da
+   plataforma. Aplicado: chunk inicial até 250 KiB e total até 325 KiB (elevados em 08/12/2026 para integrar espaços e Financeiro) (`tools/check-size.mjs`). O principal está em 233 KiB. O `workspaces.js` da
+   preview pesa ~155 KiB gzip. Mesmo com sobreposição do cliente Supabase, vai estourar.
+   Medir na fase 2. Opções: elevar o limite só para chunks lazy do Financeiro, ou
+   carregar espaços e Financeiro sob demanda.
+2. **Banco.** 3 migrações pendentes (`20261129120000`, `20261202120000`,
+   `20261202130000`) e deploy da Edge Function `workspaces`. Só com autorização.
+3. **Cakto e licença.** Conferir que `own_license` no servidor cobre todos os estados
+   (reembolso, revogação) antes de abrir o Financeiro a clientes. Com 7 dias offline, uma
+   revogação só vale no aparelho depois de reconectar.
+4. **Offline de verdade.** Garantir que o shell, os chunks lazy e o cache de espaços
+   abrem sem rede após o primeiro acesso (service worker precisa pré-cachear o Financeiro).
+   Conferido em 07/12/2026: com `VITE_WORKSPACES=1` o build pré-cacheia `FinanceApp`, o CSS e
+   `finance-domain` (o glob do Workbox cobre todos os chunks). Falta testar offline num
+   navegador real, com login, no piloto.
+   Fase 5 feita (5a–5e + lease/acesso): textos, migração do legado, backup completo, check de
+   layout (`npm run test:e2e:workspace`) e aviso de acesso a validar com saída para o espaço pessoal.
+
+5. **Convidado sem licença (decidido em 07/12/2026, feito na fase 5g).** O convidado não precisa
+   de licença, mas só aceita o convite com o e-mail Google a que ele foi enviado (o servidor
+   já exige: `wrong_account`). Sem licença e sem espaço, o app mostra só a tela do convite
+   (`inviteOnly`); depois de aceitar, abre só o espaço compartilhado, nunca o pessoal. Quem
+   limita a escrita é a licença do titular (já era assim no servidor, sem migração nova).
+   Limites: o convidado precisa de internet para abrir o app (não há lease de acesso próprio;
+   o espaço aberto continua offline pelo prazo de 24 h do compartilhado). A validade offline
+   do titular segue em 7 dias (mantida por decisão do titular).
+
+## Fora de escopo
+
+Não mexer em `marketing/`, nas regras de licença e Cakto, nem no projeto Pages
+`vertice-kit`. Não fazer deploy nem alterar configuração de Pages sem pedido explícito.

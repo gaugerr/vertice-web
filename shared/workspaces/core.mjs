@@ -11,6 +11,7 @@ import {
   isLegacyCardRecord,
 } from './mapping.mjs';
 import { validateState } from '../../previews/controle-financeiro/finance-domain.mjs';
+import { applyShoppingToFinance } from './shopping-finance.mjs';
 export const OFFLINE_MS = 86400000;
 export class WorkspaceError extends Error {
   constructor(code, message, detail) {
@@ -43,9 +44,18 @@ const dataTables = (db) => [
   db.workspaceMeta,
   db.workspaceConflicts,
 ];
+const IDLE_REFRESH_MS = 60000;
 export class WorkspaceClient {
-  constructor({ project, actor, space, transport, clock = () => Date.now() }) {
+  constructor({
+    project,
+    actor,
+    space,
+    transport,
+    clock = () => Date.now(),
+    timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
+  }) {
     this.actor = actor;
+    this.timeZone = timeZone;
     this.space = space;
     this.transport = transport;
     this.clock = clock;
@@ -156,6 +166,7 @@ export class WorkspaceClient {
       await this.pull();
     } catch (e) {
       if (['removed', 'forbidden'].includes(e.code)) {
+        if (e.code === 'removed') await this.wipeRemovedSpace();
         await this.db.workspaceMeta.put({
           key: 'revoked',
           value: true,
@@ -219,9 +230,11 @@ export class WorkspaceClient {
           conflicting = new Set(
             pending.flatMap((o) => o.changes.map((c) => keyOf(c.entity, c.id))),
           );
-        for (const record of batch.records) {
-          const key = keyOf(record.entity, record.id),
-            current = await this.db.workspaceRecords.get(key);
+        const keys = batch.records.map((r) => keyOf(r.entity, r.id)),
+          currents = await this.db.workspaceRecords.bulkGet(keys);
+        for (const [index, record] of batch.records.entries()) {
+          const key = keys[index],
+            current = currents[index];
           if (
             record.entity.startsWith('finance_') &&
             Number(record.body.row_version) !== Number(current?.confirmedVersion ?? 0)
@@ -297,6 +310,19 @@ export class WorkspaceClient {
         }
     }
   }
+  async financeFromShopping(beforeLists, snapshot, completedId) {
+    const records = await this.db.workspaceRecords.where('entity').startsWith('finance_').toArray();
+    const state = readFinance(records);
+    if (!applyShoppingToFinance(state, beforeLists, snapshot, completedId)) return [];
+    return changesBetween(
+      records.filter((r) => !isLegacyCardRecord(r)),
+      financeRows(state),
+    );
+  }
+  async bumpFinanceRevision() {
+    const v = (await this.db.workspaceMeta.get('finance-revision'))?.value ?? 0;
+    await this.db.workspaceMeta.put({ key: 'finance-revision', value: v + 1 });
+  }
   async materializeShopping() {
     const snapshot = readShopping(await this.db.workspaceRecords.toArray());
     await this.db.items.clear();
@@ -358,10 +384,13 @@ export class WorkspaceClient {
     let state;
     await this.db.transaction('rw', dataTables(this.db), async () => {
       await this.assertWrite();
-      state = await this.finance();
-      const before = (await this.db.workspaceRecords.toArray()).filter(
-        (r) => r.entity.startsWith('finance_') && !isLegacyCardRecord(r),
-      );
+      const financeRecords = await this.db.workspaceRecords
+        .where('entity')
+        .startsWith('finance_')
+        .toArray();
+      state = readFinance(financeRecords);
+      state.revision = (await this.db.workspaceMeta.get('finance-revision'))?.value ?? 0;
+      const before = financeRecords.filter((r) => !isLegacyCardRecord(r));
       if (expectedRevision !== undefined && state.revision !== expectedRevision && !baseline)
         throw new WorkspaceError(
           'conflict',
@@ -410,7 +439,8 @@ export class WorkspaceClient {
         state.revision = revision;
       } else change(state);
       validateState(state);
-      await this.enqueue(changesBetween(before, financeRows(state)));
+      const changes = changesBetween(before, financeRows(state));
+      await this.enqueue(changes);
       state.revision++;
       await this.db.workspaceMeta.put({ key: 'finance-revision', value: state.revision });
     });
@@ -450,8 +480,16 @@ export class WorkspaceClient {
               r.entity.startsWith('shopping_'),
             );
             result = await fn.apply(repo, args);
-            const after = shoppingRows(await repo.exportSnapshot());
-            await this.enqueue(changesBetween(before, after));
+            const snapshot = await repo.exportSnapshot();
+            const changes = changesBetween(before, shoppingRows(snapshot));
+            // Finalizar, reabrir ou excluir uma lista atualiza o financeiro na mesma operação.
+            const finance = await this.financeFromShopping(
+              readShopping(before).lists,
+              snapshot,
+              key === 'completeList' ? args[0] : null,
+            );
+            await this.enqueue(changes.concat(finance));
+            if (finance.length) await this.bumpFinanceRevision();
           });
           this.notify();
           void this.flush();
@@ -475,23 +513,30 @@ export class WorkspaceClient {
       );
     await this.cachedAccess();
   }
-  async flush() {
+  async flush({ periodic = false } = {}) {
     if (this.running || this.stopped) return this.running;
     this.syncError = null;
-    this.running = this.sendPending().finally(() => {
+    this.running = this.sendPending({ periodic }).finally(() => {
       this.running = null;
       this.notify();
     });
     this.notify();
     return this.running;
   }
-  async sendPending() {
+  async sendPending({ periodic = false } = {}) {
     try {
+      // Ciclo automático sem nada pendente: só atualiza a cada IDLE_REFRESH_MS.
+      // Ações explícitas (foco, volta da conexão, escrita) sempre verificam.
+      const idle = !(await this.db.workspaceOutbox.where('status').equals('pending').first());
+      if (periodic && idle && this.clock() - (this.lastRefreshAt ?? -Infinity) < IDLE_REFRESH_MS)
+        return;
       await this.refresh();
+      this.lastRefreshAt = this.clock();
       for (;;) {
-        const op = (await this.db.workspaceOutbox.orderBy('createdAt').toArray()).find(
-          (o) => o.status === 'pending',
-        );
+        const [op] = await this.db.workspaceOutbox
+          .where('status')
+          .equals('pending')
+          .sortBy('createdAt');
         if (!op) break;
         let response;
         try {
@@ -510,6 +555,7 @@ export class WorkspaceClient {
             });
           }
           if (['removed', 'forbidden', 'generation'].includes(e.code)) {
+            if (e.code === 'removed') await this.wipeRemovedSpace();
             await this.db.workspaceOutbox
               .filter((o) => o.generation === this.space.generation)
               .modify({ status: 'quarantined' });
@@ -572,6 +618,26 @@ export class WorkspaceClient {
     });
     await this.pull();
   }
+  // Participação removida (não titular): apaga os registros do espaço neste aparelho.
+  // Mantém a fila de alterações pendentes, que é a cópia de recuperação.
+  async wipeRemovedSpace() {
+    if (this.space.role === 'owner') return;
+    await this.db.transaction('rw', dataTables(this.db), async () => {
+      for (const table of [
+        this.db.lists,
+        this.db.categories,
+        this.db.items,
+        this.db.workspaceRecords,
+        this.db.workspaceConflicts,
+      ])
+        await table.clear();
+      await this.db.workspaceMeta
+        .filter((m) => m.key === 'recovery' || m.key.startsWith('recovery-epoch-'))
+        .delete();
+      await this.db.workspaceMeta.delete('snapshot-ready');
+      await this.db.workspaceMeta.delete('last-synced');
+    });
+  }
   async recovery() {
     const previous = (await this.db.workspaceMeta.get('recovery'))?.value;
     const current = {
@@ -581,12 +647,21 @@ export class WorkspaceClient {
     const priorEpochs = (await this.db.workspaceMeta.toArray())
       .filter((r) => r.key.startsWith('recovery-epoch-'))
       .map((r) => r.value);
+    const r = await this.db.workspaceMeta.get('revoked');
+    // Participação removida: exporta só as alterações pendentes, nunca os registros do espaço.
+    if (r?.value && (!r.generation || r.generation === this.space.generation))
+      return {
+        operations: (previous ?? current).operations,
+        priorEpochs: priorEpochs.map((e) => ({ operations: e.operations, at: e.at })),
+      };
     return { ...(previous ?? current), priorEpochs };
   }
   start() {
     const tick = () => void this.flush();
     const unsubscribe = this.transport.subscribe?.(this.space.id, tick);
-    const timer = setInterval(tick, 15000);
+    const timer = setInterval(() => {
+      if (typeof document === 'undefined' || !document.hidden) void this.flush({ periodic: true });
+    }, 15000);
     if (typeof window !== 'undefined') {
       window.addEventListener('online', tick);
       window.addEventListener('focus', tick);
@@ -633,11 +708,15 @@ export class WorkspaceFinanceStore {
     validateState(imported);
     const backup = await this.client.finance();
     await this.client.db.workspaceMeta.put({ key: 'finance-before-restore', value: backup });
-    await this.client.commitFinance((s) => {
-      const revision = s.revision;
-      for (const key of Object.keys(s)) delete s[key];
-      Object.assign(s, structuredClone(imported), { revision });
-    }, this.state?.revision);
+    await this.client.commitFinance(
+      (s) => {
+        const revision = s.revision;
+        for (const key of Object.keys(s)) delete s[key];
+        Object.assign(s, structuredClone(imported), { revision });
+      },
+      this.state?.revision,
+      undefined,
+    );
     return this.load();
   }
 }

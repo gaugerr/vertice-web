@@ -20,6 +20,7 @@ const actions = new Set([
   'revoke_invite',
   'access',
   'pull',
+  'materialize_fixed_credit',
   'apply',
   'copy',
 ]);
@@ -30,6 +31,10 @@ const codes: Record<string, [number, string]> = {
   ],
   removed: [403, 'Você não participa mais deste espaço.'],
   forbidden: [403, 'Este espaço está disponível somente para consulta.'],
+  owner_license_inactive: [
+    403,
+    'O titular deste espaço está sem licença ativa. Peça para ele renovar e tente de novo.',
+  ],
   generation: [403, 'Sua participação mudou. Reabra o espaço.'],
   wrong_account: [403, 'Entre com a conta Google convidada.'],
   invalid_invite: [410, 'Este convite expirou ou foi cancelado.'],

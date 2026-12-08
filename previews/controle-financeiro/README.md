@@ -1,3 +1,8 @@
+> **Preview desligada em 07/12/2026.** Este diretório guarda só o código do Financeiro (domínio,
+> tela em `app.js`, CSS e `partials/`), montado pelo app principal em `src/features/finance/pages/FinanceApp.tsx`.
+> Casca, iframe de compras, build e checks de navegador da preview estão no histórico (commit `98db566`).
+> Trechos abaixo que citam `shell.js`, `shopping.tsx`, `build.mjs` ou o projeto Pages descrevem a preview antiga.
+
 # Vértice — Preview de Compras e Financeiro
 
 > **Estado atual e retomada por IA (09/11/2026):** leia [AI-HANDOFF](../../docs/AI-HANDOFF.md).
@@ -6,11 +11,12 @@
 
 Preview fixo: https://preview-controle-financeiro.vertice-financeiro-preview.pages.dev
 
-## Espaço do casal — demonstração e homologação
+## Espaço compartilhado — demonstração e homologação
 
-O seletor no cabeçalho separa Meu espaço e Nossa casa. Em Configurações, o titular
-pode criar o casal, gerar um link, copiar dados para o destino vazio e remover o
-participante. Os perfis de demonstração permitem testar titular e parceiro em duas
+O seletor na gaveta separa Meu espaço do espaço compartilhado. A tela "Espaço compartilhado",
+acessível pela gaveta de Compras e de Financeiro, reúne convites, participantes e a cópia dos
+dados pessoais. O titular pode criar o espaço, escolher o que levar dos dados pessoais, gerar um
+convite e remover o participante. Os perfis de demonstração permitem testar titular e parceiro em duas
 abas do mesmo navegador. Não há convite real nem compartilhamento entre aparelhos
 na demonstração principal.
 
@@ -21,9 +27,9 @@ espaço pessoal fictício do titular. As regras financeiras existentes são mant
 
 A entrada `/staging/` usa Google e o banco Vértice existente, somente no endereço
 estável autorizado. A demonstração principal permanece local. Documentação e testes completos:
-[Espaços pessoais e do casal](../../shared/workspaces/README.md).
+[Espaços pessoais e compartilhados](../../shared/workspaces/README.md).
 
-Menu ☰ troca entre Compras, Financeiro e Configurações. As abas inferiores Resumo,
+Menu ☰ troca entre Compras, Financeiro, Espaço compartilhado e Configurações (backup e sair da conta). As abas inferiores Resumo,
 Lançamentos, Contas Fixas, Orçamento e Metas aparecem somente no Financeiro, no celular e no desktop.
 A última área é lembrada; o primeiro acesso abre Compras. Voltar/avançar respeita a navegação.
 
@@ -67,8 +73,8 @@ Contas fixas aceitam pagamentos parciais: o total pago entra nas saídas confirm
 o restante fica pendente e o valor completo permanece no orçamento. Novos pagamentos
 somam ao total da competência. O histórico registra cada pagamento e as diferenças
 de correções; corrigir altera o total acumulado. “Desfazer” remove todos os pagamentos
-da competência. Quitação abaixo do previsto exige marcar “Quitar o restante com
-desconto”. Pagamentos antigos sem essa informação preservam a quitação anterior.
+da competência. O botão rápido quita o restante; “Pagar outro valor” abre o formulário
+com valor e data. Quitação abaixo do previsto exige marcar “Dispensar a diferença restante”. Pagamentos antigos sem essa informação preservam a quitação anterior.
 Reajustes não mudam o valor de uma competência que já recebeu pagamento parcial.
 
 Financeiro salva em `vertice-finance-preview-v2`, com revisão para detectar alterações

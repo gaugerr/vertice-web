@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('./config', () => ({
   accessConfig: { url: 'https://test.supabase.co', enforced: true },
   accessConfigured: true,
+  workspaceConfig: { enabled: false },
 }));
 vi.mock('./use-access', () => ({ useAccess: () => mocks.state.value }));
 vi.mock('./legacy-migration', () => ({ inspectLegacy: mocks.inspect, migrateLegacy: vi.fn() }));

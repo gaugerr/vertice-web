@@ -85,6 +85,18 @@ h3 {
 svg {
   flex-shrink: 0;
 }
+/* Texto só para leitores de tela. O Tailwind não gera esta utilitária em todos os bundles. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 /* Visually hidden file inputs must keep the 1px dimensions from sr-only. */
 input:not([type='checkbox']):not(.sr-only),
 textarea,
@@ -2036,4 +2048,215 @@ dialog > p {
 .license-list {
   list-style: none;
   padding: 0;
+}
+.workspace-status {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.workspace-status select {
+  min-height: 44px;
+  max-width: 180px;
+  font-size: 12px;
+}
+.workspace-sync {
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  color: #aaa5b6;
+  background: transparent;
+  border: 1px solid #ffffff12;
+  border-radius: 10px;
+}
+.workspace-sync[data-state='synced'] {
+  color: #89e5a7;
+}
+.workspace-sync[data-state='offline'] {
+  color: #e8c88f;
+}
+.workspace-sync[data-state='attention'] {
+  color: #ff9b9b;
+}
+.workspace-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  width: min(320px, calc(100vw - 40px));
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  font-size: 13px;
+  background: #1a1a22;
+  border: 1px solid #ffffff14;
+  border-radius: 12px;
+}
+.workspace-page {
+  display: grid;
+  gap: 16px;
+  padding-top: 32px;
+}
+.workspace-card {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  background: #ffffff05;
+  border: 1px solid #ffffff12;
+  border-radius: 14px;
+}
+.workspace-members {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.workspace-members li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.workspace-members small {
+  display: block;
+  color: #aaa5b6;
+}
+.workspace-page h1 {
+  margin: 0;
+  font-size: 28px;
+  letter-spacing: -0.03em;
+}
+.workspace-page h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.workspace-page p {
+  margin: 0;
+  color: #aaa5b6;
+}
+.workspace-page .field-help {
+  font-size: 12px;
+}
+.workspace-card form,
+.workspace-card label {
+  display: grid;
+  gap: 8px;
+}
+.finance-more {
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 12px 0 0;
+}
+
+/* Gaveta de navegação (celular): o menu do topo some e o botão ☰ abre a gaveta. */
+.menu-button {
+  display: none;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  color: #d5c6ff;
+  background: transparent;
+  border: 1px solid #ffffff12;
+  border-radius: 10px;
+}
+.app-drawer {
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(320px, calc(100% - 44px));
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0 20px 20px 0;
+  padding: 18px 16px 28px;
+  overscroll-behavior: contain;
+}
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.drawer-close {
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  color: #aaa5b6;
+  background: transparent;
+  border: 1px solid #ffffff12;
+  border-radius: 10px;
+}
+.drawer-account {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 4px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #ffffff0d;
+  overflow-wrap: anywhere;
+}
+.drawer-account select {
+  max-width: 100%;
+}
+.drawer-nav {
+  display: grid;
+  align-items: stretch;
+  gap: 2px;
+}
+.drawer-nav a,
+.drawer-nav button {
+  width: 100%;
+  min-height: 44px;
+  justify-content: flex-start;
+  padding: 10px 12px;
+  font-size: 15px;
+  text-align: left;
+  color: #cfc9db;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+.drawer-nav a.active {
+  color: #d5c6ff;
+  background: #ffffff0a;
+  border-color: #ffffff12;
+}
+.drawer-group {
+  display: grid;
+  gap: 2px;
+  padding: 12px 0 10px;
+}
+.drawer-group + .drawer-group {
+  border-top: 1px solid #ffffff26;
+}
+.drawer-label {
+  margin: 0 12px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #b9a6f0;
+}
+@media (max-width: 800px) {
+  .menu-button {
+    display: grid;
+  }
+  .has-drawer .header-inner > nav,
+  .has-drawer .header-inner .workspace-status select {
+    display: none;
+  }
+  .has-drawer .header-inner {
+    flex-wrap: nowrap;
+  }
+  .has-drawer .header-inner .brand {
+    margin-right: auto;
+  }
+  .finance-more {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .has-drawer .header-inner .brand-mark {
+    display: none;
+  }
 }

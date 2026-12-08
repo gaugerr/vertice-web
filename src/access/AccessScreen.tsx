@@ -46,7 +46,7 @@ export function AccessScreen({
             ? 'Vamos conferir seu acesso'
             : frozen
               ? 'Vamos conferir seu acesso'
-              : 'Suas compras com clareza'}
+              : 'Entrar no Vértice'}
       </h1>
       {state.account && <p className="account-email">{state.account.email}</p>}
       <p>
@@ -55,9 +55,7 @@ export function AccessScreen({
             ? 'Sua edição está preservada nesta tela. Conecte à internet ou entre novamente com a mesma conta para continuar.'
             : 'Entre com o Google usando o mesmo e-mail informado na compra.')}
       </p>
-      {!accessConfigured && (
-        <p role="status">O login está em preparação. A versão pública continua disponível.</p>
-      )}
+      {!accessConfigured && <p role="status">O login ainda não está disponível nesta versão.</p>}
       <div className="access-actions">
         {state.phase === 'active' && !frozen && (
           <Link className="button button-primary" to="/">
@@ -118,10 +116,6 @@ export function AccessScreen({
       {awaitingAccess && state.account?.email && (
         <aside className="access-support" aria-labelledby="access-support-title">
           <h2 id="access-support-title">Comprou e ainda não recebeu acesso?</h2>
-          <p>
-            Fale diretamente com o produtor. A mensagem já inclui o e-mail que você usou para
-            entrar, para facilitar a conferência.
-          </p>
           <a
             className="access-support-link"
             href={`https://wa.me/5551980614158?text=${encodeURIComponent(supportMessage)}`}
@@ -131,8 +125,7 @@ export function AccessScreen({
             Falar com o produtor no WhatsApp<span className="sr-only"> (abre em outra aba)</span>
           </a>
           <p className="field-help">
-            O WhatsApp abrirá com a mensagem pronta. Ela só será enviada quando você tocar em
-            Enviar.
+            A mensagem já traz o e-mail usado. Nada é enviado sem o seu toque.
           </p>
         </aside>
       )}

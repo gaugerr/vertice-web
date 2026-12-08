@@ -469,6 +469,35 @@ try {
     true,
     'private tables hidden',
   );
+  // Encerrar apaga o espaço compartilhado e libera o titular para criar outro.
+  const closing = rpc(A, 'list').find((space) => space.kind === 'shared');
+  check(
+    json(
+      `select count(*)::int from public.finance_entries where workspace_id=${literal(closing.id)}`,
+    ),
+    1,
+    'shared space has data before close',
+  );
+  rejected(() => rpc(B, 'close', { workspace_id: closing.id }), '42501');
+  rpc(A, 'close', { workspace_id: closing.id });
+  check(
+    json(
+      `select (select count(*) from workspace_private.spaces where id=${literal(closing.id)})+(select count(*) from workspace_private.members where workspace_id=${literal(closing.id)})+(select count(*) from public.finance_entries where workspace_id=${literal(closing.id)})+(select count(*) from public.finance_categories where workspace_id=${literal(closing.id)})+(select count(*) from workspace_private.changes where workspace_id=${literal(closing.id)})`,
+    ),
+    0,
+    'close deletes the space and its data',
+  );
+  check(
+    rpc(A, 'list').filter((space) => space.kind === 'shared'),
+    [],
+    'closed space is gone',
+  );
+  check(rpc(B, 'list'), [], 'guest has no spaces after close');
+  check(
+    rpc(A, 'create', { name: 'Nova casa', workspace_id: randomUUID() }).name,
+    'Nova casa',
+    'owner can create another space after close',
+  );
   console.log(
     JSON.stringify(
       {

@@ -1,0 +1,15 @@
+<section class="panel">
+  <h2>Backup do financeiro</h2>
+  <p class="panel-subtitle">
+    Guarde um arquivo ou restaure um backup. As listas de compras têm backup separado.
+  </p>
+  <div class="backup-actions">
+    <button class="secondary" id="export-finance">Exportar backup</button
+    ><button class="secondary" id="import-finance">Restaurar backup</button
+    ><button class="text-button" id="export-before-restore" hidden>
+      Baixar cópia anterior à restauração
+    </button>
+  </div>
+  <input id="finance-backup-file" type="file" accept=".json,application/json" hidden />
+  <p id="finance-backup-status" role="status" class="muted"></p>
+</section>

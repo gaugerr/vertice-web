@@ -137,6 +137,7 @@ export function financeRows(s) {
       fixed_account_id: aid,
       fixed_version_id: aid + ':v:' + v.from,
       shopping_list_id: null,
+      fixed_skipped: o.skipped === true,
     });
     if (p) {
       const history = p.history ?? [
@@ -272,8 +273,11 @@ export function readFinance(records) {
       });
       continue;
     }
+    // Linha de uma conta já excluída: fica no servidor, mas não entra no estado.
+    if (!s.fixedAccounts.some((a) => a.id === e.fixed_account_id)) continue;
     const m = e.competence_month.slice(0, 7),
       o = { observation: e.observation };
+    if (e.fixed_skipped) o.skipped = true;
     if (e.local_override_cents != null) o.amountOverride = Number(e.local_override_cents);
     if (ps.length) {
       const snapshot = {

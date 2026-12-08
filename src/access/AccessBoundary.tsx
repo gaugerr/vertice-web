@@ -1,8 +1,19 @@
-import { useEffect, useLayoutEffect, useRef, useMemo, useState, type ReactNode } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { VerticeDatabase } from '../data/database/database';
-import { RepositoryProvider } from '../app/repository-context';
-import { guardedRepository, accountDatabaseName } from './account-repository';
-import { accessConfig } from './config';
+import { RepositoryProvider, WorkspaceContext } from '../app/repository-context';
+import { encodeFullBackup } from '../data/backup/full-backup';
+import { guardedRepository, guardRepository, accountDatabaseName } from './account-repository';
+import { openAccountWorkspace, type AccountWorkspace } from './workspace';
+import { accessConfig, workspaceConfig } from './config';
 import { useAccess } from './use-access';
 import { accessController } from './controller';
 import type { Account } from './lease';
@@ -18,6 +29,19 @@ export function AccessBoundary({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!mounted && state.phase === 'active' && state.account) setMounted(state.account);
   }, [mounted, state]);
+  // Convidado: sem licença própria, mas com Google válido, só entra em espaço compartilhado por convite.
+  if (!mounted && workspaceConfig.enabled && state.phase === 'denied' && state.account)
+    return (
+      <WorkspaceTree
+        key={`guest-${state.account.uid}`}
+        guest
+        account={state.account}
+        allowed
+        onDiscard={() => undefined}
+      >
+        {children}
+      </WorkspaceTree>
+    );
   if (!mounted)
     return (
       <AccessScreen
@@ -42,17 +66,133 @@ export function AccessBoundary({ children }: { children: ReactNode }) {
     </AccountTree>
   );
 }
-function AccountTree({
-  account,
-  allowed,
-  children,
-  onDiscard,
-}: {
+interface TreeProps {
   account: Account;
+  guest?: boolean;
   allowed: boolean;
   children: ReactNode;
   onDiscard: () => void;
-}) {
+}
+function AccountTree(props: TreeProps) {
+  return workspaceConfig.enabled ? <WorkspaceTree {...props} /> : <LocalTree {...props} />;
+}
+// Conta com espaços sincronizados: abre o espaço (cache local + fila offline) e só então
+// libera as telas. Sem cache, o primeiro acesso exige internet.
+function WorkspaceTree({ account, guest, allowed, children, onDiscard }: TreeProps) {
+  const project = new URL(accessConfig.url).hostname.split('.')[0];
+  const scope = `${project}:${account.uid}`;
+  const [workspace, setWorkspace] = useState<AccountWorkspace | null>(null);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    let opened: AccountWorkspace | null = null;
+    setError('');
+    openAccountWorkspace(account, undefined, { guest })
+      .then((value) => {
+        if (!live) return value.close();
+        opened = value;
+        setWorkspace(value);
+      })
+      .catch((e: unknown) => {
+        if (live)
+          setError(
+            e instanceof Error && e.message
+              ? e.message
+              : 'Não foi possível abrir seu espaço. O primeiro acesso exige internet.',
+          );
+      });
+    return () => {
+      live = false;
+      setWorkspace(null);
+      void waitForWrites().then(() => opened?.close());
+    };
+  }, [account, guest, attempt]);
+  const repository = useMemo(
+    () =>
+      workspace &&
+      !workspace.inviteOnly &&
+      guardRepository(
+        workspace.repository,
+        // Convidado não tem licença própria: quem limita é o servidor (licença do titular).
+        () => guest || accessController.canUse(account.uid),
+        () => guest || accessController.canUse(account.uid),
+      ),
+    [workspace, account.uid, guest],
+  );
+  async function exportCommitted() {
+    if (!repository || !accessController.canExport(account.uid))
+      throw new Error('Entre novamente com a mesma conta para exportar.');
+    await waitForWrites();
+    const snapshot = await repository.exportSnapshot();
+    const finance = await workspace?.financeState();
+    if (!accessController.canExport(account.uid))
+      throw new Error('A conta mudou. Entre novamente para exportar.');
+    const space = workspace?.spaces().find((s) => s.id === workspace.spaceId);
+    downloadBackup(
+      finance === undefined
+        ? encodeBackup(snapshot)
+        : await encodeFullBackup(
+            { shopping: snapshot, finance },
+            { kind: space?.kind ?? 'personal', name: space?.name ?? '' },
+          ),
+    );
+  }
+  return (
+    <>
+      <div inert={!allowed} aria-hidden={!allowed || undefined}>
+        {workspace?.inviteOnly ? (
+          <WorkspaceContext.Provider value={workspace}>
+            <InviteOnlyShell />
+          </WorkspaceContext.Provider>
+        ) : repository ? (
+          <WorkspaceContext.Provider value={workspace}>
+            <RepositoryProvider value={repository} scope={scope}>
+              {children}
+            </RepositoryProvider>
+          </WorkspaceContext.Provider>
+        ) : (
+          <section className="access-card">
+            {error ? (
+              <>
+                <p role="alert">{error}</p>
+                <Button onClick={() => setAttempt((n) => n + 1)}>Tentar novamente</Button>
+              </>
+            ) : (
+              <p>Abrindo seu espaço…</p>
+            )}
+          </section>
+        )}
+      </div>
+      {!allowed && (
+        <BlockingOverlay>
+          <AccessScreen
+            frozen
+            onDiscard={onDiscard}
+            onExport={
+              repository && accessController.canExport(account.uid) ? exportCommitted : undefined
+            }
+          />
+        </BlockingOverlay>
+      )}
+    </>
+  );
+}
+const SharedSpacePage = lazy(() => import('../features/workspace/pages/SharedSpacePage'));
+// Convidado sem espaço: só a tela do convite, sem listas nem Financeiro.
+function InviteOnlyShell() {
+  return (
+    <main id="main" className="main-content">
+      <Suspense fallback={<p>Carregando…</p>}>
+        <SharedSpacePage />
+      </Suspense>
+      <Button variant="secondary" onClick={() => void accessController.logout()}>
+        Sair da conta
+      </Button>
+    </main>
+  );
+}
+function LocalTree({ account, allowed, children, onDiscard }: TreeProps) {
   const project = new URL(accessConfig.url).hostname.split('.')[0];
   const scope = `${project}:${account.uid}`;
   const db = useMemo(

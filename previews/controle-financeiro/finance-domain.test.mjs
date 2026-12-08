@@ -12,6 +12,10 @@ import {
   fixedRows,
   totals,
   summaryTotals,
+  monthProjection,
+  investedTotal,
+  recentMonths,
+  savingsMessage,
   overviewData,
   payFixed,
   correctPayment,
@@ -509,4 +513,147 @@ test('indicadores distinguem despesas, reserva e resultado sem descontar duas ve
   s.entries = s.entries.filter((e) => e.id !== 'reserva');
   assert.equal(summaryTotals(s, '2026-11').remainingAfterSaving, 70000);
   assert.equal(summaryTotals(s, '2026-12').remainingAfterSaving, 0);
+});
+
+test('fechamento estimado usa contas previstas e média diária de gasto pago até hoje', () => {
+  const s = emptyState();
+  saveEntry(s, {
+    id: 'r1',
+    name: 'Salário',
+    type: 'income',
+    amount: 300000,
+    categoryId: 'R01',
+    paid: true,
+    date: '2026-11-01',
+    paymentMethodId: 'P2',
+    observation: '',
+  });
+  saveEntry(s, {
+    id: 'd1',
+    name: 'Mercado',
+    type: 'expense',
+    amount: 60000,
+    categoryId: 'D01',
+    paid: true,
+    date: '2026-11-05',
+    paymentMethodId: 'P2',
+    observation: '',
+  });
+  saveEntry(s, {
+    id: 'd2',
+    name: 'Aluguel',
+    type: 'expense',
+    amount: 90000,
+    categoryId: 'D01',
+    paid: false,
+    date: '2026-11-20',
+    paymentMethodId: 'P2',
+    observation: '',
+  });
+  const p = monthProjection(s, '2026-11', '2026-11-10');
+  assert.equal(p.daysInMonth, 30);
+  assert.equal(p.daysPassed, 10);
+  assert.equal(p.dailySpend, 6000);
+  // 300000 previsto - 150000 de despesas previstas - 6000 × 20 dias restantes
+  assert.equal(p.projected, 300000 - 150000 - 120000);
+  assert.equal(monthProjection(s, '2026-10', '2026-11-10'), null);
+});
+
+test('total acumulado soma os pagamentos de Reserva e Investimentos em todos os meses até hoje', () => {
+  const s = emptyState();
+  saveEntry(s, {
+    id: 'i1',
+    name: 'CDB',
+    type: 'expense',
+    amount: 50000,
+    categoryId: 'D15',
+    paid: true,
+    date: '2026-09-10',
+    paymentMethodId: 'P2',
+    observation: '',
+  });
+  saveEntry(s, {
+    id: 'i2',
+    name: 'Fundo',
+    type: 'expense',
+    amount: 20000,
+    categoryId: 'D15',
+    paid: true,
+    date: '2026-11-03',
+    paymentMethodId: 'P2',
+    observation: '',
+  });
+  saveEntry(s, {
+    id: 'i3',
+    name: 'Futuro',
+    type: 'expense',
+    amount: 99999,
+    categoryId: 'D15',
+    paid: true,
+    date: '2027-01-02',
+    paymentMethodId: 'P2',
+    observation: '',
+  });
+  assert.equal(investedTotal(s, '2026-11-10'), 70000);
+  assert.equal(investedTotal(emptyState(), '2026-11-10'), 0);
+});
+
+test('últimos meses trazem receita, guardado e saldo, com meses sem dados marcados', () => {
+  const s = emptyState();
+  saveEntry(s, {
+    id: 'r1',
+    name: 'Salário',
+    type: 'income',
+    amount: 300000,
+    categoryId: 'R01',
+    paid: true,
+    date: '2026-10-01',
+    paymentMethodId: 'P2',
+    observation: '',
+  });
+  saveEntry(s, {
+    id: 'i1',
+    name: 'CDB',
+    type: 'expense',
+    amount: 200000,
+    categoryId: 'D15',
+    paid: true,
+    date: '2026-10-05',
+    paymentMethodId: 'P2',
+    observation: '',
+  });
+  saveEntry(s, {
+    id: 'd1',
+    name: 'Aluguel',
+    type: 'expense',
+    amount: 150000,
+    categoryId: 'D01',
+    paid: true,
+    date: '2026-11-05',
+    paymentMethodId: 'P2',
+    observation: '',
+  });
+  const months = recentMonths(s, '2026-11-10', 3);
+  assert.deepEqual(
+    months.map((m) => m.month),
+    ['2026-09', '2026-10', '2026-11'],
+  );
+  assert.equal(months[0].hasData, false);
+  assert.deepEqual(months[1], {
+    month: '2026-10',
+    hasData: true,
+    income: 300000,
+    invested: 200000,
+    balance: 100000,
+  });
+  assert.equal(months[2].balance, -150000);
+});
+
+test('frase do guardado cobre sem receita, nada guardado e percentual', () => {
+  assert.equal(savingsMessage({ income: 0, invested: 0 }), 'Sem receitas pagas neste mês.');
+  assert.equal(savingsMessage({ income: 500000, invested: 0 }), 'Nada foi guardado neste mês.');
+  assert.equal(
+    savingsMessage({ income: 600000, invested: 200000 }),
+    'Você guardou 33% do que entrou neste mês.',
+  );
 });

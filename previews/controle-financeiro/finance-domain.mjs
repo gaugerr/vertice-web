@@ -131,8 +131,8 @@ export function initialState() {
     ['Almoço de domingo', 12600, 'D04', 'P2', '08', true],
     ['Internet', 9990, 'D02', 'P6', '10', false],
     ['Energia elétrica', 18640, 'D02', 'P5', '12', false],
-    ['Academia', 8990, 'D06', 'P4', '15', false],
-    ['Streaming', 3990, 'D11', 'P4', '18', false],
+    ['Academia', 8990, 'D06', 'P6', '15', false],
+    ['Streaming', 3990, 'D11', 'P6', '18', false],
     ['Feira da semana', 8500, 'D03', 'P2', '20', false],
   ];
   s.entries = seeds.map(([name, amount, categoryId, paymentMethodId, day, paid], i) => ({
@@ -263,7 +263,14 @@ export function toggleCatalog(s, kind, id) {
   if (!c) throw Error('Cadastro não encontrado.');
   c.active = !c.active;
 }
-export function saveEntry(s, e) {
+// Crédito é só forma de pagamento: reconhecido sempre (paid=true) e sem conta vinculada.
+// Contrato de identidade: a forma de pagamento Crédito é reconhecida pelo id estável "P4",
+// nunca pelo nome exibido. Renomear a forma não altera o comportamento.
+export const CREDIT_METHOD_ID = 'P4';
+export const isCreditMethodId = (id) => id === CREDIT_METHOD_ID;
+export const isCreditEntry = (e) => isCreditMethodId(e?.paymentMethodId);
+// Retorna o impacto da carteira quando uma conversão para crédito remove um vínculo (ou null).
+export function saveEntry(s, e, { removeWallet = false } = {}) {
   const old = s.entries.find((v) => v.id === e.id);
   text(e.name);
   positive(e.amount);
@@ -271,9 +278,44 @@ export function saveEntry(s, e) {
   observation(e.observation);
   reference(s, e.categoryId, e.paymentMethodId, e.type, old?.categoryId, old?.paymentMethodId);
   if (typeof e.paid !== 'boolean') throw Error('Situação inválida.');
-  const value = { ...e, name: e.name.trim() };
-  if (old) Object.assign(old, value);
-  else s.entries.push(value);
+  const credit = isCreditEntry(e);
+  if (old?.seriesId && isCreditEntry(old) !== credit)
+    throw Error(
+      'A forma de pagamento de uma série não pode mudar entre crédito e as demais formas.',
+    );
+  if (credit && e.walletId)
+    throw Error('Crédito não movimenta carteira. Remova a conta do lançamento.');
+  let walletImpact = null;
+  if (!credit && old && isCreditEntry(old) && e.walletId && e.paid) {
+    // Crédito → outra forma com conta escolhida e pago: o débito segue a regra normal de saldo.
+    walletImpact = {
+      change: 'added',
+      walletId: e.walletId,
+      amount: e.amount,
+      type: e.type,
+      date: e.date,
+    };
+  }
+  if (credit && old?.walletId) {
+    if (!removeWallet)
+      throw Error(
+        'Este lançamento está vinculado a uma conta. Confirme a remoção do vínculo para convertê-lo em crédito.',
+      );
+    walletImpact = {
+      change: 'removed',
+      walletId: old.walletId,
+      amount: old.amount,
+      type: old.type,
+      paid: old.paid,
+    };
+  }
+  const value = { ...e, name: e.name.trim(), paid: credit ? true : e.paid };
+  if (credit) delete value.walletId;
+  if (old) {
+    if (credit) delete old.walletId;
+    Object.assign(old, value);
+  } else s.entries.push(value);
+  return walletImpact;
 }
 export function saveFixed(
   s,
@@ -334,6 +376,7 @@ export function fixedRows(s, month) {
   for (const a of s.fixedAccounts) {
     const key = a.id + ':' + month,
       record = s.occurrences[key];
+    if (record?.skipped) continue;
     if (record?.payment) {
       const p = record.payment;
       const settled = p.settled === undefined || p.settled;
@@ -355,6 +398,7 @@ export function fixedRows(s, month) {
     if (month < a.startMonth || (a.endMonth && month > a.endMonth)) continue;
     const v = a.versions.filter((v) => v.from <= month).at(-1);
     if (!v) continue;
+    const due = record?.amountOverride ?? v.amount;
     rows.push({
       id: key,
       source: 'fixed',
@@ -362,14 +406,14 @@ export function fixedRows(s, month) {
       month,
       name: a.name,
       date: dueDate(month, v.dueDay),
-      amount: record?.amountOverride ?? v.amount,
+      amount: due,
       baseAmount: v.amount,
       categoryId: v.categoryId,
       paymentMethodId: v.paymentMethodId,
       type: 'expense',
       paid: false,
       paidAmount: 0,
-      remainingAmount: record?.amountOverride ?? v.amount,
+      remainingAmount: due,
       observation: record?.observation ?? a.observation,
     });
   }
@@ -408,6 +452,25 @@ export function payFixed(
     ],
   };
   s.occurrences[key] = record;
+}
+// Exclui só a cobrança deste mês, enquanto ela não estiver paga. Os demais meses continuam.
+export function skipFixed(s, id, month) {
+  const row = fixedRows(s, month).find((r) => r.accountId === id);
+  if (!row) throw Error('Esta competência não está disponível para exclusão.');
+  if (row.paid || row.paidAmount) throw Error('Conta já paga neste mês; não pode ser excluída.');
+  const key = id + ':' + month;
+  s.occurrences[key] = { ...s.occurrences[key], skipped: true };
+}
+// Apaga a conta inteira. Só é permitido se ela não tiver nenhum pagamento; caso contrário, encerre.
+export function deleteFixedAccount(s, id) {
+  const index = s.fixedAccounts.findIndex((a) => a.id === id);
+  if (index < 0) throw Error('Conta não encontrada.');
+  const prefix = id + ':';
+  if (Object.entries(s.occurrences).some(([key, r]) => key.startsWith(prefix) && r.payment))
+    throw Error('Conta com pagamentos não pode ser excluída; encerre a recorrência.');
+  s.fixedAccounts.splice(index, 1);
+  for (const key of Object.keys(s.occurrences))
+    if (key.startsWith(prefix)) delete s.occurrences[key];
 }
 export function undoFixed(s, id, month) {
   const key = id + ':' + month;
@@ -452,6 +515,66 @@ export function totals(rows) {
   if (!Object.values(values).every(Number.isSafeInteger))
     throw Error('O total ultrapassou o limite seguro.');
   return values;
+}
+// Soma dos pagamentos da categoria Reserva e Investimentos desde o primeiro mês registrado até o mês atual.
+// Não desconta resgates (não há tipo de resgate) nem usa valor de mercado.
+export function investedTotal(s, todayIso) {
+  const current = todayIso.slice(0, 7);
+  const starts = [
+    ...s.entries.map((e) => e.date.slice(0, 7)),
+    ...s.fixedAccounts.map((a) => a.startMonth),
+  ].sort();
+  if (!starts.length) return 0;
+  let total = 0;
+  for (let m = starts[0]; m <= current; ) {
+    total += summaryTotals(s, m).invested;
+    const [year, mon] = m.split('-').map(Number);
+    m = new Date(Date.UTC(year, mon, 1)).toISOString().slice(0, 7);
+  }
+  return total;
+}
+// Últimos meses até o atual, com receita paga, valor guardado e saldo do mês (mesmo critério do "Sobrou no mês").
+export function recentMonths(s, todayIso, count = 6) {
+  const months = [];
+  let m = todayIso.slice(0, 7);
+  for (let i = 0; i < count; i++) {
+    months.unshift(m);
+    const [year, mon] = m.split('-').map(Number);
+    m = new Date(Date.UTC(year, mon - 2, 1)).toISOString().slice(0, 7);
+  }
+  return months.map((month) => {
+    const rows = monthlyRows(s, month);
+    const t = summaryTotals(s, month, rows);
+    return {
+      month,
+      hasData: rows.length > 0,
+      income: t.income,
+      invested: t.invested,
+      balance: t.remainingAfterSaving,
+    };
+  });
+}
+// Frase factual sobre o quanto foi guardado no mês, em relação ao que entrou.
+export function savingsMessage({ income, invested }) {
+  if (income <= 0) return 'Sem receitas pagas neste mês.';
+  if (invested === 0) return 'Nada foi guardado neste mês.';
+  return `Você guardou ${Math.round((invested / income) * 100)}% do que entrou neste mês.`;
+}
+// Fechamento estimado de um mês em andamento: contas previstas mais a média diária de gasto pago.
+// Retorna null para meses que não são o atual.
+export function monthProjection(s, month, todayIso) {
+  if (month !== todayIso.slice(0, 7)) return null;
+  const t = summaryTotals(s, month);
+  const [year, mon] = month.split('-').map(Number);
+  const daysInMonth = new Date(year, mon, 0).getDate();
+  const daysPassed = Number(todayIso.slice(8, 10));
+  const dailySpend = Math.round(t.operatingExpense / daysPassed);
+  return {
+    daysInMonth,
+    daysPassed,
+    dailySpend,
+    projected: t.forecast - dailySpend * (daysInMonth - daysPassed),
+  };
 }
 // Investments are part of paid expenses, never an additional balance deduction.
 export function summaryTotals(s, month, selectedRows = monthlyRows(s, month)) {
@@ -827,4 +950,53 @@ export function correctPayment(
   payment.date = date;
   payment.amount = amount;
   payment.snapshot.observation = note;
+}
+
+// Classificação das despesas do mês. Cada despesa cai em exatamente uma situação:
+// paid = pagas (não crédito, qualquer data); creditRecognized = crédito com data <= hoje;
+// creditForecast = crédito com data > hoje; unpaid = não crédito não pago (vencida ou não).
+// Crédito de contas fixas (source "fixed") segue a regra de pagamento de contas fixas.
+export function expenseSituations(rows, today) {
+  let paid = 0,
+    creditRecognized = 0,
+    creditForecast = 0,
+    unpaid = 0;
+  for (const r of rows) {
+    if (r.type !== 'expense') continue;
+    if (r.source !== 'fixed' && isCreditMethodId(r.paymentMethodId)) {
+      if (r.date <= today) creditRecognized += r.amount;
+      else creditForecast += r.amount;
+      continue;
+    }
+    const realized = r.paidAmount ?? (r.paid ? r.amount : 0);
+    paid += realized;
+    unpaid += r.amount - realized;
+  }
+  return {
+    paid,
+    creditRecognized,
+    creditForecast,
+    unpaid,
+    lancadas: paid + creditRecognized,
+    previstas: creditForecast + unpaid,
+    total: paid + creditRecognized + creditForecast + unpaid,
+  };
+}
+// Quanto sobrou = receitas recebidas − (pagas + crédito do mês). Parcelas de outros meses
+// não entram. Compromissos futuros são informativos e ficam fora dos totais do mês.
+export function monthClassification(s, month, today) {
+  const rows = monthlyRows(s, month);
+  const expenses = expenseSituations(rows, today);
+  const end = `${month}-${String(monthEnd(month)).padStart(2, '0')}`;
+  const future = s.entries.filter((e) => e.date > end && (isCreditEntry(e) || !e.paid));
+  return {
+    ...expenses,
+    income: totals(rows).income,
+    quantoSobrou:
+      totals(rows).income - (expenses.paid + expenses.creditRecognized + expenses.creditForecast),
+    compromissosFuturos: {
+      count: future.length,
+      amount: future.reduce((n, e) => n + e.amount, 0),
+    },
+  };
 }
