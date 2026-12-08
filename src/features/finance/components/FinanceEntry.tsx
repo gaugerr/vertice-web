@@ -11,7 +11,7 @@ export function AreaSwitch({ area }: { area: 'shopping' | 'finance' }) {
     ['finance', 'Financeiro', '/financeiro'],
   ] as const;
   return (
-    <div className="filter-bar" role="group" aria-label="Área do aplicativo">
+    <div className="filter-bar area-switch" role="group" aria-label="Área do aplicativo">
       {buttons.map(([id, label, to]) => (
         <button
           key={id}

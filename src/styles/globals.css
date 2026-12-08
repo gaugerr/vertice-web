@@ -778,6 +778,13 @@ nav a.active {
   border: 1px solid #ffffff09;
   margin-bottom: 18px;
 }
+/* Fica no topo ao rolar; fundo sólido para o conteúdo não aparecer por baixo. */
+.filter-bar.area-switch {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  background: #17171c;
+}
 .section-actions,
 .shopping-tools {
   display: flex;
