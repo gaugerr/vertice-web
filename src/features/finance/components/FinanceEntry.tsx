@@ -3,17 +3,25 @@ import { ArrowRight, Sheet } from 'lucide-react';
 import { useAccountScope, useWorkspace } from '../../../app/repository-context';
 import { hasVisitedFinance } from '../visit';
 
-// Com espaços, a tela inicial troca de área por um switch; o guia de planilhas fica no menu.
-function AreaSwitch() {
+// Com espaços, Compras e Financeiro se alternam por um switch (início e Financeiro); o guia de planilhas fica no menu.
+export function AreaSwitch({ area }: { area: 'shopping' | 'finance' }) {
   const navigate = useNavigate();
+  const buttons = [
+    ['shopping', 'Compras', '/'],
+    ['finance', 'Financeiro', '/financeiro'],
+  ] as const;
   return (
     <div className="filter-bar" role="group" aria-label="Área do aplicativo">
-      <button type="button" aria-pressed="true">
-        Compras
-      </button>
-      <button type="button" aria-pressed="false" onClick={() => navigate('/financeiro')}>
-        Financeiro
-      </button>
+      {buttons.map(([id, label, to]) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={area === id}
+          onClick={() => area !== id && navigate(to)}
+        >
+          {label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -21,7 +29,7 @@ function AreaSwitch() {
 export function FinanceEntry() {
   const scope = useAccountScope();
   const workspace = useWorkspace();
-  if (workspace) return <AreaSwitch />;
+  if (workspace) return <AreaSwitch area="shopping" />;
   const compact = hasVisitedFinance(scope);
   return (
     <section

@@ -15,6 +15,7 @@ import tabs from '../../../../previews/controle-financeiro/partials/finance-tabs
 import area from '../../../../previews/controle-financeiro/partials/finance-area.html?raw';
 import dialogs from '../../../../previews/controle-financeiro/partials/finance-dialogs.html?raw';
 import backup from '../../../../previews/controle-financeiro/partials/finance-backup.html?raw';
+import { AreaSwitch } from '../components/FinanceEntry';
 
 const moreViews = [
   ['analysis', 'Análises'],
@@ -109,21 +110,24 @@ export default function FinanceApp() {
   if (!client) return <p role="alert">Abra sua conta para usar o Financeiro.</p>;
   if (!view) return <Navigate to="/financeiro" replace />;
   return (
-    <div ref={root} className="finance-root">
-      <nav className="finance-more" aria-label="Mais do Financeiro">
-        {moreViews.map(([id, label]) => (
-          <NavLink key={id} to={pathOf(id)} className="text-button">
-            {label}
-          </NavLink>
-        ))}
-        <button type="button" className="text-button" data-catalog="categories">
-          Categorias
-        </button>
-        <button type="button" className="text-button" data-catalog="methods">
-          Formas de pagamento
-        </button>
-      </nav>
-      <div dangerouslySetInnerHTML={markup} />
-    </div>
+    <>
+      <AreaSwitch area="finance" />
+      <div ref={root} className="finance-root">
+        <nav className="finance-more" aria-label="Mais do Financeiro">
+          {moreViews.map(([id, label]) => (
+            <NavLink key={id} to={pathOf(id)} className="text-button">
+              {label}
+            </NavLink>
+          ))}
+          <button type="button" className="text-button" data-catalog="categories">
+            Categorias
+          </button>
+          <button type="button" className="text-button" data-catalog="methods">
+            Formas de pagamento
+          </button>
+        </nav>
+        <div dangerouslySetInnerHTML={markup} />
+      </div>
+    </>
   );
 }
