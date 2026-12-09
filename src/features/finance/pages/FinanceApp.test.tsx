@@ -6,6 +6,11 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { DemoTransport, DEMO_ACTORS } from '../../../../shared/workspaces/demo.mjs';
 import { WorkspaceContext } from '../../../app/repository-context';
 import { openAccountWorkspace, type AccountWorkspace } from '../../../access/workspace';
+import { today } from '../../../shared/lib/date';
+import {
+  saveBudget,
+  type FinanceState,
+} from '../../../../previews/controle-financeiro/finance-domain.mjs';
 import FinanceApp from './FinanceApp';
 
 // jsdom não implementa matchMedia.
@@ -168,4 +173,42 @@ it('Orçamento em React grava pelo store único do app antigo e mostra o resulta
     monthlyLimits?: Record<string, number>;
   };
   expect(Object.values(saved.monthlyLimits ?? {})).toEqual([200000]);
+}, 10000);
+
+it('com um diálogo React aberto, a alteração concorrente não recarrega a tela: avisa e o conflito aparece ao salvar', async () => {
+  const ws = await open();
+  const client = ws.client as {
+    commitFinance(change: (state: FinanceState) => void): Promise<unknown>;
+    finance(): Promise<{ monthlyBudgets?: Record<string, Record<string, number>> }>;
+  };
+  const month = today().slice(0, 7);
+  await client.commitFinance((s) => saveBudget(s, month, 'D01', 100000));
+  const { container } = at('/financeiro/planning/budget', ws);
+  const react = container.querySelector<HTMLElement>('#finance-react-screen')!;
+  await waitFor(() => expect(react.textContent).toMatch(/Moradia.*de R\$\s1\.000,00/), {
+    timeout: 4000,
+  });
+  fireEvent.click(within(react).getByRole('button', { name: 'Editar limite de Moradia' }));
+  const dialog = container.querySelector<HTMLElement>('#finance-react-dialog')!;
+  expect((within(dialog).getByLabelText('Limite (R$)') as HTMLInputElement).value).toBe('1000,00');
+
+  // Outro dispositivo (ou aba) altera o mesmo limite enquanto o formulário está aberto.
+  await client.commitFinance((s) => saveBudget(s, month, 'D01', 50000));
+  await waitFor(() =>
+    expect(container.querySelector('#toast')!.textContent).toBe(
+      'O financeiro mudou. Revise antes de salvar.',
+    ),
+  );
+  // A tela e o ponto de partida do formulário continuam os que o usuário viu.
+  expect(react.textContent).toMatch(/Moradia.*de R\$\s1\.000,00/);
+  expect(container.querySelector('#finance-react-dialog')).not.toBeNull();
+
+  fireEvent.change(within(dialog).getByLabelText('Limite (R$)'), { target: { value: '700' } });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+  await waitFor(() =>
+    expect(within(dialog).getByRole('alert').textContent).toContain('Este registro foi alterado'),
+  );
+  expect(container.querySelector('#finance-react-dialog')).not.toBeNull();
+  // O valor do outro dispositivo foi preservado.
+  expect((await client.finance()).monthlyBudgets?.[month]?.D01).toBe(50000);
 }, 10000);

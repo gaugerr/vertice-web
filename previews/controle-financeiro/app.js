@@ -1231,7 +1231,12 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       try {
         const next = await workspaceClient.finance();
         if (signal?.aborted || next.revision === state?.revision) return;
-        if ($('#financial-dialog').open || $('#catalog-dialog').open || $('#goal-history').open) {
+        if (
+          $('#financial-dialog').open ||
+          $('#catalog-dialog').open ||
+          $('#goal-history').open ||
+          $('#finance-react-dialog')
+        ) {
           toast('O financeiro mudou. Revise antes de salvar.');
           return;
         }
