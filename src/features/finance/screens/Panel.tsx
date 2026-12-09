@@ -25,25 +25,32 @@ export function Panel({
   );
 }
 
+const iconPaths = { right: 'm10 6 6 6-6 6', plus: 'M12 5v14M5 12h14' };
+export function Icon({ name }: { name: keyof typeof iconPaths }) {
+  return (
+    <svg
+      className="ui-icon"
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={iconPaths[name]} />
+    </svg>
+  );
+}
+
 export function GoTo({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button type="button" className="text-button" onClick={onClick}>
       {label}
-      <svg
-        className="ui-icon"
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <path d="m10 6 6 6-6 6" />
-      </svg>
+      <Icon name="right" />
     </button>
   );
 }

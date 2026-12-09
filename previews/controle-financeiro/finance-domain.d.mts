@@ -8,6 +8,10 @@ export interface FinanceCategory {
 export interface FinanceState {
   revision: number;
   categories: FinanceCategory[];
+  methods: { id: string; name: string }[];
+  entries: unknown[];
+  fixedAccounts?: unknown[];
+  goals?: unknown[];
   [key: string]: unknown;
 }
 export interface FinanceRow {
@@ -21,6 +25,15 @@ export interface FinanceRow {
   categoryId: string;
   source: 'entry' | 'fixed';
   accountId?: string;
+  paymentMethodId?: string | null;
+  remainingAmount?: number;
+  seriesId?: string;
+  seriesIndex?: number;
+  seriesCount?: number;
+}
+export interface OverdueRow extends FinanceRow {
+  month: string;
+  remainingAmount: number;
 }
 export interface SummaryTotals {
   income: number;
@@ -50,5 +63,23 @@ export function compareMonths(
 export function overviewData(
   s: FinanceState,
   month: string,
-): { categories: (FinanceCategory & { value: number })[] };
+): {
+  categories: (FinanceCategory & { value: number })[];
+  budget: {
+    defined: boolean;
+    scope: 'global' | 'categories';
+    limit: number;
+    used: number;
+    remaining: number;
+    outside: number;
+  };
+};
+export function overdueRows(s: FinanceState, referenceMonth: string, asOf: string): OverdueRow[];
 export function emptyState(): FinanceState;
+export function saveBudget(
+  s: FinanceState,
+  month: string,
+  categoryId: string,
+  amount: number | null,
+): void;
+export function saveFixed(s: FinanceState, fixed: Record<string, unknown>): void;

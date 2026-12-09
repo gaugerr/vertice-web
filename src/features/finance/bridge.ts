@@ -10,6 +10,11 @@ export interface FinanceCommands {
   showCategory(categoryId: string): void;
   openEntry(entryId: string): void;
   openFixed(accountId: string): void;
+  newEntry(): void;
+  newFixed(): void;
+  payFixed(accountId: string): void;
+  showPending(): void;
+  reviewMonth(month: string): void;
 }
 export interface FinanceBridge {
   subscribe(listener: () => void): () => void;
@@ -42,6 +47,11 @@ export function createFinanceBridge(): FinanceBridge {
       showCategory: (id) => attached?.showCategory(id),
       openEntry: (id) => attached?.openEntry(id),
       openFixed: (id) => attached?.openFixed(id),
+      newEntry: () => attached?.newEntry(),
+      newFixed: () => attached?.newFixed(),
+      payFixed: (id) => attached?.payFixed(id),
+      showPending: () => attached?.showPending(),
+      reviewMonth: (month) => attached?.reviewMonth(month),
     },
   };
 }

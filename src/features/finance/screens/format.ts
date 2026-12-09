@@ -11,3 +11,9 @@ export const monthName = (month: string) =>
     .replace(/^./, (c) => c.toUpperCase());
 export const shortMonth = (month: string) =>
   new Date(`${month}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+export const dateName = (date: string) =>
+  new Date(`${date}T12:00:00`).toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });

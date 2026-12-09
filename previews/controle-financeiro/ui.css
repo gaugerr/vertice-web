@@ -139,6 +139,7 @@ body.area-shared main#main {
 }
 .panel,
 #finance-area[data-view='overview'] #content > .panel,
+#finance-area[data-view='overview'] #finance-react-screen > .panel,
 .overview-balance,
 .fixed-summary article {
   background: var(--surface);
@@ -150,6 +151,7 @@ body.area-shared main#main {
 #content > .panel,
 #finance-react-screen > .panel,
 #content > .overview-balance,
+#finance-react-screen > .overview-balance,
 #transaction-indicators > .overview-balance {
   margin-bottom: 20px;
 }
@@ -832,6 +834,7 @@ footer {
   }
   .panel,
   #finance-area[data-view='overview'] #content > .panel,
+  #finance-area[data-view='overview'] #finance-react-screen > .panel,
   .overview-balance {
     padding: 20px;
     border-radius: 18px;
@@ -928,6 +931,7 @@ footer {
   }
   .panel,
   #finance-area[data-view='overview'] #content > .panel,
+  #finance-area[data-view='overview'] #finance-react-screen > .panel,
   .overview-balance {
     padding: 16px;
   }

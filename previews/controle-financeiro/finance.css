@@ -559,7 +559,8 @@ textarea {
   color: #8f879e;
   line-height: 1.5;
 }
-#finance-area[data-view='overview'] #content > .panel {
+#finance-area[data-view='overview'] #content > .panel,
+#finance-area[data-view='overview'] #finance-react-screen > .panel {
   margin-top: 16px;
 }
 .category-ranking button {

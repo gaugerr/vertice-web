@@ -43,7 +43,6 @@ import {
   budgetsFor,
   saveBudget,
   copyPreviousBudget,
-  overdueRows,
   saveGoal,
   saveContribution,
   removeContribution,
@@ -164,12 +163,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
   }
   const to = (label, destination) =>
     `<button class="text-button" data-view="${destination}">${label}${icon('right')}</button>`;
-  function overviewBalance(selectedRows) {
-    const t = summaryTotals(state, month, selectedRows);
-    const spent = t.income > 0 ? Math.round((t.operatingExpense / t.income) * 100) : null;
-    const over = spent !== null && spent > 100;
-    return `<section class="overview-balance" aria-label="Saldos e movimentação mensal"><div class="monthly-result"><span>Sobrou no mês</span><strong class="${t.remainingAfterSaving < 0 ? 'pink' : 'green'}">${money(t.remainingAfterSaving)}</strong></div><div class="overview-flow"><p><span>Entrou</span><strong class="green">${money(t.income)}</strong></p><p><span>Saiu</span><strong class="pink">${money(t.operatingExpense)}</strong></p></div><div class="spend-meter">${spent === null ? '<p class="spend-text">Sem receitas no mês</p>' : `<div class="spend-track" role="img" aria-label="Gasto de ${spent}% do que entrou"><div class="spend-fill${over ? ' over' : ''}" style="width:${Math.min(100, spent)}%"></div></div><p class="spend-text">Você gastou ${spent}% do que entrou</p>`}</div><p class="saved-line"><span>Guardado</span><strong class="purple">${money(t.invested)}</strong></p></section>`;
-  }
   function monthlyBudget() {
     const b = overviewData(state, month).budget;
     const percent = b.limit
@@ -179,35 +172,10 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
         : 0;
     return `<section class="panel summary-budget" aria-label="Orçamento mensal"><div class="recent-heading"><h2>Orçamento mensal</h2>${to(b.defined ? 'Ajustar' : 'Definir', 'budget')}</div>${b.defined ? `<div class="budget-line"><span>${money(b.used)} de ${money(b.limit)}</span><strong class="${b.remaining < 0 ? 'pink' : 'green'}">${b.remaining < 0 ? 'Excedeu' : 'Restam'} ${money(Math.abs(b.remaining))}</strong></div><div class="track" role="progressbar" aria-label="Uso do orçamento" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><div style="width:${percent}%;background:var(--${b.remaining < 0 ? 'pink' : 'purple'})"></div></div><small>${b.scope === 'global' ? 'Limite total do mês' : 'Soma dos limites por categoria'} · despesas pagas e previstas.${b.outside ? ` ${money(b.outside)} em categorias sem limite, fora desta barra.` : ''}</small>` : '<p class="muted">Defina limites por categoria para acompanhar quanto ainda pode gastar.</p>'}</section>`;
   }
-  function recentTransactions() {
-    const recent = rows().slice(0, 5);
-    return `<section class="recent-transactions" aria-labelledby="recent-title"><div class="recent-heading"><h2 id="recent-title">Últimos lançamentos</h2>${to('Ver todos', 'transactions')}</div>${
-      recent.length
-        ? `<ul>${recent
-            .map((e) => {
-              const status = e.paid
-                ? paidWord(e) === 'No crédito'
-                  ? ' · No crédito'
-                  : ''
-                : e.paidAmount
-                  ? ` · Parcial: pago ${money(e.paidAmount)}`
-                  : ' · Pendente';
-              return `<li><div><strong>${esc(e.name)}${e.seriesId ? ` · ${e.seriesIndex}/${e.seriesCount}` : ''}</strong><small>${dateName(e.date)}${status}</small></div><span class="${e.type === 'income' ? 'green' : 'pink'}">${e.type === 'income' ? '+' : '−'} ${money(e.amount)}</span></li>`;
-            })
-            .join('')}</ul>`
-        : `<div class="empty"><p>Nenhum lançamento em ${esc(monthName().toLowerCase())}.</p><button class="text-button" data-new-entry>${icon('plus')} Novo lançamento</button></div>`
-    }</section>`;
-  }
   // Resumo da lista filtrada: aparece só com busca ou filtro ativos (sem filtro, os totais estão no Resumo).
   function compactSummary(selectedRows) {
     const t = summaryTotals(state, month, selectedRows);
     return `<section class="compact-summary" aria-label="Totais dos lançamentos listados"><p><span>Receitas</span><strong class="green">${money(t.income)}</strong></p><p><span>Despesas</span><strong class="pink">${money(t.operatingExpense)}</strong></p><p><span>Lançamentos</span><strong>${selectedRows.length}</strong></p></section>`;
-  }
-  function hasFinanceData() {
-    return Boolean(state.entries.length || state.fixedAccounts?.length || state.goals?.length);
-  }
-  function welcomePanel() {
-    return `<section class="panel welcome-panel" aria-labelledby="welcome-title"><h2 id="welcome-title">Vamos começar</h2><ol class="welcome-steps"><li><div><strong>Registre uma receita ou despesa</strong></div><button class="primary" data-new-entry>${icon('plus')} Novo lançamento</button></li><li><div><strong>Defina limites por categoria</strong><small>Acompanhe quanto ainda pode gastar.</small></div><button class="secondary" data-view="budget">Planejar</button></li><li><div><strong>Cadastre contas que se repetem</strong><small>Aluguel, internet ou assinaturas.</small></div><button class="secondary" data-new-fixed>Nova conta fixa</button></li></ol></section>`;
   }
   function empty(message) {
     return `<div class="empty">${message}</div>`;
@@ -293,15 +261,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       '<p class="muted">Os valores guardados nas metas não descontam automaticamente do saldo do mês.</p>'
     );
   }
-  function oldPending() {
-    const list = overdueRows(state, month, today());
-    if (!list.length) return '';
-    return panel(
-      'Pendências anteriores',
-      `${list.length} conta(s) · ${money(list.reduce((n, r) => n + r.remainingAmount, 0))} em aberto`,
-      `<p class="muted">Não entram no resultado deste mês.</p><details class="old-pending"><summary>Ver pendências</summary>${list.map((r) => `<div class="old-pending-row"><div><strong>${esc(r.name)}</strong><small>${monthName(r.month)} · ${money(r.remainingAmount)} a pagar</small></div><button class="text-button" data-review-month="${r.month}">Abrir mês</button></div>`).join('')}</details>`,
-    );
-  }
   function openGoal(id) {
     const g = state.goals.find((g) => g.id === id);
     showForm(
@@ -338,20 +297,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
           : empty('Nenhum aporte registrado neste histórico.')
       }`;
     $('#goal-history').showModal();
-  }
-  function bills() {
-    const pending = rows()
-      .filter((e) => e.type === 'expense' && !e.paid && e.date >= today())
-      .sort((a, b) => a.date.localeCompare(b.date));
-    return pending.length
-      ? pending
-          .slice(0, 3)
-          .map(
-            (e) =>
-              `<div class="bill"><div class="bill-date">${e.date.slice(-2)}<small>${e.source === 'fixed' ? 'FIXA' : 'AVULSA'}</small></div><div class="bill-info">${esc(e.name)}<small>${e.date < today() ? 'Atrasada · ' : ''}${esc(method(e.paymentMethodId))}</small></div><div class="bill-value">${money(e.remainingAmount ?? e.amount)}${e.source === 'fixed' ? `<button data-fixed-action="pay" data-id="${e.accountId}">Pagar competência</button>` : `<button data-entry-edit="${esc(e.id)}">Editar pagamento</button>`}</div></div>`,
-          )
-          .join('')
-      : empty('Nenhuma conta a vencer neste mês.');
   }
   function option(value, label, selected) {
     return `<option value="${esc(value)}" ${value === selected ? 'selected' : ''}>${esc(label)}</option>`;
@@ -491,25 +436,7 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       $('#content').replaceChildren();
       return;
     }
-    if (view === 'overview' && !hasFinanceData()) $('#content').innerHTML = welcomePanel();
-    else if (view === 'overview')
-      $('#content').innerHTML =
-        overviewBalance() +
-        monthlyBudget() +
-        panel(
-          'Contas próximas do vencimento',
-          '',
-          bills() +
-            (rows().some((r) => r.type === 'expense' && !r.paid && r.date < today())
-              ? '<button class="text-button" data-pending-history>Ver contas pendentes e atrasadas</button>'
-              : '') +
-            (oldPending()
-              ? `<details class="summary-old-pending"><summary>Pendências de meses anteriores</summary>${oldPending()}</details>`
-              : ''),
-          to('Ver todas', 'transactions'),
-        ) +
-        recentTransactions();
-    else if (view === 'transactions') {
+    if (view === 'transactions') {
       $('#content').innerHTML =
         '<div id="transaction-indicators" aria-label="Indicadores dos lançamentos filtrados"></div>' +
         panel('Lançamentos de ' + monthName().toLowerCase(), '', transactionFilters());
@@ -677,12 +604,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       : 'Informe valor, data e de 2 a 120 parcelas ou meses.';
   }
   // Status exibido nas listas: crédito não é "Pago", é um gasto lançado no crédito.
-  function paidWord(e) {
-    if (e.type === 'income') return 'Recebido';
-    return isCreditMethod(state.methods.find((m) => m.id === e.paymentMethodId))
-      ? 'No crédito'
-      : 'Pago';
-  }
   function openWallet(id) {
     const w = state.wallets?.find((w) => w.id === id);
     showForm(
@@ -1223,7 +1144,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
         b.closest('dialog').close();
         return;
       }
-      if (b.hasAttribute('data-pending-history')) openTransactions({ status: 'pending' });
       if (b.dataset.view) {
         view = b.dataset.view === 'planning' ? planningView : b.dataset.view;
         render();
@@ -1372,18 +1292,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
         );
         openGoalHistory(b.dataset.goalId);
       }
-      if (b.dataset.reviewMonth) {
-        month = b.dataset.reviewMonth;
-        view = 'transactions';
-        filters.query = '';
-        filters.category = 'all';
-        filters.method = 'all';
-        filters.status = 'pending';
-        filters.source = 'all';
-        filters.type = 'expense';
-        render();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
       if (
         b.id === 'copy-budget' &&
         confirm(
@@ -1417,6 +1325,14 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     showCategory: (id) => openTransactions({ category: id }),
     openEntry: (id) => openEntry(id),
     openFixed: (id) => openDetails(id),
+    newEntry: () => openEntry(),
+    newFixed: () => openFixed(),
+    payFixed: (id) => openPayment(id),
+    showPending: () => openTransactions({ status: 'pending' }),
+    reviewMonth: (next) => {
+      month = next;
+      openTransactions({ status: 'pending' });
+    },
   });
   unsubscribers.push(() => {
     bridge?.attach(null);

@@ -134,8 +134,9 @@ JSON único e `revision`. Não usa Dexie nem `ShoppingRepository`. Há uma só i
   quando `state` ou `month` mudam; sem espaço carregado, publica `null`.
 - O React lê com `useSyncExternalStore(bridge.subscribe, bridge.getSnapshot)` em `FinanceApp` e passa o snapshot
   por props às telas (puras, testáveis).
-- Ações que ainda dependem do app antigo vão por `bridge.commands` (`showCategory`, `openEntry`, `openFixed`),
-  registradas pelo `app.js` com `bridge.attach`. As telas nunca recebem o store nem variáveis da closure.
+- Ações que ainda dependem do app antigo vão por `bridge.commands` (`showCategory`, `openEntry`, `openFixed`,
+  `newEntry`, `newFixed`, `payFixed`, `showPending`, `reviewMonth`), registradas pelo `app.js` com `bridge.attach`.
+  As telas nunca recebem o store nem variáveis da closure.
 
 **Renderização:** as telas em `reactViews` (`finance-navigation.mjs`) são desenhadas por portal em
 `#finance-react-screen`, contêiner que o app antigo nunca escreve. Ao entrar numa delas, o `render()` antigo
@@ -149,18 +150,18 @@ formulário ou diálogo ainda abre os do app antigo (`#financial-dialog`) via `c
 | Análises   | `/financeiro/analysis`    | `src/features/finance/screens/AnalysisScreen.tsx` |
 | Patrimônio | `/financeiro/more/wealth` | `src/features/finance/screens/WealthScreen.tsx`   |
 
-Resumo, Lançamentos, Orçamento, Metas, Contas fixas, Contas, Cadastros e Backup seguem no app antigo. Próxima:
-Resumo. Ordem prevista: Resumo, Orçamento, Metas, Contas fixas, Contas, Cadastros, Lançamentos (com o formulário), Backup;
-`app.js`, `partials/` e o CSS antigo só saem depois da última.
+Lançamentos, Orçamento, Metas, Contas fixas, Contas, Cadastros e Backup seguem no app antigo. Próxima: Orçamento.
+Ordem prevista: Orçamento, Metas, Contas fixas, Contas, Cadastros, Lançamentos (com o formulário), Backup; `app.js`,
+`partials/` e o CSS antigo só saem depois da última. O app antigo mantém a sua cópia do painel "Orçamento mensal"
+(`monthlyBudget`), usada na tela Orçamento, até ela migrar; a do Resumo é a de `OverviewScreen.tsx`.
 
 **Tipos:** `finance-domain.d.mts` e `finance-navigation.d.mts` declaram só o que as telas usam. Ao migrar uma tela,
 acrescente ali as funções que ela importar.
 
-**Bundle (com espaços ligados, como em produção):** chunk inicial 224,9 KiB (inalterado) e total 286,9 → 288,4 KiB
-(+1,5). O build local sem espaços não inclui `FinanceApp`: meça com `VITE_WORKSPACES=1` e `VITE_WORKSPACE_PUBLIC_JWK`.
+**Bundle (com espaços ligados, como em produção):** chunk inicial 224,9 KiB (inalterado). Total: 286,9 KiB antes das
+telas, 288,4 com Análises e Patrimônio, 289,4 com o Resumo. O build local sem espaços não inclui `FinanceApp`: meça com `VITE_WORKSPACES=1` e `VITE_WORKSPACE_PUBLIC_JWK`.
 
-**Pendências:** o Resumo antigo ainda aparece por um instante ao abrir uma rota diferente de `/financeiro` (já
-ocorria); o CSS antigo segue inteiro; o `e2e-hosted` não foi rodado.
+**Pendências:** o CSS antigo segue inteiro; o `e2e-hosted` não foi rodado.
 
 ## Pontos abertos
 
