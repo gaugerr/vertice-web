@@ -118,6 +118,50 @@ automática é decisão no Cloudflare. Também falta um check de interface no ap
 Falta: check de interface no app principal com conta real (e2e), fase 4 (navegação, troca de espaço,
 convite; o bloco de backup do Financeiro está no fim de `/financeiro` até a fase 5).
 
+## Migração para React (a partir de 09/12/2026)
+
+Objetivo: trocar a interface vanilla (`previews/controle-financeiro/app.js`) por React + TypeScript, tela por
+tela, sem reescrever o domínio (`finance-domain.mjs`) nem mudar regras, persistência ou backup v5. O app antigo
+e o novo convivem; cada tela migrada sai do fluxo antigo.
+
+**Persistência:** continua `WorkspaceFinanceStore` sobre o cliente do espaço (`useWorkspaceClient()`), com estado
+JSON único e `revision`. Não usa Dexie nem `ShoppingRepository`. Há uma só instância do store, dona do `app.js`.
+
+**Ponte (`src/features/finance/bridge.ts`):** o app antigo continua dono do estado e do mês; o React só lê.
+
+- `FinanceApp` cria a ponte e a passa a `mountFinance({ bridge })`.
+- A cada `render()`, o `app.js` chama `bridge.publish({ state, month })`. O snapshot é congelado e só troca
+  quando `state` ou `month` mudam; sem espaço carregado, publica `null`.
+- O React lê com `useSyncExternalStore(bridge.subscribe, bridge.getSnapshot)` em `FinanceApp` e passa o snapshot
+  por props às telas (puras, testáveis).
+- Ações que ainda dependem do app antigo vão por `bridge.commands` (`showCategory`, `openEntry`, `openFixed`),
+  registradas pelo `app.js` com `bridge.attach`. As telas nunca recebem o store nem variáveis da closure.
+
+**Renderização:** as telas em `reactViews` (`finance-navigation.mjs`) são desenhadas por portal em
+`#finance-react-screen`, contêiner que o app antigo nunca escreve. Ao entrar numa delas, o `render()` antigo
+esconde e esvazia o `#content` e não roda construtores nem handlers dessas telas. Tela de React que precisa de
+formulário ou diálogo ainda abre os do app antigo (`#financial-dialog`) via `commands`.
+
+**Telas migradas**
+
+| Tela       | Rota                      | Arquivo                                           |
+| ---------- | ------------------------- | ------------------------------------------------- |
+| Análises   | `/financeiro/analysis`    | `src/features/finance/screens/AnalysisScreen.tsx` |
+| Patrimônio | `/financeiro/more/wealth` | `src/features/finance/screens/WealthScreen.tsx`   |
+
+Resumo, Lançamentos, Orçamento, Metas, Contas fixas, Contas, Cadastros e Backup seguem no app antigo. Próxima:
+Resumo. Ordem prevista: Resumo, Orçamento, Metas, Contas fixas, Contas, Cadastros, Lançamentos (com o formulário), Backup;
+`app.js`, `partials/` e o CSS antigo só saem depois da última.
+
+**Tipos:** `finance-domain.d.mts` e `finance-navigation.d.mts` declaram só o que as telas usam. Ao migrar uma tela,
+acrescente ali as funções que ela importar.
+
+**Bundle (com espaços ligados, como em produção):** chunk inicial 224,9 KiB (inalterado) e total 286,9 → 288,4 KiB
+(+1,5). O build local sem espaços não inclui `FinanceApp`: meça com `VITE_WORKSPACES=1` e `VITE_WORKSPACE_PUBLIC_JWK`.
+
+**Pendências:** o Resumo antigo ainda aparece por um instante ao abrir uma rota diferente de `/financeiro` (já
+ocorria); o CSS antigo segue inteiro; o `e2e-hosted` não foi rodado.
+
 ## Pontos abertos
 
 1. **Limite de 250 KiB gzip de JS (medido em 06/12/2026).** Base 233,1; com espaços 247,5; com o

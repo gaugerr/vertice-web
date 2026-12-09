@@ -3,7 +3,6 @@ import { encodeBackup } from './backup';
 import { encodeFullBackup, parseFullBackup } from './full-backup';
 // @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
 import { createBackup } from '../../../previews/controle-financeiro/finance-backup.mjs';
-// @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
 import { emptyState } from '../../../previews/controle-financeiro/finance-domain.mjs';
 
 const shopping = { lists: [], categories: [], items: [] };

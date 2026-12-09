@@ -93,3 +93,25 @@ it('?cadastro= abre o cadastro pedido pela gaveta', async () => {
     { timeout: 4000 },
   );
 }, 10000);
+
+it('Análises e Patrimônio saem do app antigo: só o React as desenha, e o app antigo reassume nas demais', async () => {
+  const { container } = at('/financeiro/analysis', await open());
+  const legacy = container.querySelector<HTMLElement>('#content')!;
+  const react = container.querySelector<HTMLElement>('#finance-react-screen')!;
+  await waitFor(() => expect(react.textContent).toContain('Guardado no mês'), { timeout: 4000 });
+  expect(react.hidden).toBe(false);
+  expect(legacy.hidden).toBe(true);
+  expect(legacy.childElementCount).toBe(0);
+  expect(container.querySelector('#page-title')!.textContent).toBe('Análises');
+
+  fireEvent.click(screen.getByRole('link', { name: 'Patrimônio' }));
+  await waitFor(() => expect(react.textContent).toContain('Investimentos registrados'));
+  fireEvent.click(screen.getByRole('button', { name: /Ver metas/ }));
+  await waitFor(() =>
+    expect(screen.getByTestId('where').textContent).toBe('/financeiro/planning/goals'),
+  );
+  await waitFor(() => expect(legacy.hidden).toBe(false));
+  expect(react.hidden).toBe(true);
+  expect(react.childElementCount).toBe(0);
+  expect(legacy.textContent).toContain('Suas metas');
+}, 10000);

@@ -2,7 +2,6 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 // @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
 import { DemoTransport, DEMO_ACTORS } from '../../../../shared/workspaces/demo.mjs';
-// @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
 import { emptyState } from '../../../../previews/controle-financeiro/finance-domain.mjs';
 import { RepositoryProvider, WorkspaceContext } from '../../../app/repository-context';
 import { openAccountWorkspace, type AccountWorkspace } from '../../../access/workspace';

@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { Navigate, NavLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useWorkspaceClient } from '../../../app/repository-context';
 import {
   financeRoute,
   financeView,
-  // @ts-expect-error Módulo da preview em JavaScript, sem declaração de tipos.
 } from '../../../../previews/controle-financeiro/finance-navigation.mjs';
 import '../../../../previews/controle-financeiro/styles.css';
 import '../../../../previews/controle-financeiro/ui.css';
@@ -15,7 +15,11 @@ import tabs from '../../../../previews/controle-financeiro/partials/finance-tabs
 import area from '../../../../previews/controle-financeiro/partials/finance-area.html?raw';
 import dialogs from '../../../../previews/controle-financeiro/partials/finance-dialogs.html?raw';
 import backup from '../../../../previews/controle-financeiro/partials/finance-backup.html?raw';
+import { today } from '../../../shared/lib/date';
 import { AreaSwitch } from '../components/FinanceEntry';
+import { createFinanceBridge } from '../bridge';
+import { AnalysisScreen } from '../screens/AnalysisScreen';
+import { WealthScreen } from '../screens/WealthScreen';
 
 const moreViews = [
   ['analysis', 'Análises'],
@@ -39,6 +43,10 @@ export default function FinanceApp() {
   const viewRef = useRef(view);
   const mounted = useRef(false);
   const [ready, setReady] = useState(false);
+  // O app antigo é dono do store: o React só lê o snapshot publicado e pede ações.
+  const [bridge] = useState(createFinanceBridge);
+  const snapshot = useSyncExternalStore(bridge.subscribe, bridge.getSnapshot);
+  const [screen, setScreen] = useState<Element | null>(null);
   useEffect(() => {
     viewRef.current = view;
     if (view && mounted.current)
@@ -57,6 +65,7 @@ export default function FinanceApp() {
   }, [navigate]);
   useEffect(() => {
     if (!client || !root.current) return;
+    setScreen(root.current.querySelector('#finance-react-screen'));
     for (const el of root.current.querySelectorAll('#finance-tabs, #finance-area'))
       el.removeAttribute('hidden');
     // Mesma regra da casca da preview: no celular o botão fica na barra inferior.
@@ -81,6 +90,7 @@ export default function FinanceApp() {
         open: async () => client,
         FinanceStore: WorkspaceFinanceStore,
         signal: abort.signal,
+        bridge,
       });
       if (abort.signal.aborted) off?.();
       else {
@@ -96,11 +106,12 @@ export default function FinanceApp() {
     return () => {
       mounted.current = false;
       setReady(false);
+      setScreen(null);
       abort.abort();
       compact.removeEventListener('change', placeNewEntry);
       stop?.();
     };
-  }, [client]);
+  }, [client, bridge]);
   // `?cadastro=categories|methods` (vindo da gaveta) abre o cadastro quando o Financeiro estiver pronto.
   useEffect(() => {
     if (!catalog || !ready) return;
@@ -127,6 +138,23 @@ export default function FinanceApp() {
           </button>
         </nav>
         <div dangerouslySetInnerHTML={markup} />
+        {screen &&
+          snapshot &&
+          createPortal(
+            view === 'analysis' ? (
+              <AnalysisScreen snapshot={snapshot} todayIso={today()} commands={bridge.commands} />
+            ) : view === 'wealth' ? (
+              <WealthScreen
+                snapshot={snapshot}
+                todayIso={today()}
+                onNavigate={(next) => {
+                  navigate(pathOf(next));
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            ) : null,
+            screen,
+          )}
       </div>
     </>
   );

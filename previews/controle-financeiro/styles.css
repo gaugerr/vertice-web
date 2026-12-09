@@ -1160,7 +1160,8 @@ form > label {
   .track > div {
     transition: width 0.3s;
   }
-  #content {
+  #content,
+  #finance-react-screen {
     animation: appear 0.25s ease;
   }
 }
