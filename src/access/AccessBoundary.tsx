@@ -255,15 +255,14 @@ function LocalTree({ account, allowed, children, onDiscard }: TreeProps) {
     <RepositoryProvider value={repository} scope={scope}>
       <div inert={!allowed} aria-hidden={!allowed || undefined}>
         {migration === undefined ? (
-          <section className="access-card">
-            <p>Verificando suas listas…</p>
-            {migrationError && (
-              <>
-                <p role="alert">{migrationError}</p>
-                <Button onClick={() => window.location.reload()}>Tentar novamente</Button>
-              </>
-            )}
-          </section>
+          migrationError ? (
+            <section className="access-card">
+              <p role="alert">{migrationError}</p>
+              <Button onClick={() => window.location.reload()}>Tentar novamente</Button>
+            </section>
+          ) : (
+            <Splash message="Verificando suas listas…" />
+          )
         ) : migration ? (
           <section className="access-card">
             <h1>Trazer suas listas para esta conta?</h1>

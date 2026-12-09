@@ -6,6 +6,7 @@ import { HardDrive, Smartphone } from 'lucide-react';
 import { BackupPanel } from '../../backup/components/BackupPanel';
 import { InstallButton } from '../../../pwa/components/InstallButton';
 import { BackLink } from '../../../shared/ui/BackLink';
+import { Splash } from '../../../shared/ui/Splash';
 
 export default function SettingsPage() {
   const workspace = useWorkspace();
@@ -18,7 +19,7 @@ export default function SettingsPage() {
         <p>Controle suas compras e as suas informações.</p>
       </div>
       {accessConfig.enforced && (
-        <Suspense fallback={<p>Carregando conta…</p>}>
+        <Suspense fallback={<Splash message="Carregando conta…" compact />}>
           <AccountPanel />
         </Suspense>
       )}

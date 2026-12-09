@@ -265,6 +265,9 @@ textarea {
   color: #a19aad;
   font-size: 14px;
 }
+.splash-compact {
+  min-height: 220px;
+}
 .splash-bar {
   position: relative;
   width: 140px;

@@ -1,7 +1,8 @@
-import { CircleAlert, LoaderCircle, ShoppingBasket } from 'lucide-react';
+import { CircleAlert, ShoppingBasket } from 'lucide-react';
 import { BackLink } from './BackLink';
 import { errorMessage } from '../lib/errors';
 import { Button } from './Button';
+import { Splash } from './Splash';
 
 export function ErrorMessage({ message }: { message: string }) {
   return message ? (
@@ -12,12 +13,7 @@ export function ErrorMessage({ message }: { message: string }) {
   ) : null;
 }
 export function Loading() {
-  return (
-    <div className="state-panel" role="status">
-      <LoaderCircle className="animate-spin" aria-hidden="true" />
-      <p>Abrindo seus dados…</p>
-    </div>
-  );
+  return <Splash message="Abrindo seus dados…" compact />;
 }
 export function QueryError({ error }: { error: unknown }) {
   return (
