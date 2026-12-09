@@ -43,7 +43,8 @@ export function safeReturnPath(value: string | null): string {
     return '/';
   }
 }
-export async function signIn() {
+// `loginHint`: e-mail que o Google já seleciona (convite); sem ele, sempre pergunta a conta.
+export async function signIn({ loginHint }: { loginHint?: string } = {}) {
   if (
     hasUnsavedChanges() &&
     !window.confirm('Entrar com Google sai desta tela e descarta a edição não salva. Continuar?')
@@ -59,7 +60,7 @@ export async function signIn() {
     options: {
       scopes: 'openid email profile',
       redirectTo: `${window.location.origin}/auth/callback`,
-      queryParams: { prompt: 'select_account' },
+      queryParams: loginHint ? { login_hint: loginHint } : { prompt: 'select_account' },
     },
   });
   if (error) throw error;

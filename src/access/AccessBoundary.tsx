@@ -24,6 +24,8 @@ import { DexieShoppingRepository } from '../data/repositories/dexie-shopping-rep
 import { inspectLegacy, migrateLegacy } from './legacy-migration';
 import { Button } from '../shared/ui/Button';
 import { Splash } from '../shared/ui/Splash';
+import { InviteLanding } from './InviteLanding';
+import { INVITE_TOKEN } from './invite-preview';
 export function AccessBoundary({ children }: { children: ReactNode }) {
   const state = useAccess();
   const [mounted, setMounted] = useState<Account | null>(null);
@@ -43,6 +45,14 @@ export function AccessBoundary({ children }: { children: ReactNode }) {
         {children}
       </WorkspaceTree>
     );
+  const invite = new URLSearchParams(window.location.search).get('convite') ?? '';
+  if (
+    !mounted &&
+    workspaceConfig.enabled &&
+    state.phase === 'signedout' &&
+    INVITE_TOKEN.test(invite)
+  )
+    return <InviteLanding token={invite} />;
   if (!mounted)
     return (
       <AccessScreen
