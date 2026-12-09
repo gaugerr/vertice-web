@@ -271,7 +271,10 @@ textarea {
   letter-spacing: -0.065em;
 }
 .splash {
-  min-height: 60dvh;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #101014;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -282,7 +285,9 @@ textarea {
   font-size: 14px;
 }
 .splash-compact {
+  position: static;
   min-height: 220px;
+  background: none;
 }
 .splash-bar {
   position: relative;

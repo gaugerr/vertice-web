@@ -18,17 +18,40 @@
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <title>Vértice</title>
     <style>
-      /* Splash estático: aparece antes do JS e some quando o React monta dentro de #root. */
+      /* Splash estático, igual ao componente Splash do app: aparece antes do JS e some quando o React monta. */
       html {
         background: #101014;
       }
       .boot {
-        min-height: 100dvh;
+        position: fixed;
+        inset: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         gap: 18px;
+        text-align: center;
+        color: #a19aad;
+        font:
+          14px system-ui,
+          sans-serif;
+      }
+      .boot-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: #fff;
+        font-size: 28px;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.065em;
+      }
+      .boot-brand b {
+        color: #89e5a7;
+        font-weight: inherit;
+      }
+      .boot p {
+        margin: 0;
       }
       .boot i {
         position: relative;
@@ -43,6 +66,7 @@
         position: absolute;
         inset: 0 auto 0 0;
         width: 40%;
+        border-radius: 2px;
         background: #b39aff;
         animation: boot-slide 1.2s ease-in-out infinite;
       }
@@ -58,9 +82,13 @@
   </head>
   <body>
     <div id="root">
-      <div class="boot" role="status" aria-label="Carregando">
-        <img src="/icons/icon.svg" width="56" height="56" alt="" />
+      <div class="boot" role="status">
+        <span class="boot-brand">
+          <img src="/icons/icon.svg" width="40" height="40" alt="" />
+          <span>vértice<b>.</b></span>
+        </span>
         <i></i>
+        <p>Preparando tudo para você…</p>
       </div>
     </div>
     <noscript>Ative o JavaScript para organizar suas compras no Vértice.</noscript>

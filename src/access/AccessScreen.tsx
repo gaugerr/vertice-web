@@ -21,6 +21,7 @@ export function AccessScreen({
   const state = useAccess();
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+  const [signing, setSigning] = useState(false);
   async function run(action: () => Promise<unknown>) {
     setPending(true);
     setError('');
@@ -32,8 +33,19 @@ export function AccessScreen({
       setPending(false);
     }
   }
+  // Indo ao Google: o botão segue ocupado até a página trocar; só volta se falhar ou cancelar.
+  async function enter() {
+    setSigning(true);
+    setError('');
+    try {
+      if (await signIn()) return;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Tente novamente.');
+    }
+    setSigning(false);
+  }
   if (state.phase === 'loading' && !frozen) return <Splash message="Verificando acesso…" />;
-  const busy = pending || state.busy;
+  const busy = pending || signing || state.busy;
   const awaitingAccess = state.phase === 'denied';
   const supportMessage = `Olá! Comprei o Kit Vértice e ainda estou aguardando a liberação do acesso. Tentei entrar com o e-mail: ${state.account?.email ?? ''}. Pode verificar, por favor?`;
   return (
@@ -64,7 +76,7 @@ export function AccessScreen({
             Abrir minhas listas
           </Link>
         )}
-        <Button pending={busy} disabled={!accessConfigured} onClick={() => void run(signIn)}>
+        <Button pending={signing} disabled={busy || !accessConfigured} onClick={() => void enter()}>
           {state.account ? 'Acessar com outra conta do Google' : 'Entrar com Google'}
         </Button>
         {state.account && (

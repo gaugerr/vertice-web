@@ -44,12 +44,13 @@ export function safeReturnPath(value: string | null): string {
   }
 }
 // `loginHint`: e-mail que o Google já seleciona (convite); sem ele, sempre pergunta a conta.
+// Devolve true quando o navegador está indo ao Google (quem chamou segue "ocupado" até a página trocar).
 export async function signIn({ loginHint }: { loginHint?: string } = {}) {
   if (
     hasUnsavedChanges() &&
     !window.confirm('Entrar com Google sai desta tela e descarta a edição não salva. Continuar?')
   )
-    return;
+    return false;
   await waitForWrites();
   sessionStorage.setItem(
     'vertice:auth:return',
@@ -64,6 +65,7 @@ export async function signIn({ loginHint }: { loginHint?: string } = {}) {
     },
   });
   if (error) throw error;
+  return true;
 }
 export async function callAccess<T>(endpoint: string, input: unknown, token: string): Promise<T> {
   const controller = new AbortController();

@@ -102,13 +102,15 @@ function SharedSpace({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entering, invite]);
 
-  async function run(action: () => Promise<void>, done?: string, id = '') {
+  // `stay`: a ação termina recarregando o app; o botão segue ocupado até lá, sem piscar de volta.
+  async function run(action: () => Promise<void>, done?: string, id = '', stay = false) {
     setBusy(true);
     setActive(id);
     setMessage('');
     try {
       await action();
       if (done) setMessage(done);
+      if (stay) return await new Promise<never>(() => {});
       return true;
     } catch (error) {
       setMessage(errorMessage(error));
@@ -195,6 +197,7 @@ function SharedSpace({
       },
       undefined,
       'accept',
+      true,
     );
   }
   const accept = () => acceptInvite();
@@ -402,8 +405,12 @@ function SharedSpace({
                   sure(
                     'Apagar o espaço compartilhado? Todos os dados dele (compras e financeiro) serão apagados para os dois, sem como recuperar. Seus dados pessoais não mudam. Exporte um backup antes, se quiser guardar.',
                   ) &&
-                  run(() =>
-                    reloadAfter(() => workspace.request('close', { workspace_id: shared.id })),
+                  run(
+                    () =>
+                      reloadAfter(() => workspace.request('close', { workspace_id: shared.id })),
+                    undefined,
+                    '',
+                    true,
                   )
                 }
               >
@@ -419,8 +426,11 @@ function SharedSpace({
                 sure(
                   'Sair do espaço? Os registros continuam com o titular. Não será criada uma cópia pessoal.',
                 ) &&
-                run(() =>
-                  reloadAfter(() => workspace.request('leave', { workspace_id: shared.id })),
+                run(
+                  () => reloadAfter(() => workspace.request('leave', { workspace_id: shared.id })),
+                  undefined,
+                  '',
+                  true,
                 )
               }
             >

@@ -27,13 +27,13 @@ export function InviteLanding({ token }: { token: string }) {
     setError('');
     try {
       sessionStorage.setItem(AUTO_ACCEPT_KEY, token);
-      await signIn({ loginHint: invite.email });
+      // Indo ao Google: o botão segue ocupado até a página trocar.
+      if (await signIn({ loginHint: invite.email })) return;
     } catch (e) {
-      sessionStorage.removeItem(AUTO_ACCEPT_KEY);
       setError(e instanceof Error && e.message ? e.message : 'Tente novamente.');
-    } finally {
-      setPending(false);
     }
+    sessionStorage.removeItem(AUTO_ACCEPT_KEY);
+    setPending(false);
   }
   if (!invite && !error) return <Splash message="Conferindo o convite…" />;
   return (
