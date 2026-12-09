@@ -23,6 +23,9 @@ import { downloadBackup, encodeBackup } from '../data/backup/backup';
 import { DexieShoppingRepository } from '../data/repositories/dexie-shopping-repository';
 import { inspectLegacy, migrateLegacy } from './legacy-migration';
 import { Button } from '../shared/ui/Button';
+import { Splash } from '../shared/ui/Splash';
+import { InviteLanding } from './InviteLanding';
+import { INVITE_TOKEN, autoAcceptPending } from './invite-preview';
 export function AccessBoundary({ children }: { children: ReactNode }) {
   const state = useAccess();
   const [mounted, setMounted] = useState<Account | null>(null);
@@ -42,6 +45,14 @@ export function AccessBoundary({ children }: { children: ReactNode }) {
         {children}
       </WorkspaceTree>
     );
+  const invite = new URLSearchParams(window.location.search).get('convite') ?? '';
+  if (
+    !mounted &&
+    workspaceConfig.enabled &&
+    state.phase === 'signedout' &&
+    INVITE_TOKEN.test(invite)
+  )
+    return <InviteLanding token={invite} />;
   if (!mounted)
     return (
       <AccessScreen
@@ -88,6 +99,8 @@ function WorkspaceTree({ account, guest, allowed, children, onDiscard }: TreePro
     let live = true;
     let opened: AccountWorkspace | null = null;
     setError('');
+    // Convidado cai na tela do convite: baixa o código dela enquanto o espaço abre.
+    if (guest) void loadSharedSpace();
     openAccountWorkspace(account, undefined, { guest })
       .then((value) => {
         if (!live) return value.close();
@@ -151,17 +164,13 @@ function WorkspaceTree({ account, guest, allowed, children, onDiscard }: TreePro
               {children}
             </RepositoryProvider>
           </WorkspaceContext.Provider>
-        ) : (
+        ) : error ? (
           <section className="access-card">
-            {error ? (
-              <>
-                <p role="alert">{error}</p>
-                <Button onClick={() => setAttempt((n) => n + 1)}>Tentar novamente</Button>
-              </>
-            ) : (
-              <p>Abrindo seu espaço…</p>
-            )}
+            <p role="alert">{error}</p>
+            <Button onClick={() => setAttempt((n) => n + 1)}>Tentar novamente</Button>
           </section>
+        ) : (
+          <Splash message="Abrindo seu espaço…" />
         )}
       </div>
       {!allowed && (
@@ -178,17 +187,22 @@ function WorkspaceTree({ account, guest, allowed, children, onDiscard }: TreePro
     </>
   );
 }
-const SharedSpacePage = lazy(() => import('../features/workspace/pages/SharedSpacePage'));
+const loadSharedSpace = () => import('../features/workspace/pages/SharedSpacePage');
+const SharedSpacePage = lazy(loadSharedSpace);
 // Convidado sem espaço: só a tela do convite, sem listas nem Financeiro.
 function InviteOnlyShell() {
+  // Entrando direto depois do login: sem botão de sair nem tela de convite até o app recarregar no espaço.
+  const [entering, setEntering] = useState(autoAcceptPending);
   return (
     <main id="main" className="main-content">
-      <Suspense fallback={<p>Carregando…</p>}>
-        <SharedSpacePage />
+      <Suspense fallback={<Splash message="Conferindo o convite…" />}>
+        <SharedSpacePage onEnteringEnd={() => setEntering(false)} />
       </Suspense>
-      <Button variant="secondary" onClick={() => void accessController.logout()}>
-        Sair da conta
-      </Button>
+      {!entering && (
+        <Button variant="secondary" onClick={() => void accessController.logout()}>
+          Sair da conta
+        </Button>
+      )}
     </main>
   );
 }
@@ -255,15 +269,14 @@ function LocalTree({ account, allowed, children, onDiscard }: TreeProps) {
     <RepositoryProvider value={repository} scope={scope}>
       <div inert={!allowed} aria-hidden={!allowed || undefined}>
         {migration === undefined ? (
-          <section className="access-card">
-            <p>Verificando suas listas…</p>
-            {migrationError && (
-              <>
-                <p role="alert">{migrationError}</p>
-                <Button onClick={() => window.location.reload()}>Tentar novamente</Button>
-              </>
-            )}
-          </section>
+          migrationError ? (
+            <section className="access-card">
+              <p role="alert">{migrationError}</p>
+              <Button onClick={() => window.location.reload()}>Tentar novamente</Button>
+            </section>
+          ) : (
+            <Splash message="Verificando suas listas…" />
+          )
         ) : migration ? (
           <section className="access-card">
             <h1>Trazer suas listas para esta conta?</h1>
@@ -279,7 +292,11 @@ function LocalTree({ account, allowed, children, onDiscard }: TreeProps) {
               </p>
             )}
             <div className="access-actions">
-              <Button disabled={busy || !migration.canImport} onClick={() => void transfer()}>
+              <Button
+                pending={busy}
+                disabled={!migration.canImport}
+                onClick={() => void transfer()}
+              >
                 {busy ? 'Transferindo…' : 'Confirmar transferência'}
               </Button>
               <Button

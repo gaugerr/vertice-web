@@ -11,7 +11,7 @@ async function fits(page: Page) {
 }
 
 const routes = [
-  ['/', /equilíbrio/],
+  ['/', /Minhas compras/],
   ['/financeiro', null],
   ['/financeiro/analysis', null],
   ['/espaco', /Espaço compartilhado/],
@@ -54,7 +54,7 @@ for (const width of [280, 390, 800]) {
   test(`a gaveta do menu abre, cabe e leva às telas em ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1, name: /equilíbrio/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Minhas compras/ })).toBeVisible();
     // Menu do topo e botão ☰ não aparecem juntos.
     await expect(page.getByRole('button', { name: 'Abrir menu' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toBeHidden();

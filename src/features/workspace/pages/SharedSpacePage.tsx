@@ -4,7 +4,9 @@ import { useWorkspace } from '../../../app/repository-context';
 import { accessController } from '../../../access/controller';
 import type { AccountWorkspace, MemberDetails, SpaceInfo } from '../../../access/workspace';
 import { Button } from '../../../shared/ui/Button';
+import { Splash } from '../../../shared/ui/Splash';
 import { errorMessage } from '../../../shared/lib/errors';
+import { AUTO_ACCEPT_KEY } from '../../../access/invite-preview';
 
 type Space = SpaceInfo & { role?: 'owner' | 'member' };
 interface Invite {
@@ -18,7 +20,7 @@ const COPY_AREAS = [
 ] as const;
 const inviteLink = (token: string) => `${location.origin}/espaco?convite=${token}`;
 
-export default function SharedSpacePage() {
+export default function SharedSpacePage({ onEnteringEnd }: { onEnteringEnd?: () => void } = {}) {
   const workspace = useWorkspace();
   if (!workspace)
     return (
@@ -27,10 +29,16 @@ export default function SharedSpacePage() {
         <p>Entre com sua conta para usar espaços compartilhados.</p>
       </section>
     );
-  return <SharedSpace workspace={workspace} />;
+  return <SharedSpace workspace={workspace} onEnteringEnd={onEnteringEnd} />;
 }
 
-function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
+function SharedSpace({
+  workspace,
+  onEnteringEnd,
+}: {
+  workspace: AccountWorkspace;
+  onEnteringEnd?: () => void;
+}) {
   const [params] = useSearchParams();
   const token = params.get('convite');
   const [spaces, setSpaces] = useState<Space[]>(workspace.spaces() as Space[]);
@@ -38,8 +46,19 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
   const [link, setLink] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  // Qual ação está rodando: só o botão dela mostra o indicador de espera.
+  const [active, setActive] = useState('');
+  const waiting = (id: string) => busy && active === id;
   const [invite, setInvite] = useState<Invite | null>(null);
   const [inviteError, setInviteError] = useState('');
+  // Veio da tela do convite e acabou de entrar com o Google: entra direto, sem repetir a confirmação.
+  const [entering, setEntering] = useState(
+    () => Boolean(token) && sessionStorage.getItem(AUTO_ACCEPT_KEY) === token,
+  );
+  const stopEntering = () => {
+    setEntering(false);
+    onEnteringEnd?.();
+  };
   // Mesmos ids ao repetir a confirmação: o servidor reaproveita o espaço e a cópia.
   const createId = useRef(crypto.randomUUID());
   const operationId = useRef(crypto.randomUUID());
@@ -67,17 +86,35 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
     workspace
       .request<Invite>('inspect_invite', { token })
       .then(setInvite)
-      .catch((error: unknown) => setInviteError(errorMessage(error)));
+      .catch((error: unknown) => {
+        stopEntering();
+        setInviteError(errorMessage(error));
+      });
+    // Confere o convite só quando o espaço ou o token mudam (stopEntering muda a cada render).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspace, token]);
+  useEffect(() => {
+    if (!entering || !invite) return;
+    sessionStorage.removeItem(AUTO_ACCEPT_KEY);
+    // Com sucesso o app recarrega no espaço: a tela de carregamento fica até lá, sem mostrar o convite de novo.
+    void acceptInvite().then((ok) => ok || stopEntering());
+    // Roda uma vez, quando o convite é conferido.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entering, invite]);
 
-  async function run(action: () => Promise<void>, done?: string) {
+  // `stay`: a ação termina recarregando o app; o botão segue ocupado até lá, sem piscar de volta.
+  async function run(action: () => Promise<void>, done?: string, id = '', stay = false) {
     setBusy(true);
+    setActive(id);
     setMessage('');
     try {
       await action();
       if (done) setMessage(done);
+      if (stay) return await new Promise<never>(() => {});
+      return true;
     } catch (error) {
       setMessage(errorMessage(error));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -93,59 +130,77 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
     const name = String(form.get('name')).trim();
     const email = String(form.get('email')).trim();
     const area = String(form.get('copyArea'));
-    void run(async () => {
-      // Valida antes de criar: senão o espaço existe mesmo com convite inválido.
-      if (!name) throw new Error('Informe um nome para o espaço.');
-      if (email.toLowerCase() === workspace.actorEmail.toLowerCase())
-        throw new Error('Use o e-mail Google de outra pessoa para o convite.');
-      const created = await workspace.request<{ id: string }>('create', {
-        name,
-        workspace_id: createId.current,
-      });
-      // Se a cópia falhar, confirmar de novo reaproveita o mesmo espaço e a mesma cópia.
-      if (area !== 'none') await workspace.copyPersonal(created.id, area, operationId.current);
-      const result = await workspace.request<{ token: string }>('invite', {
-        workspace_id: created.id,
-        email,
-      });
-      setLink(inviteLink(result.token));
-      await load();
-      setMessage(
-        area === 'none'
-          ? 'Espaço criado vazio. Compartilhe o convite com a outra pessoa.'
-          : 'Espaço criado com seus dados. Compartilhe o convite com a outra pessoa.',
-      );
-    });
+    void run(
+      async () => {
+        // Valida antes de criar: senão o espaço existe mesmo com convite inválido.
+        if (!name) throw new Error('Informe um nome para o espaço.');
+        if (email.toLowerCase() === workspace.actorEmail.toLowerCase())
+          throw new Error('Use o e-mail Google de outra pessoa para o convite.');
+        const created = await workspace.request<{ id: string }>('create', {
+          name,
+          workspace_id: createId.current,
+        });
+        // Se a cópia falhar, confirmar de novo reaproveita o mesmo espaço e a mesma cópia.
+        if (area !== 'none') await workspace.copyPersonal(created.id, area, operationId.current);
+        const result = await workspace.request<{ token: string }>('invite', {
+          workspace_id: created.id,
+          email,
+        });
+        setLink(inviteLink(result.token));
+        await load();
+        setMessage(
+          area === 'none'
+            ? 'Espaço criado vazio. Compartilhe o convite com a outra pessoa.'
+            : 'Espaço criado com seus dados. Compartilhe o convite com a outra pessoa.',
+        );
+      },
+      undefined,
+      'create',
+    );
   }
   function sendInvite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const email = String(new FormData(event.currentTarget).get('email')).trim();
-    void run(async () => {
-      const result = await workspace.request<{ token: string }>('invite', {
-        workspace_id: shared!.id,
-        email,
-      });
-      setLink(inviteLink(result.token));
-      await load();
-      setMessage('Convite válido por sete dias. O link só pode ser aceito pela conta convidada.');
-    });
+    void run(
+      async () => {
+        const result = await workspace.request<{ token: string }>('invite', {
+          workspace_id: shared!.id,
+          email,
+        });
+        setLink(inviteLink(result.token));
+        await load();
+        setMessage('Convite válido por sete dias. O link só pode ser aceito pela conta convidada.');
+      },
+      undefined,
+      'invite',
+    );
   }
   function copyData(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const area = String(new FormData(event.currentTarget).get('copyArea'));
-    void run(async () => {
-      await workspace.copyPersonal(shared!.id, area, operationId.current);
-      operationId.current = crypto.randomUUID();
-    }, 'Dados copiados para o espaço compartilhado.');
+    void run(
+      async () => {
+        await workspace.copyPersonal(shared!.id, area, operationId.current);
+        operationId.current = crypto.randomUUID();
+      },
+      'Dados copiados para o espaço compartilhado.',
+      'copy',
+    );
   }
-  function accept() {
-    void run(async () => {
-      const result = await workspace.request<{ workspace_id: string }>('accept', { token });
-      // O endereço sem o convite evita aceitar de novo depois de recarregar.
-      history.replaceState(null, '', '/');
-      await workspace.select(result.workspace_id);
-    });
+  function acceptInvite() {
+    return run(
+      async () => {
+        const result = await workspace.request<{ workspace_id: string }>('accept', { token });
+        // O endereço sem o convite evita aceitar de novo depois de recarregar.
+        history.replaceState(null, '', '/');
+        await workspace.select(result.workspace_id);
+      },
+      undefined,
+      'accept',
+      true,
+    );
   }
+  const accept = () => acceptInvite();
   async function share() {
     if (navigator.share)
       await navigator.share({
@@ -160,6 +215,7 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
   }
   const sure = (text: string) => window.confirm(text);
 
+  if (entering) return <Splash message="Entrando no espaço…" />;
   return (
     <section className="workspace-page" aria-labelledby="space-title">
       <h1 id="space-title">Espaço compartilhado</h1>
@@ -175,7 +231,7 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
                 {invite.owner} convidou você para compartilhar listas e todo o financeiro de{' '}
                 <strong>{invite.name}</strong>. Você está usando {workspace.actorEmail}.
               </p>
-              <Button disabled={busy} onClick={accept}>
+              <Button pending={waiting('accept')} disabled={busy} onClick={accept}>
                 Entrar no espaço
               </Button>
             </>
@@ -189,7 +245,7 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
               </Button>
             </>
           ) : (
-            <p>Verificando o convite…</p>
+            <Splash message="Conferindo o convite…" />
           )}
         </div>
       )}
@@ -221,7 +277,7 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
               A cópia é independente: mudanças depois dela não se propagam, nos dois sentidos. Só é
               possível copiar para um espaço vazio.
             </p>
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" pending={waiting('create')} disabled={busy}>
               Criar espaço e convite
             </Button>
           </form>
@@ -257,7 +313,7 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
                         sure(
                           'Remover esta pessoa? Os registros ficam no espaço. Um aparelho offline pode manter a autorização por até 24 horas; cópias exportadas não podem ser recolhidas.',
                         ) &&
-                        void run(async () => {
+                        run(async () => {
                           await workspace.request('remove', {
                             workspace_id: shared.id,
                             user_id: member.user_id,
@@ -286,7 +342,12 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
                       defaultValue={details.pending[0]?.email ?? ''}
                     />
                   </label>
-                  <Button type="submit" variant="secondary" disabled={busy}>
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    pending={waiting('invite')}
+                    disabled={busy}
+                  >
                     {details.pending.length ? 'Gerar novo convite' : 'Gerar convite'}
                   </Button>
                   {details.pending.length > 0 && (
@@ -312,12 +373,10 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
                     Link do convite
                     <input readOnly value={link} />
                   </label>
-                  <Button onClick={() => void run(share)}>Compartilhar convite</Button>
+                  <Button onClick={() => run(share)}>Compartilhar convite</Button>
                   <Button
                     variant="secondary"
-                    onClick={() =>
-                      void run(() => navigator.clipboard.writeText(link), 'Link copiado.')
-                    }
+                    onClick={() => run(() => navigator.clipboard.writeText(link), 'Link copiado.')}
                   >
                     Copiar link
                   </Button>
@@ -335,7 +394,7 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
                   </select>
                 </label>
                 <p className="field-help">Só é possível copiar para um espaço vazio.</p>
-                <Button type="submit" variant="secondary" disabled={busy}>
+                <Button type="submit" variant="secondary" pending={waiting('copy')} disabled={busy}>
                   Copiar dados
                 </Button>
               </form>
@@ -346,8 +405,12 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
                   sure(
                     'Apagar o espaço compartilhado? Todos os dados dele (compras e financeiro) serão apagados para os dois, sem como recuperar. Seus dados pessoais não mudam. Exporte um backup antes, se quiser guardar.',
                   ) &&
-                  void run(() =>
-                    reloadAfter(() => workspace.request('close', { workspace_id: shared.id })),
+                  run(
+                    () =>
+                      reloadAfter(() => workspace.request('close', { workspace_id: shared.id })),
+                    undefined,
+                    '',
+                    true,
                   )
                 }
               >
@@ -363,8 +426,11 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
                 sure(
                   'Sair do espaço? Os registros continuam com o titular. Não será criada uma cópia pessoal.',
                 ) &&
-                void run(() =>
-                  reloadAfter(() => workspace.request('leave', { workspace_id: shared.id })),
+                run(
+                  () => reloadAfter(() => workspace.request('leave', { workspace_id: shared.id })),
+                  undefined,
+                  '',
+                  true,
                 )
               }
             >

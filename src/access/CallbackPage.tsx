@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { exchangeCode, safeReturnPath } from './client';
 import { accessController } from './controller';
 import { AccessScreen } from './AccessScreen';
+import { Splash } from '../shared/ui/Splash';
 export default function CallbackPage() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
@@ -46,9 +47,7 @@ export default function CallbackPage() {
           <AccessScreen />
         </>
       ) : (
-        <section className="access-card">
-          <h1>Concluindo seu login…</h1>
-        </section>
+        <Splash message="Concluindo seu login…" />
       )}
     </div>
   );

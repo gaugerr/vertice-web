@@ -45,7 +45,7 @@ export function PwaStatus() {
                   : 'Preparando uso offline…'}
         </span>
         {state.updateReady && (
-          <Button variant="secondary" disabled={busy} onClick={update}>
+          <Button variant="secondary" pending={busy} onClick={update}>
             <RefreshCw size={14} aria-hidden="true" />
             {busy ? 'Atualizando…' : 'Nova versão disponível · Atualizar'}
           </Button>

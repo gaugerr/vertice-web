@@ -165,7 +165,7 @@ export default function AdminPage() {
                 onChange={(e) => setReference(e.target.value)}
               />
             </label>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" pending={pending}>
               Liberar acesso
             </Button>
           </form>
@@ -186,7 +186,7 @@ export default function AdminPage() {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </label>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" pending={pending}>
               Buscar
             </Button>
           </form>
@@ -352,7 +352,8 @@ export default function AdminPage() {
                   <Button
                     type="submit"
                     variant="danger"
-                    disabled={pending || confirmEmail !== deleting.email}
+                    pending={pending}
+                    disabled={confirmEmail !== deleting.email}
                   >
                     {pending ? 'Excluindo…' : 'Excluir definitivamente'}
                   </Button>

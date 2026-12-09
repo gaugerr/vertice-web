@@ -121,7 +121,12 @@ export const ItemRow = memo(function ItemRow({
             >
               Cancelar
             </Button>
-            <Button variant="danger" disabled={mutation.pending || readOnly} onClick={remove}>
+            <Button
+              variant="danger"
+              pending={mutation.pending}
+              disabled={readOnly}
+              onClick={remove}
+            >
               Excluir item
             </Button>
           </div>

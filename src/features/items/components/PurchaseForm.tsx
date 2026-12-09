@@ -149,7 +149,7 @@ export function PurchaseForm({
         <Button variant="secondary" disabled={busy} onClick={close}>
           Fechar
         </Button>
-        <Button type="submit" disabled={busy || readOnly}>
+        <Button type="submit" pending={busy} disabled={readOnly}>
           {mutation.pending ? 'Salvando…' : 'Salvar valores'}
         </Button>
       </div>

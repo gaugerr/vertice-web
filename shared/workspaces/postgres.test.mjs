@@ -29,6 +29,7 @@ test.skipIf(!process.env.POSTGRES_CONTAINER)(
         authenticate: async (token) =>
           DEMO_ACTORS.slice(0, 2).some((a) => a.uid === token) ? { uid: token } : null,
         command: backend.command,
+        preview: backend.preview,
         randomToken: () =>
           crypto.randomUUID().replaceAll('-', '') + crypto.randomUUID().replaceAll('-', ''),
         hash: async (s) =>
@@ -85,7 +86,18 @@ test.skipIf(!process.env.POSTGRES_CONTAINER)(
           workspace_id: space.id,
           email: DEMO_ACTORS[1].email,
         });
+      // Antes do login: o convite se vê sem sessão; depois de aceito, não vale mais.
+      const peek = () =>
+        fetch('https://edge.test', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ action: 'preview_invite', input: { token: invite.token } }),
+        });
+      const seen = await peek();
+      expect(seen.status).toBe(200);
+      expect(await seen.json()).toMatchObject({ name: 'Nossa casa', email: DEMO_ACTORS[1].email });
       await guest.request('accept', { token: invite.token });
+      expect((await peek()).status).toBe(410);
       for (let i = 0; i < 2; i++) {
         const s = (await transports[i].request('list')).find((s) => s.id === space.id);
         clients.push(
