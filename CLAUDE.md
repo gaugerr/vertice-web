@@ -31,7 +31,7 @@ Fluxo obrigatório: tela → `useRepository()` → `ShoppingRepository` (`src/do
 
 ## Offline-first e dados locais
 
-- **Objetivo atual:** integrar Compras e Financeiro (espaços pessoal e compartilhado) ao app principal, conforme `docs/INTEGRACAO-FINANCEIRO.md`. Estas regras substituem as anteriores que dizem que compras não sincronizam ou não vão para o Supabase.
+- **Financeiro integrado:** Compras e Financeiro (espaços pessoal e compartilhado) já estão integrados ao app principal e em produção (PRs #35 a #38, 09/12/2026). Referência: `docs/INTEGRACAO-FINANCEIRO.md`.
 - **Em modo protegido**, compras e financeiro vivem em espaços (`shared/workspaces`): cache local no IndexedDB com fila de operações, sincronizado pela Edge Function `workspaces`. Dexie local (`vertice_web`) fica para modo não protegido, testes e desenvolvimento.
 - **Offline após o primeiro acesso:** depois de um acesso com internet (login, licença e espaço baixado), tudo funciona sem rede por até 7 dias: ler, gravar, finalizar listas e usar o Financeiro. Gravações offline ficam na fila e sincronizam ao voltar. O primeiro acesso exige internet.
 - Servidor é a fonte de licença e de sincronização; o cliente nunca é a única cópia de dados que o usuário não possa recuperar do espaço.
