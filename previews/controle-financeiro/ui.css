@@ -148,6 +148,7 @@ body.area-shared main#main {
   box-shadow: none;
 }
 #content > .panel,
+#finance-react-screen > .panel,
 #content > .overview-balance,
 #transaction-indicators > .overview-balance {
   margin-bottom: 20px;
