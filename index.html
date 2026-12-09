@@ -17,9 +17,52 @@
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <title>Vértice</title>
+    <style>
+      /* Splash estático: aparece antes do JS e some quando o React monta dentro de #root. */
+      html {
+        background: #101014;
+      }
+      .boot {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+      }
+      .boot i {
+        position: relative;
+        width: 140px;
+        height: 3px;
+        border-radius: 2px;
+        overflow: hidden;
+        background: #ffffff14;
+      }
+      .boot i::after {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 40%;
+        background: #b39aff;
+        animation: boot-slide 1.2s ease-in-out infinite;
+      }
+      @keyframes boot-slide {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(350%);
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status" aria-label="Carregando">
+        <img src="/icons/icon.svg" width="56" height="56" alt="" />
+        <i></i>
+      </div>
+    </div>
     <noscript>Ative o JavaScript para organizar suas compras no Vértice.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -23,6 +23,7 @@ import { downloadBackup, encodeBackup } from '../data/backup/backup';
 import { DexieShoppingRepository } from '../data/repositories/dexie-shopping-repository';
 import { inspectLegacy, migrateLegacy } from './legacy-migration';
 import { Button } from '../shared/ui/Button';
+import { Splash } from '../shared/ui/Splash';
 export function AccessBoundary({ children }: { children: ReactNode }) {
   const state = useAccess();
   const [mounted, setMounted] = useState<Account | null>(null);
@@ -88,6 +89,8 @@ function WorkspaceTree({ account, guest, allowed, children, onDiscard }: TreePro
     let live = true;
     let opened: AccountWorkspace | null = null;
     setError('');
+    // Convidado cai na tela do convite: baixa o código dela enquanto o espaço abre.
+    if (guest) void loadSharedSpace();
     openAccountWorkspace(account, undefined, { guest })
       .then((value) => {
         if (!live) return value.close();
@@ -151,17 +154,13 @@ function WorkspaceTree({ account, guest, allowed, children, onDiscard }: TreePro
               {children}
             </RepositoryProvider>
           </WorkspaceContext.Provider>
-        ) : (
+        ) : error ? (
           <section className="access-card">
-            {error ? (
-              <>
-                <p role="alert">{error}</p>
-                <Button onClick={() => setAttempt((n) => n + 1)}>Tentar novamente</Button>
-              </>
-            ) : (
-              <p>Abrindo seu espaço…</p>
-            )}
+            <p role="alert">{error}</p>
+            <Button onClick={() => setAttempt((n) => n + 1)}>Tentar novamente</Button>
           </section>
+        ) : (
+          <Splash message="Abrindo seu espaço…" />
         )}
       </div>
       {!allowed && (
@@ -178,12 +177,13 @@ function WorkspaceTree({ account, guest, allowed, children, onDiscard }: TreePro
     </>
   );
 }
-const SharedSpacePage = lazy(() => import('../features/workspace/pages/SharedSpacePage'));
+const loadSharedSpace = () => import('../features/workspace/pages/SharedSpacePage');
+const SharedSpacePage = lazy(loadSharedSpace);
 // Convidado sem espaço: só a tela do convite, sem listas nem Financeiro.
 function InviteOnlyShell() {
   return (
     <main id="main" className="main-content">
-      <Suspense fallback={<p>Carregando…</p>}>
+      <Suspense fallback={<Splash message="Conferindo o convite…" />}>
         <SharedSpacePage />
       </Suspense>
       <Button variant="secondary" onClick={() => void accessController.logout()}>

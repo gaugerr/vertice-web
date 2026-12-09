@@ -8,6 +8,7 @@ import { accessConfigured } from './config';
 import { hasPendingWrites } from '../data/database/writes';
 import { hasUnsavedChanges } from '../shared/lib/drafts';
 import { Brand } from '../shared/ui/Brand';
+import { Splash } from '../shared/ui/Splash';
 export function AccessScreen({
   frozen = false,
   onDiscard,
@@ -31,6 +32,7 @@ export function AccessScreen({
       setPending(false);
     }
   }
+  if (state.phase === 'loading' && !frozen) return <Splash message="Verificando acesso…" />;
   const busy = pending || state.busy;
   const awaitingAccess = state.phase === 'denied';
   const supportMessage = `Olá! Comprei o Kit Vértice e ainda estou aguardando a liberação do acesso. Tentei entrar com o e-mail: ${state.account?.email ?? ''}. Pode verificar, por favor?`;

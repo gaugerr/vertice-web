@@ -4,6 +4,7 @@ import { useWorkspace } from '../../../app/repository-context';
 import { accessController } from '../../../access/controller';
 import type { AccountWorkspace, MemberDetails, SpaceInfo } from '../../../access/workspace';
 import { Button } from '../../../shared/ui/Button';
+import { Splash } from '../../../shared/ui/Splash';
 import { errorMessage } from '../../../shared/lib/errors';
 
 type Space = SpaceInfo & { role?: 'owner' | 'member' };
@@ -189,7 +190,7 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
               </Button>
             </>
           ) : (
-            <p>Verificando o convite…</p>
+            <Splash message="Conferindo o convite…" />
           )}
         </div>
       )}

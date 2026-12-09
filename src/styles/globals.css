@@ -254,6 +254,42 @@ textarea {
   line-height: 1;
   letter-spacing: -0.065em;
 }
+.splash {
+  min-height: 60dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+  color: #a19aad;
+  font-size: 14px;
+}
+.splash-bar {
+  position: relative;
+  width: 140px;
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #ffffff14;
+}
+.splash-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: 2px;
+  background: #b39aff;
+  animation: splash-slide 1.2s ease-in-out infinite;
+}
+@keyframes splash-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(350%);
+  }
+}
 .brand-name {
   color: #fff;
   white-space: nowrap;
