@@ -13,7 +13,6 @@ const categoryIcon = (glyph) => icon(categoryIconNames[glyph] ?? 'category');
 import { finishAppLoading } from './app-loading.mjs';
 import {
   stopSeries,
-  saveMonthlyLimit,
   saveWallet,
   saveMove,
   saveLedgerEntry,
@@ -22,7 +21,7 @@ import {
 } from './finance-ledger.mjs';
 import { planningViews, reactViews, financeGroup } from './finance-navigation.mjs';
 import { isCreditMethod, paidCopy, seriesPreview, seriesSummary } from './entry-form.mjs';
-import { budgetStatus, budgetPercent, paymentStatus, dayLabel } from './presentation.mjs';
+import { paymentStatus, dayLabel } from './presentation.mjs';
 import {
   cents,
   monthlyRows,
@@ -39,10 +38,6 @@ import {
   adjustFixed,
   endFixed,
   validMonth,
-  adjacentMonth,
-  budgetsFor,
-  saveBudget,
-  copyPreviousBudget,
   saveGoal,
   saveContribution,
   removeContribution,
@@ -148,29 +143,15 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       rowsCache = { state, month, value: monthlyRows(state, month) };
     return rowsCache.value;
   }
-  function spend(id) {
-    return rows()
-      .filter((e) => e.type === 'expense' && e.categoryId === id)
-      .reduce((n, e) => n + e.amount, 0);
-  }
   async function transact(action, message) {
     state = await store.commit(action);
+    // A gravação pode terminar depois de a tela sair (as telas em React também gravam por aqui).
+    if (signal?.aborted) return;
     render();
     if (message) toast(message);
   }
   function panel(title, subtitle, body, action = '') {
     return `<section class="panel"><div class="panel-heading"><div><h2>${title}</h2>${subtitle ? `<p class="panel-subtitle">${subtitle}</p>` : ''}</div>${action}</div>${body}</section>`;
-  }
-  const to = (label, destination) =>
-    `<button class="text-button" data-view="${destination}">${label}${icon('right')}</button>`;
-  function monthlyBudget() {
-    const b = overviewData(state, month).budget;
-    const percent = b.limit
-      ? Math.min(100, Math.round((b.used / b.limit) * 100))
-      : b.used
-        ? 100
-        : 0;
-    return `<section class="panel summary-budget" aria-label="Orçamento mensal"><div class="recent-heading"><h2>Orçamento mensal</h2>${to(b.defined ? 'Ajustar' : 'Definir', 'budget')}</div>${b.defined ? `<div class="budget-line"><span>${money(b.used)} de ${money(b.limit)}</span><strong class="${b.remaining < 0 ? 'pink' : 'green'}">${b.remaining < 0 ? 'Excedeu' : 'Restam'} ${money(Math.abs(b.remaining))}</strong></div><div class="track" role="progressbar" aria-label="Uso do orçamento" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><div style="width:${percent}%;background:var(--${b.remaining < 0 ? 'pink' : 'purple'})"></div></div><small>${b.scope === 'global' ? 'Limite total do mês' : 'Soma dos limites por categoria'} · despesas pagas e previstas.${b.outside ? ` ${money(b.outside)} em categorias sem limite, fora desta barra.` : ''}</small>` : '<p class="muted">Defina limites por categoria para acompanhar quanto ainda pode gastar.</p>'}</section>`;
   }
   // Resumo da lista filtrada: aparece só com busca ou filtro ativos (sem filtro, os totais estão no Resumo).
   function compactSummary(selectedRows) {
@@ -198,54 +179,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       ? `${e.paid ? 'Pago' : 'Último pagamento'} em ${dateName(e.paymentDate)}`
       : dateName(e.date);
     return `<article class="transaction"><span class="txn-icon ${e.type === 'income' ? 'income' : ''}" aria-hidden="true">${categoryIcon(c.icon)}</span><div class="txn-info"><strong>${esc(e.name)}${e.seriesId ? ` · ${e.seriesIndex}/${e.seriesCount}` : ''}</strong><small>${esc(c.name)}${!c.active ? ' · arquivada' : ''}${source}${grouped ? '' : ' · ' + date}</small>${e.observation ? `<p class="record-note">${esc(e.observation)}</p>` : ''}</div><div class="txn-side"><div class="txn-amount ${e.type === 'income' ? 'green' : ''}">${e.type === 'income' ? '+' : '−'} ${money(e.amount)}</div>${statusHtml}</div>${full ? `<div class="txn-actions">${fixed ? `<details class="row-menu"><summary aria-label="Mais ações de ${esc(e.name)}">${icon('more')}</summary><div class="row-menu-items">${e.paid ? '' : `<button data-fixed-action="pay" data-id="${esc(e.accountId)}">${icon('check')}Pagar</button>`}<button data-fixed-action="details" data-id="${esc(e.accountId)}">${icon('search')}Detalhes</button></div></details>` : `<details class="row-menu"><summary aria-label="Mais ações de ${esc(e.name)}">${icon('more')}</summary><div class="row-menu-items"><button data-entry-edit="${esc(e.id)}">${icon('edit')}Editar</button><button data-entry-copy="${esc(e.id)}">${icon('copy')}Copiar</button><button class="danger-action" data-entry-delete="${esc(e.id)}">${icon('trash')}Excluir</button></div></details>`}</div>` : ''}</article>`;
-  }
-  function budgetItems() {
-    const limits = budgetsFor(state, month);
-    return state.categories
-      .filter((c) => c.type === 'expense' && (c.active || spend(c.id) > 0 || limits[c.id] != null))
-      .map((c) => {
-        const used = spend(c.id),
-          limit = limits[c.id] ?? null;
-        return { c, used, limit, status: budgetStatus(used, limit), p: budgetPercent(used, limit) };
-      });
-  }
-  function budgetCounts() {
-    const items = budgetItems();
-    const count = (key) => items.filter((i) => i.status.key === key).length;
-    return { total: items.length, none: count('none'), near: count('near'), over: count('over') };
-  }
-  function budgetRows() {
-    const items = budgetItems();
-    const withLimit = items.filter((i) => i.limit != null).sort((a, b) => b.p - a.p);
-    const withoutLimit = items.filter((i) => i.limit == null);
-    const limitRow = ({ c, used, limit, status, p }) => {
-      const note =
-        used > limit ? `Excedeu ${money(used - limit)}` : `Restam ${money(limit - used)}`;
-      return `<div class="budget-row budget-${status.key}"><div class="budget-top"><span class="budget-name">${esc(c.name)}${!c.active ? ' (arquivada)' : ''}</span><span class="status-pill status-${status.key}">${status.label}</span></div><div class="track" aria-hidden="true"><div style="width:${Math.min(100, p)}%"></div></div><div class="budget-foot"><div><span><strong>${money(used)}</strong> de ${money(limit)} · ${p}%</span><small>${note}</small></div><button class="text-button" data-budget="${c.id}" aria-label="Editar limite de ${esc(c.name)}">Editar</button></div></div>`;
-    };
-    const withLimitSpent = withLimit.filter((i) => i.used > 0),
-      withLimitIdle = withLimit.filter((i) => i.used === 0);
-    const withLimitHtml = withLimit.length
-      ? `${withLimitSpent.map(limitRow).join('')}${withLimitIdle.length ? `<details class="budget-more"><summary>${withLimitIdle.length} categoria(s) com limite sem gasto neste mês</summary>${withLimitIdle.map(limitRow).join('')}</details>` : ''}`
-      : '<p class="muted">Nenhuma categoria com limite neste mês. Defina um limite abaixo para começar.</p>';
-    const withoutRow = ({ c, used }) =>
-      `<div class="budget-row budget-none"><span class="budget-name">${esc(c.name)}${!c.active ? ' (arquivada)' : ''}</span><span class="budget-spent">${money(used)}</span><button class="text-button" data-budget="${c.id}" aria-label="Definir limite de ${esc(c.name)}">Definir</button></div>`;
-    const spentWithout = withoutLimit.filter((i) => i.used > 0);
-    const unspentWithout = withoutLimit.filter((i) => i.used === 0);
-    const withoutHtml = withoutLimit.length
-      ? `<h3 class="budget-group-title">Sem limite</h3>${spentWithout.map(withoutRow).join('')}${unspentWithout.length ? `<details class="budget-more"><summary>${unspentWithout.length} categoria(s) sem gasto neste mês</summary>${unspentWithout.map(withoutRow).join('')}</details>` : ''}`
-      : '';
-    return `<h3 class="budget-group-title">Com limite</h3>${withLimitHtml}${withoutHtml}`;
-  }
-  function budgetPanel() {
-    const c = budgetCounts();
-    const summary = `${c.total - c.none} com limite · ${c.near} perto do limite · ${c.over} acima · ${c.none} sem limite`;
-    return panel(
-      'Orçamento por categoria',
-      `${summary}. Alterações valem somente para ${monthName().toLowerCase()}.`,
-      budgetRows(),
-      '<button class="text-button" id="copy-budget">Copiar mês anterior</button>',
-    );
   }
   function goals(compact = false) {
     const list = compact ? state.goals.slice(0, 2) : state.goals;
@@ -442,10 +375,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
         panel('Lançamentos de ' + monthName().toLowerCase(), '', transactionFilters());
       renderTransactions();
     } else if (view === 'fixed') $('#content').innerHTML = fixedPage();
-    else if (view === 'budget')
-      $('#content').innerHTML =
-        monthlyBudget() +
-        `<div class="main-grid budget-grid">${panel('Limite total do mês', 'Independente dos limites por categoria.', state.monthlyLimits?.[month] != null ? `<strong class="wealth-value">${money(state.monthlyLimits[month])}</strong>` : '<p class="muted">Nenhum limite total definido.</p>', '<button class="text-button" data-monthly-limit>Ajustar limite mensal</button>')}${budgetPanel()}</div>`;
     else if (view === 'wallets') $('#content').innerHTML = walletsPage();
     else
       $('#content').innerHTML =
@@ -903,13 +832,7 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       }
       await transact(
         (s) => {
-          if (context.kind === 'monthly-limit')
-            saveMonthlyLimit(
-              s,
-              context.month,
-              get('amount').trim() ? cents(get('amount'), { allowZero: true }) : null,
-            );
-          else if (context.kind === 'wallet')
+          if (context.kind === 'wallet')
             saveWallet(s, {
               id: context.id,
               name: get('name'),
@@ -977,13 +900,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
           else if (context.kind === 'adjust')
             adjustFixed(s, context.id, context.month, cents(get('amount')), get('observation'));
           else if (context.kind === 'end') endFixed(s, context.id, get('endMonth'));
-          else if (context.kind === 'budget')
-            saveBudget(
-              s,
-              context.month,
-              context.id,
-              get('amount').trim() ? cents(get('amount'), { allowZero: true }) : null,
-            );
           else if (context.kind === 'goal-edit')
             saveGoal(s, {
               id: context.id,
@@ -1149,20 +1065,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
         render();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
-      if (b.hasAttribute('data-monthly-limit'))
-        showForm(
-          'monthly-limit',
-          'Limite total do mês',
-          field(
-            'Limite (R$)',
-            'amount',
-            state.monthlyLimits?.[month] != null ? decimal(state.monthlyLimits[month]) : '',
-            'text',
-            'inputmode="decimal"',
-          ) +
-            '<p class="muted">Vazio remove o limite; zero é válido. Limites por categoria não mudam.</p>',
-          { month },
-        );
       if (
         b.dataset.seriesStop &&
         confirm(
@@ -1268,13 +1170,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
           }
         }
       }
-      if (b.dataset.budget)
-        showForm(
-          'budget',
-          'Limite de ' + esc(category(b.dataset.budget).name),
-          `<p class="muted">O limite vale somente para ${monthName()}. Deixe vazio para remover o limite.</p>${field('Limite (R$)', 'amount', budgetsFor(state, month)[b.dataset.budget] != null ? decimal(budgetsFor(state, month)[b.dataset.budget]) : '', 'text', 'inputmode="decimal"')}`,
-          { id: b.dataset.budget, month },
-        );
       if (b.dataset.goalEdit) openGoal(b.dataset.goalEdit);
       if (b.dataset.goalDelete && confirm('Excluir esta meta e seu histórico de aportes?'))
         await transact((s) => removeGoal(s, b.dataset.goalDelete), 'Meta excluída.');
@@ -1292,20 +1187,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
         );
         openGoalHistory(b.dataset.goalId);
       }
-      if (
-        b.id === 'copy-budget' &&
-        confirm(
-          'Copiar os limites de ' +
-            monthName(adjacentMonth(month, -1)) +
-            ' para ' +
-            monthName() +
-            '? Os limites deste mês serão substituídos.',
-        )
-      )
-        await transact(
-          (s) => copyPreviousBudget(s, month),
-          'Limites copiados somente para este mês.',
-        );
     } catch (error) {
       if ($('#catalog-dialog').open) $('#catalog-error').textContent = error.message;
       else toast(error.message);
@@ -1333,10 +1214,14 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       month = next;
       openTransactions({ status: 'pending' });
     },
+    notify: (message) => toast(message),
+    commit: (change, message) => transact(change, message),
   });
   unsubscribers.push(() => {
     bridge?.attach(null);
     bridge?.publish(null);
+    // Sem isto, sair da tela logo após um aviso deixa o temporizador buscando um #toast que já não existe.
+    clearTimeout(toast.timer);
   });
   render();
   finishAppLoading();
@@ -1345,15 +1230,21 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     workspaceClient?.onChange(async () => {
       try {
         const next = await workspaceClient.finance();
-        if (next.revision === state?.revision) return;
-        if ($('#financial-dialog').open || $('#catalog-dialog').open || $('#goal-history').open) {
+        if (signal?.aborted || next.revision === state?.revision) return;
+        if (
+          $('#financial-dialog').open ||
+          $('#catalog-dialog').open ||
+          $('#goal-history').open ||
+          $('#finance-react-dialog')
+        ) {
           toast('O financeiro mudou. Revise antes de salvar.');
           return;
         }
         state = await store.load();
+        if (signal?.aborted) return;
         render();
       } catch (error) {
-        toast(error.message);
+        if (!signal?.aborted) toast(error.message);
       }
     }),
   );

@@ -25,7 +25,11 @@ export function Panel({
   );
 }
 
-const iconPaths = { right: 'm10 6 6 6-6 6', plus: 'M12 5v14M5 12h14' };
+const iconPaths = {
+  right: 'm10 6 6 6-6 6',
+  plus: 'M12 5v14M5 12h14',
+  close: 'm6 6 12 12M6 18 18 6',
+};
 export function Icon({ name }: { name: keyof typeof iconPaths }) {
   return (
     <svg

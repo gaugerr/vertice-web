@@ -11,6 +11,7 @@ import {
 import { isCreditMethod } from '../../../../previews/controle-financeiro/entry-form.mjs';
 import type { FinanceCommands, FinanceSnapshot } from '../bridge';
 import { dateName, money, monthName } from './format';
+import { MonthlyBudget } from './MonthlyBudget';
 import { GoTo, Icon, Panel } from './Panel';
 
 type Commands = Pick<
@@ -45,7 +46,7 @@ export function OverviewScreen({
   return (
     <>
       <Balance totals={data.totals} />
-      <Budget budget={data.budget} onNavigate={onNavigate} />
+      <MonthlyBudget budget={data.budget} onNavigate={onNavigate} />
       <Panel
         title="Contas próximas do vencimento"
         action={<GoTo label="Ver todas" onClick={() => onNavigate('transactions')} />}
@@ -156,60 +157,6 @@ function Balance({ totals }: { totals: ReturnType<typeof summaryTotals> }) {
         <span>Guardado</span>
         <strong className="purple">{money(totals.invested)}</strong>
       </p>
-    </section>
-  );
-}
-
-function Budget({
-  budget: b,
-  onNavigate,
-}: {
-  budget: ReturnType<typeof overviewData>['budget'];
-  onNavigate: (view: string) => void;
-}) {
-  const percent = b.limit ? Math.min(100, Math.round((b.used / b.limit) * 100)) : b.used ? 100 : 0;
-  return (
-    <section className="panel summary-budget" aria-label="Orçamento mensal">
-      <div className="recent-heading">
-        <h2>Orçamento mensal</h2>
-        <GoTo label={b.defined ? 'Ajustar' : 'Definir'} onClick={() => onNavigate('budget')} />
-      </div>
-      {b.defined ? (
-        <>
-          <div className="budget-line">
-            <span>
-              {money(b.used)} de {money(b.limit)}
-            </span>
-            <strong className={b.remaining < 0 ? 'pink' : 'green'}>
-              {b.remaining < 0 ? 'Excedeu' : 'Restam'} {money(Math.abs(b.remaining))}
-            </strong>
-          </div>
-          <div
-            className="track"
-            role="progressbar"
-            aria-label="Uso do orçamento"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-          >
-            <div
-              style={{
-                width: `${percent}%`,
-                background: `var(--${b.remaining < 0 ? 'pink' : 'purple'})`,
-              }}
-            />
-          </div>
-          <small>
-            {b.scope === 'global' ? 'Limite total do mês' : 'Soma dos limites por categoria'} ·
-            despesas pagas e previstas.
-            {b.outside ? ` ${money(b.outside)} em categorias sem limite, fora desta barra.` : ''}
-          </small>
-        </>
-      ) : (
-        <p className="muted">
-          Defina limites por categoria para acompanhar quanto ainda pode gastar.
-        </p>
-      )}
     </section>
   );
 }

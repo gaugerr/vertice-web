@@ -15,6 +15,9 @@ export interface FinanceCommands {
   payFixed(accountId: string): void;
   showPending(): void;
   reviewMonth(month: string): void;
+  notify(message: string): void;
+  // Grava pelo único WorkspaceFinanceStore (o do app antigo): valida, versiona e sincroniza.
+  commit(change: (state: FinanceState) => void, message: string): Promise<void>;
 }
 export interface FinanceBridge {
   subscribe(listener: () => void): () => void;
@@ -52,6 +55,11 @@ export function createFinanceBridge(): FinanceBridge {
       payFixed: (id) => attached?.payFixed(id),
       showPending: () => attached?.showPending(),
       reviewMonth: (month) => attached?.reviewMonth(month),
+      notify: (message) => attached?.notify(message),
+      commit: async (change, message) => {
+        if (!attached) throw new Error('O Financeiro não está disponível agora.');
+        await attached.commit(change, message);
+      },
     },
   };
 }

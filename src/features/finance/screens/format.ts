@@ -17,3 +17,5 @@ export const dateName = (date: string) =>
     month: 'short',
     year: 'numeric',
   });
+// Valor em centavos para um campo de texto (formato do Financeiro: 120,50).
+export const decimal = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');

@@ -19,6 +19,7 @@ import { today } from '../../../shared/lib/date';
 import { AreaSwitch } from '../components/FinanceEntry';
 import { createFinanceBridge } from '../bridge';
 import { AnalysisScreen } from '../screens/AnalysisScreen';
+import { BudgetScreen } from '../screens/BudgetScreen';
 import { OverviewScreen } from '../screens/OverviewScreen';
 import { WealthScreen } from '../screens/WealthScreen';
 
@@ -153,6 +154,8 @@ export default function FinanceApp() {
                 commands={bridge.commands}
                 onNavigate={goTo}
               />
+            ) : view === 'budget' ? (
+              <BudgetScreen snapshot={snapshot} commands={bridge.commands} onNavigate={goTo} />
             ) : view === 'analysis' ? (
               <AnalysisScreen snapshot={snapshot} todayIso={today()} commands={bridge.commands} />
             ) : view === 'wealth' ? (
