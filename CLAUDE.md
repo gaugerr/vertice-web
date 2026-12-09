@@ -64,7 +64,7 @@ Fluxo obrigatório: tela → `useRepository()` → `ShoppingRepository` (`src/do
 ## Cloudflare e publicação
 
 - Hospedagem exclusivamente Cloudflare Pages: projeto `use-vertice` é o app; `vertice-kit` é a página de vendas (`marketing/`). Não recriar integração com Vercel; `vercel.json` bloqueia deploys Git.
-- Build Pages: `tools/build-cloudflare.mjs`, saída `dist`, Node 24. Rotas e cache: `public/_redirects` e `public/_headers`.
+- Build Pages: `tools/build-cloudflare.mjs`, saída `dist`, Node 24. Rotas e cache: `public/_redirects` e `public/_headers`. O `_headers` também define a CSP; origem externa nova (API, fonte, imagem) exige ajustar `connect-src`/`img-src`/`font-src` ali.
 - Nunca fazer deploy, nem alterar configuração de projeto Pages, sem permissão explícita. Não usar deploy para testar conexão. Preview não é produção.
 
 ## Página de vendas (`marketing/`)
