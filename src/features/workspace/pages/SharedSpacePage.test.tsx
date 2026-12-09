@@ -66,6 +66,23 @@ it('o titular cria o espaço, gera o convite e a outra conta o aceita', async ()
   await waitFor(() => expect(guest.select).toHaveBeenCalled());
 });
 
+it('quem veio da tela do convite entra direto depois do login, sem clicar de novo', async () => {
+  const owner = await open(0);
+  show(owner);
+  fireEvent.change(await screen.findByLabelText('E-mail Google do convidado'), {
+    target: { value: DEMO_ACTORS[2].email },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Criar espaço e convite' }));
+  const link = (await screen.findByLabelText<HTMLInputElement>('Link do convite')).value;
+  cleanup();
+  const url = new URL(link);
+  sessionStorage.setItem('vertice:invite:auto', url.searchParams.get('convite')!);
+  const guest = guestWorkspace(2);
+  show(guest, url.pathname + url.search);
+  await waitFor(() => expect(guest.select).toHaveBeenCalled());
+  expect(sessionStorage.getItem('vertice:invite:auto')).toBeNull();
+});
+
 it('recusa convidar o próprio e-mail antes de criar o espaço', async () => {
   const owner = await open(0);
   const request = vi.spyOn(owner, 'request');

@@ -3,7 +3,10 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { InviteLanding } from './InviteLanding';
 
 const mocks = vi.hoisted(() => ({ preview: vi.fn(), signIn: vi.fn() }));
-vi.mock('./invite-preview', () => ({ previewInvite: mocks.preview }));
+vi.mock('./invite-preview', () => ({
+  previewInvite: mocks.preview,
+  AUTO_ACCEPT_KEY: 'vertice:invite:auto',
+}));
 vi.mock('./client', () => ({ signIn: mocks.signIn }));
 beforeEach(() => vi.clearAllMocks());
 
@@ -15,6 +18,7 @@ it('mostra o convite e entra com o e-mail convidado', async () => {
   expect(screen.getByText('bia@exemplo.com')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Entrar com o Google' }));
   expect(mocks.signIn).toHaveBeenCalledWith({ loginHint: 'bia@exemplo.com' });
+  expect(sessionStorage.getItem('vertice:invite:auto')).toBe('a'.repeat(64));
 });
 
 it('convite inválido mostra o motivo e não oferece login', async () => {

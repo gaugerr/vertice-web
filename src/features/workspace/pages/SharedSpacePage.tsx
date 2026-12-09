@@ -6,6 +6,7 @@ import type { AccountWorkspace, MemberDetails, SpaceInfo } from '../../../access
 import { Button } from '../../../shared/ui/Button';
 import { Splash } from '../../../shared/ui/Splash';
 import { errorMessage } from '../../../shared/lib/errors';
+import { AUTO_ACCEPT_KEY } from '../../../access/invite-preview';
 
 type Space = SpaceInfo & { role?: 'owner' | 'member' };
 interface Invite {
@@ -41,6 +42,10 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
   const [busy, setBusy] = useState(false);
   const [invite, setInvite] = useState<Invite | null>(null);
   const [inviteError, setInviteError] = useState('');
+  // Veio da tela do convite e acabou de entrar com o Google: entra direto, sem repetir a confirmação.
+  const [entering, setEntering] = useState(
+    () => Boolean(token) && sessionStorage.getItem(AUTO_ACCEPT_KEY) === token,
+  );
   // Mesmos ids ao repetir a confirmação: o servidor reaproveita o espaço e a cópia.
   const createId = useRef(crypto.randomUUID());
   const operationId = useRef(crypto.randomUUID());
@@ -68,8 +73,18 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
     workspace
       .request<Invite>('inspect_invite', { token })
       .then(setInvite)
-      .catch((error: unknown) => setInviteError(errorMessage(error)));
+      .catch((error: unknown) => {
+        setEntering(false);
+        setInviteError(errorMessage(error));
+      });
   }, [workspace, token]);
+  useEffect(() => {
+    if (!entering || !invite) return;
+    sessionStorage.removeItem(AUTO_ACCEPT_KEY);
+    void acceptInvite().finally(() => setEntering(false));
+    // Roda uma vez, quando o convite é conferido.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entering, invite]);
 
   async function run(action: () => Promise<void>, done?: string) {
     setBusy(true);
@@ -139,14 +154,15 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
       operationId.current = crypto.randomUUID();
     }, 'Dados copiados para o espaço compartilhado.');
   }
-  function accept() {
-    void run(async () => {
+  function acceptInvite() {
+    return run(async () => {
       const result = await workspace.request<{ workspace_id: string }>('accept', { token });
       // O endereço sem o convite evita aceitar de novo depois de recarregar.
       history.replaceState(null, '', '/');
       await workspace.select(result.workspace_id);
     });
   }
+  const accept = () => void acceptInvite();
   async function share() {
     if (navigator.share)
       await navigator.share({
@@ -161,6 +177,7 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
   }
   const sure = (text: string) => window.confirm(text);
 
+  if (entering) return <Splash message="Entrando no espaço…" />;
   return (
     <section className="workspace-page" aria-labelledby="space-title">
       <h1 id="space-title">Espaço compartilhado</h1>

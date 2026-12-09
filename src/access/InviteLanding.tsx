@@ -3,7 +3,7 @@ import { Brand } from '../shared/ui/Brand';
 import { Button } from '../shared/ui/Button';
 import { Splash } from '../shared/ui/Splash';
 import { signIn } from './client';
-import { previewInvite, type InvitePreview } from './invite-preview';
+import { AUTO_ACCEPT_KEY, previewInvite, type InvitePreview } from './invite-preview';
 // Primeira tela de quem abre um convite sem estar logado: o convite e o e-mail a usar, em vez do login genérico.
 export function InviteLanding({ token }: { token: string }) {
   const [invite, setInvite] = useState<InvitePreview | null>(null);
@@ -26,8 +26,10 @@ export function InviteLanding({ token }: { token: string }) {
     setPending(true);
     setError('');
     try {
+      sessionStorage.setItem(AUTO_ACCEPT_KEY, token);
       await signIn({ loginHint: invite.email });
     } catch (e) {
+      sessionStorage.removeItem(AUTO_ACCEPT_KEY);
       setError(e instanceof Error && e.message ? e.message : 'Tente novamente.');
     } finally {
       setPending(false);
