@@ -51,6 +51,13 @@ Deno.serve((req) =>
       if (error) throw error;
       return data;
     },
+    preview: async (tokenHash) => {
+      const { data, error } = await service.rpc('workspace_invite_preview', {
+        p_token_hash: tokenHash,
+      });
+      if (error) throw error;
+      return data;
+    },
     randomToken: () =>
       Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) =>
         n.toString(16).padStart(2, '0'),

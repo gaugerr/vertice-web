@@ -6,6 +6,7 @@ export interface WorkspaceDependencies {
   sign: (actor: string, origin: string, access: Record<string, unknown>) => Promise<string>;
   randomToken: () => string;
   hash: (raw: string) => Promise<string>;
+  preview: (tokenHash: string) => Promise<unknown>;
 }
 const actions = new Set([
   'list',
@@ -67,7 +68,22 @@ export async function workspaceHandler(
     if (Number(req.headers.get('content-length') ?? 0) > 6 * 1024 * 1024)
       return reply(413, { error: 'Operação muito grande.' });
     const token = req.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
-    if (!token) return reply(401, { code: 'unauthorized', error: 'Entre com sua conta Google.' });
+    if (!token) {
+      // Único pedido aceito sem sessão: ver o convite antes do login (token de 256 bits é o segredo).
+      const text = await req.text();
+      let peek: { action?: unknown; input?: { token?: unknown } } | null = null;
+      try {
+        peek = text.length > 2048 ? null : JSON.parse(text);
+      } catch {
+        /* corpo inválido: cai no 401 */
+      }
+      if (peek?.action !== 'preview_invite')
+        return reply(401, { code: 'unauthorized', error: 'Entre com sua conta Google.' });
+      const raw = peek.input?.token;
+      if (typeof raw !== 'string' || !/^[a-f0-9]{64}$/.test(raw))
+        return reply(410, { code: 'invalid_invite', error: 'Convite inválido.' });
+      return reply(200, await deps.preview(await deps.hash(raw)));
+    }
     const actor = await deps.authenticate(token);
     if (!actor)
       return reply(401, {
