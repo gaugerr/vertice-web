@@ -1,6 +1,6 @@
 export const planningViews = ['budget', 'fixed', 'goals'];
 // Telas já migradas para React: o Financeiro antigo não as desenha nem trata seus cliques.
-export const reactViews = ['analysis', 'wealth'];
+export const reactViews = ['overview', 'analysis', 'wealth'];
 export const financeTitles = {
   overview: 'Resumo',
   transactions: 'Lançamentos',

@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 // @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
 import { DemoTransport, DEMO_ACTORS } from '../../../../shared/workspaces/demo.mjs';
@@ -53,7 +53,9 @@ it('monta o Financeiro da preview sobre o espaço da conta (também em StrictMod
   await waitFor(() => expect(tabs.classList.contains('loading')).toBe(false), { timeout: 4000 });
   expect(tabs.hidden).toBe(false);
   expect(container.querySelector<HTMLElement>('#finance-area')!.hidden).toBe(false);
-  expect(container.querySelector('#content')!.textContent).toContain('Vamos começar');
+  // O Resumo é desenhado pelo React; o contêiner do app antigo fica vazio e oculto.
+  expect(container.querySelector('#finance-react-screen')!.textContent).toContain('Vamos começar');
+  expect(container.querySelector<HTMLElement>('#content')!.hidden).toBe(true);
   unmount();
 }, 10000);
 
@@ -114,4 +116,24 @@ it('Análises e Patrimônio saem do app antigo: só o React as desenha, e o app 
   expect(react.hidden).toBe(true);
   expect(react.childElementCount).toBe(0);
   expect(legacy.textContent).toContain('Suas metas');
+}, 10000);
+
+it('o Resumo em React aciona o app antigo: abre o formulário e leva a Orçamento', async () => {
+  const { container } = at('/financeiro', await open());
+  const react = container.querySelector<HTMLElement>('#finance-react-screen')!;
+  await waitFor(() => expect(react.textContent).toContain('Vamos começar'), { timeout: 4000 });
+  fireEvent.click(within(react).getByRole('button', { name: /Novo lançamento/ }));
+  await waitFor(() =>
+    expect(container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(true),
+  );
+  expect(container.querySelector('#financial-dialog-title')!.textContent).toContain('lançamento');
+  fireEvent.click(container.querySelector('#financial-form [data-close]')!);
+  fireEvent.click(within(react).getByRole('button', { name: 'Planejar' }));
+  await waitFor(() =>
+    expect(screen.getByTestId('where').textContent).toBe('/financeiro/planning/budget'),
+  );
+  const legacy = container.querySelector<HTMLElement>('#content')!;
+  await waitFor(() => expect(legacy.hidden).toBe(false));
+  expect(react.hidden).toBe(true);
+  expect(react.childElementCount).toBe(0);
 }, 10000);

@@ -19,6 +19,7 @@ import { today } from '../../../shared/lib/date';
 import { AreaSwitch } from '../components/FinanceEntry';
 import { createFinanceBridge } from '../bridge';
 import { AnalysisScreen } from '../screens/AnalysisScreen';
+import { OverviewScreen } from '../screens/OverviewScreen';
 import { WealthScreen } from '../screens/WealthScreen';
 
 const moreViews = [
@@ -46,6 +47,10 @@ export default function FinanceApp() {
   // O app antigo é dono do store: o React só lê o snapshot publicado e pede ações.
   const [bridge] = useState(createFinanceBridge);
   const snapshot = useSyncExternalStore(bridge.subscribe, bridge.getSnapshot);
+  const goTo = (next: string) => {
+    navigate(pathOf(next));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   const [screen, setScreen] = useState<Element | null>(null);
   useEffect(() => {
     viewRef.current = view;
@@ -141,17 +146,17 @@ export default function FinanceApp() {
         {screen &&
           snapshot &&
           createPortal(
-            view === 'analysis' ? (
-              <AnalysisScreen snapshot={snapshot} todayIso={today()} commands={bridge.commands} />
-            ) : view === 'wealth' ? (
-              <WealthScreen
+            view === 'overview' ? (
+              <OverviewScreen
                 snapshot={snapshot}
                 todayIso={today()}
-                onNavigate={(next) => {
-                  navigate(pathOf(next));
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
+                commands={bridge.commands}
+                onNavigate={goTo}
               />
+            ) : view === 'analysis' ? (
+              <AnalysisScreen snapshot={snapshot} todayIso={today()} commands={bridge.commands} />
+            ) : view === 'wealth' ? (
+              <WealthScreen snapshot={snapshot} todayIso={today()} onNavigate={goTo} />
             ) : null,
             screen,
           )}

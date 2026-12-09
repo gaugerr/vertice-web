@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { FinanceState } from '../../../previews/controle-financeiro/finance-domain.mjs';
 import { createFinanceBridge } from './bridge';
 
-const state = (revision: number) => ({ revision, categories: [] }) as FinanceState;
+const state = (revision: number) =>
+  ({ revision, categories: [], methods: [], entries: [] }) as FinanceState;
 
 describe('createFinanceBridge', () => {
   it('só notifica e troca o snapshot quando estado ou mês mudam', () => {
@@ -38,16 +39,31 @@ describe('createFinanceBridge', () => {
 
   it('encaminha os comandos ao app antigo e ignora-os depois de desanexar', () => {
     const bridge = createFinanceBridge();
-    const attached = { showCategory: vi.fn(), openEntry: vi.fn(), openFixed: vi.fn() };
+    const attached = {
+      showCategory: vi.fn(),
+      openEntry: vi.fn(),
+      openFixed: vi.fn(),
+      newEntry: vi.fn(),
+      newFixed: vi.fn(),
+      payFixed: vi.fn(),
+      showPending: vi.fn(),
+      reviewMonth: vi.fn(),
+    };
     bridge.commands.showCategory('D01');
     bridge.attach(attached);
     bridge.commands.showCategory('D03');
     bridge.commands.openEntry('e1');
     bridge.commands.openFixed('f1');
+    bridge.commands.newEntry();
+    bridge.commands.payFixed('f2');
+    bridge.commands.reviewMonth('2026-10');
     expect(attached.showCategory).toHaveBeenCalledOnce();
     expect(attached.showCategory).toHaveBeenCalledWith('D03');
     expect(attached.openEntry).toHaveBeenCalledWith('e1');
     expect(attached.openFixed).toHaveBeenCalledWith('f1');
+    expect(attached.newEntry).toHaveBeenCalledOnce();
+    expect(attached.payFixed).toHaveBeenCalledWith('f2');
+    expect(attached.reviewMonth).toHaveBeenCalledWith('2026-10');
     bridge.attach(null);
     bridge.commands.openEntry('e2');
     expect(attached.openEntry).toHaveBeenCalledOnce();
