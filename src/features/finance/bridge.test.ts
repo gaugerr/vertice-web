@@ -48,6 +48,8 @@ describe('createFinanceBridge', () => {
       payFixed: vi.fn(),
       showPending: vi.fn(),
       reviewMonth: vi.fn(),
+      notify: vi.fn(),
+      commit: vi.fn(async () => {}),
     };
     bridge.commands.showCategory('D01');
     bridge.attach(attached);
@@ -67,5 +69,26 @@ describe('createFinanceBridge', () => {
     bridge.attach(null);
     bridge.commands.openEntry('e2');
     expect(attached.openEntry).toHaveBeenCalledOnce();
+  });
+
+  it('grava pelo store do app antigo e falha, em vez de ignorar, sem app anexado', async () => {
+    const bridge = createFinanceBridge();
+    const change = vi.fn();
+    await expect(bridge.commands.commit(change, 'ok')).rejects.toThrow('não está disponível');
+    const commit = vi.fn(async () => {});
+    bridge.attach({
+      showCategory: vi.fn(),
+      openEntry: vi.fn(),
+      openFixed: vi.fn(),
+      newEntry: vi.fn(),
+      newFixed: vi.fn(),
+      payFixed: vi.fn(),
+      showPending: vi.fn(),
+      reviewMonth: vi.fn(),
+      notify: vi.fn(),
+      commit,
+    });
+    await bridge.commands.commit(change, 'Salvo.');
+    expect(commit).toHaveBeenCalledWith(change, 'Salvo.');
   });
 });

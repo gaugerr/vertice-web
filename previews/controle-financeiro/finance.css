@@ -101,6 +101,7 @@ textarea {
   overflow: auto;
 }
 #financial-dialog,
+#finance-react-dialog,
 #fixed-detail {
   max-height: calc(100dvh - 30px);
   overflow: auto;
@@ -164,7 +165,8 @@ textarea {
 #financial-dialog .form-grid {
   margin-bottom: 17px;
 }
-#financial-dialog p.muted {
+#financial-dialog p.muted,
+#finance-react-dialog p.muted {
   line-height: 1.8;
   margin: 15px 0;
 }
@@ -184,6 +186,7 @@ textarea {
   line-height: 1.7;
 }
 #financial-dialog .dialog-heading h2,
+#finance-react-dialog .dialog-heading h2,
 #fixed-detail .dialog-heading h2 {
   overflow-wrap: anywhere;
 }

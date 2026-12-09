@@ -9,7 +9,6 @@ import {
 import {
   saveLedgerEntry,
   saveMonthlyLimit,
-  // @ts-expect-error Módulo da preview em JavaScript, sem declaração de tipos.
 } from '../../../../previews/controle-financeiro/finance-ledger.mjs';
 import { OverviewScreen } from './OverviewScreen';
 

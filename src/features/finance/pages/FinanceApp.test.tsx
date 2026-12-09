@@ -118,7 +118,7 @@ it('Análises e Patrimônio saem do app antigo: só o React as desenha, e o app 
   expect(legacy.textContent).toContain('Suas metas');
 }, 10000);
 
-it('o Resumo em React aciona o app antigo: abre o formulário e leva a Orçamento', async () => {
+it('o Resumo em React aciona o app antigo: abre o formulário e leva a Orçamento (também em React)', async () => {
   const { container } = at('/financeiro', await open());
   const react = container.querySelector<HTMLElement>('#finance-react-screen')!;
   await waitFor(() => expect(react.textContent).toContain('Vamos começar'), { timeout: 4000 });
@@ -132,8 +132,40 @@ it('o Resumo em React aciona o app antigo: abre o formulário e leva a Orçament
   await waitFor(() =>
     expect(screen.getByTestId('where').textContent).toBe('/financeiro/planning/budget'),
   );
+  await waitFor(() => expect(react.textContent).toContain('Orçamento por categoria'));
   const legacy = container.querySelector<HTMLElement>('#content')!;
+  expect(legacy.hidden).toBe(true);
+  expect(legacy.childElementCount).toBe(0);
+  // Lançamentos ainda é do app antigo: ele reassume e o contêiner React esvazia.
+  fireEvent.click(container.querySelector('#finance-tabs [data-view="transactions"]')!);
   await waitFor(() => expect(legacy.hidden).toBe(false));
   expect(react.hidden).toBe(true);
   expect(react.childElementCount).toBe(0);
+}, 10000);
+
+it('Orçamento em React grava pelo store único do app antigo e mostra o resultado na própria tela', async () => {
+  const ws = await open();
+  const { container } = at('/financeiro/planning/budget', ws);
+  const react = container.querySelector<HTMLElement>('#finance-react-screen')!;
+  const legacy = container.querySelector<HTMLElement>('#content')!;
+  await waitFor(() => expect(react.textContent).toContain('Orçamento por categoria'), {
+    timeout: 4000,
+  });
+  expect(legacy.hidden).toBe(true);
+  expect(legacy.childElementCount).toBe(0);
+  fireEvent.click(within(react).getByRole('button', { name: 'Ajustar limite mensal' }));
+  // O diálogo é do React: o do app antigo não abre.
+  expect(container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(false);
+  const dialog = container.querySelector<HTMLElement>('#finance-react-dialog')!;
+  fireEvent.change(within(dialog).getByLabelText('Limite (R$)'), { target: { value: '2000' } });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+  await waitFor(() => expect(container.querySelector('#finance-react-dialog')).toBeNull());
+  await waitFor(() =>
+    expect(react.querySelector('.wealth-value')?.textContent).toMatch(/2\.000,00/),
+  );
+  expect(container.querySelector('#toast')!.textContent).toBe('Salvo. Acompanhe a sincronização.');
+  const saved = (await (ws.client as { finance(): Promise<unknown> }).finance()) as {
+    monthlyLimits?: Record<string, number>;
+  };
+  expect(Object.values(saved.monthlyLimits ?? {})).toEqual([200000]);
 }, 10000);

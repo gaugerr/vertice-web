@@ -4,7 +4,6 @@ import {
   emptyState,
   type FinanceState,
 } from '../../../../previews/controle-financeiro/finance-domain.mjs';
-// @ts-expect-error Módulo da preview em JavaScript, sem declaração de tipos.
 import { saveLedgerEntry } from '../../../../previews/controle-financeiro/finance-ledger.mjs';
 import { AnalysisScreen } from './AnalysisScreen';
 import { WealthScreen } from './WealthScreen';

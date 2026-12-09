@@ -4,6 +4,7 @@ export interface FinanceCategory {
   name: string;
   type: 'income' | 'expense';
   color: string;
+  active: boolean;
 }
 export interface FinanceState {
   revision: number;
@@ -12,6 +13,7 @@ export interface FinanceState {
   entries: unknown[];
   fixedAccounts?: unknown[];
   goals?: unknown[];
+  monthlyLimits?: Record<string, number | null>;
   [key: string]: unknown;
 }
 export interface FinanceRow {
@@ -83,3 +85,7 @@ export function saveBudget(
   amount: number | null,
 ): void;
 export function saveFixed(s: FinanceState, fixed: Record<string, unknown>): void;
+export function budgetsFor(s: FinanceState, month: string): Record<string, number>;
+export function copyPreviousBudget(s: FinanceState, month: string): void;
+export function adjacentMonth(month: string, step: number): string | null;
+export function cents(input: string, options?: { allowZero?: boolean }): number;
