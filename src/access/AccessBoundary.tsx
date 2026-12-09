@@ -25,7 +25,7 @@ import { inspectLegacy, migrateLegacy } from './legacy-migration';
 import { Button } from '../shared/ui/Button';
 import { Splash } from '../shared/ui/Splash';
 import { InviteLanding } from './InviteLanding';
-import { INVITE_TOKEN } from './invite-preview';
+import { INVITE_TOKEN, autoAcceptPending } from './invite-preview';
 export function AccessBoundary({ children }: { children: ReactNode }) {
   const state = useAccess();
   const [mounted, setMounted] = useState<Account | null>(null);
@@ -191,14 +191,18 @@ const loadSharedSpace = () => import('../features/workspace/pages/SharedSpacePag
 const SharedSpacePage = lazy(loadSharedSpace);
 // Convidado sem espaço: só a tela do convite, sem listas nem Financeiro.
 function InviteOnlyShell() {
+  // Entrando direto depois do login: sem botão de sair nem tela de convite até o app recarregar no espaço.
+  const [entering, setEntering] = useState(autoAcceptPending);
   return (
     <main id="main" className="main-content">
       <Suspense fallback={<Splash message="Conferindo o convite…" />}>
-        <SharedSpacePage />
+        <SharedSpacePage onEnteringEnd={() => setEntering(false)} />
       </Suspense>
-      <Button variant="secondary" onClick={() => void accessController.logout()}>
-        Sair da conta
-      </Button>
+      {!entering && (
+        <Button variant="secondary" onClick={() => void accessController.logout()}>
+          Sair da conta
+        </Button>
+      )}
     </main>
   );
 }

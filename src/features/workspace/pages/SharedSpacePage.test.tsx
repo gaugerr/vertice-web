@@ -81,6 +81,14 @@ it('quem veio da tela do convite entra direto depois do login, sem clicar de nov
   show(guest, url.pathname + url.search);
   await waitFor(() => expect(guest.select).toHaveBeenCalled());
   expect(sessionStorage.getItem('vertice:invite:auto')).toBeNull();
+  // Até recarregar no espaço, o cartão do convite não pisca de volta.
+  expect(screen.queryByRole('button', { name: 'Entrar no espaço' })).toBeNull();
+});
+
+it('se a entrada direta falha, o erro aparece em vez de ficar carregando', async () => {
+  sessionStorage.setItem('vertice:invite:auto', 'invalido');
+  show(guestWorkspace(2), '/espaco?convite=invalido');
+  expect(await screen.findByRole('button', { name: 'Trocar conta Google' })).toBeTruthy();
 });
 
 it('recusa convidar o próprio e-mail antes de criar o espaço', async () => {

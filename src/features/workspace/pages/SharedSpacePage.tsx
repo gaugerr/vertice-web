@@ -20,7 +20,7 @@ const COPY_AREAS = [
 ] as const;
 const inviteLink = (token: string) => `${location.origin}/espaco?convite=${token}`;
 
-export default function SharedSpacePage() {
+export default function SharedSpacePage({ onEnteringEnd }: { onEnteringEnd?: () => void } = {}) {
   const workspace = useWorkspace();
   if (!workspace)
     return (
@@ -29,10 +29,16 @@ export default function SharedSpacePage() {
         <p>Entre com sua conta para usar espaços compartilhados.</p>
       </section>
     );
-  return <SharedSpace workspace={workspace} />;
+  return <SharedSpace workspace={workspace} onEnteringEnd={onEnteringEnd} />;
 }
 
-function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
+function SharedSpace({
+  workspace,
+  onEnteringEnd,
+}: {
+  workspace: AccountWorkspace;
+  onEnteringEnd?: () => void;
+}) {
   const [params] = useSearchParams();
   const token = params.get('convite');
   const [spaces, setSpaces] = useState<Space[]>(workspace.spaces() as Space[]);
@@ -46,6 +52,10 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
   const [entering, setEntering] = useState(
     () => Boolean(token) && sessionStorage.getItem(AUTO_ACCEPT_KEY) === token,
   );
+  const stopEntering = () => {
+    setEntering(false);
+    onEnteringEnd?.();
+  };
   // Mesmos ids ao repetir a confirmação: o servidor reaproveita o espaço e a cópia.
   const createId = useRef(crypto.randomUUID());
   const operationId = useRef(crypto.randomUUID());
@@ -74,14 +84,17 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
       .request<Invite>('inspect_invite', { token })
       .then(setInvite)
       .catch((error: unknown) => {
-        setEntering(false);
+        stopEntering();
         setInviteError(errorMessage(error));
       });
+    // Confere o convite só quando o espaço ou o token mudam (stopEntering muda a cada render).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspace, token]);
   useEffect(() => {
     if (!entering || !invite) return;
     sessionStorage.removeItem(AUTO_ACCEPT_KEY);
-    void acceptInvite().finally(() => setEntering(false));
+    // Com sucesso o app recarrega no espaço: a tela de carregamento fica até lá, sem mostrar o convite de novo.
+    void acceptInvite().then((ok) => ok || stopEntering());
     // Roda uma vez, quando o convite é conferido.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entering, invite]);
@@ -92,8 +105,10 @@ function SharedSpace({ workspace }: { workspace: AccountWorkspace }) {
     try {
       await action();
       if (done) setMessage(done);
+      return true;
     } catch (error) {
       setMessage(errorMessage(error));
+      return false;
     } finally {
       setBusy(false);
     }

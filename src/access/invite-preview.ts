@@ -7,6 +7,10 @@ export interface InvitePreview {
 export const INVITE_TOKEN = /^[a-f0-9]{64}$/;
 // Guardado ao tocar em "Entrar com o Google": depois do login, aquele convite entra sem pedir de novo.
 export const AUTO_ACCEPT_KEY = 'vertice:invite:auto';
+export function autoAcceptPending(): boolean {
+  const token = new URLSearchParams(window.location.search).get('convite');
+  return Boolean(token) && sessionStorage.getItem(AUTO_ACCEPT_KEY) === token;
+}
 // Convite visto antes do login: o servidor só aceita este pedido sem sessão.
 export async function previewInvite(token: string, signal?: AbortSignal): Promise<InvitePreview> {
   const response = await fetch(workspaceConfig.endpoint, {
