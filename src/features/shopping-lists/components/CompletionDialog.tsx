@@ -147,7 +147,7 @@ function CompletionForm({ review, onClose }: { review: ListReview; onClose: () =
           <Button variant="secondary" disabled={mutation.pending} onClick={close}>
             Continuar comprando
           </Button>
-          <Button type="submit" disabled={mutation.pending || blocked}>
+          <Button type="submit" pending={mutation.pending} disabled={blocked}>
             {mutation.pending
               ? 'Finalizando…'
               : changed

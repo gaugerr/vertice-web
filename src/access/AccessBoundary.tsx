@@ -292,7 +292,11 @@ function LocalTree({ account, allowed, children, onDiscard }: TreeProps) {
               </p>
             )}
             <div className="access-actions">
-              <Button disabled={busy || !migration.canImport} onClick={() => void transfer()}>
+              <Button
+                pending={busy}
+                disabled={!migration.canImport}
+                onClick={() => void transfer()}
+              >
                 {busy ? 'Transferindo…' : 'Confirmar transferência'}
               </Button>
               <Button

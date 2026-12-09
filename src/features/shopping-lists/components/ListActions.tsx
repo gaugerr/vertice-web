@@ -94,7 +94,7 @@ export function ListActions({ list }: { list: ShoppingList }) {
             <Button variant="secondary" disabled={mutation.pending} onClick={() => setAction(null)}>
               Cancelar
             </Button>
-            <Button disabled={mutation.pending} onClick={reopen}>
+            <Button pending={mutation.pending} onClick={reopen}>
               {mutation.pending ? 'Reabrindo…' : 'Confirmar reabertura'}
             </Button>
           </div>

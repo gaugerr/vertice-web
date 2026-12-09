@@ -58,7 +58,7 @@ export function InviteLanding({ token }: { token: string }) {
       {error && <p role="alert">{error}</p>}
       {invite && (
         <div className="access-actions">
-          <Button disabled={pending} onClick={() => void enter()}>
+          <Button pending={pending} onClick={() => void enter()}>
             {pending ? 'Abrindo o Google…' : 'Entrar com o Google'}
           </Button>
         </div>

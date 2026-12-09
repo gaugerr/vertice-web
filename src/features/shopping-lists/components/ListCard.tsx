@@ -96,7 +96,7 @@ export function ListCard({
             >
               Cancelar
             </Button>
-            <Button variant="danger" disabled={mutation.pending} onClick={remove}>
+            <Button variant="danger" pending={mutation.pending} onClick={remove}>
               Excluir lista
             </Button>
           </div>

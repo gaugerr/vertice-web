@@ -119,7 +119,7 @@ export function ListForm({
           <Button variant="secondary" disabled={mutation.pending} onClick={close}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={mutation.pending || readOnly}>
+          <Button type="submit" pending={mutation.pending} disabled={readOnly}>
             {mutation.pending
               ? 'Salvando…'
               : copySource

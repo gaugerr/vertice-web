@@ -153,6 +153,22 @@ textarea {
     background 120ms,
     border-color 120ms;
 }
+/* Indicador de espera dentro do botão (o texto continua, o botão não encolhe). */
+.button-pending::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: button-spin 0.7s linear infinite;
+}
+@keyframes button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 .button-primary {
   background: #b39aff;
   color: #201538;

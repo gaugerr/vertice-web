@@ -64,7 +64,7 @@ export function AccessScreen({
             Abrir minhas listas
           </Link>
         )}
-        <Button disabled={busy || !accessConfigured} onClick={() => void run(signIn)}>
+        <Button pending={busy} disabled={!accessConfigured} onClick={() => void run(signIn)}>
           {state.account ? 'Acessar com outra conta do Google' : 'Entrar com Google'}
         </Button>
         {state.account && (

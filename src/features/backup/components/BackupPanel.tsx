@@ -99,7 +99,7 @@ export function BackupPanel() {
           : 'Salve uma cópia das suas compras. Você também pode importar um backup da versão anterior do Vértice.'}
       </p>
       <div className="backup-actions">
-        <Button disabled={mutation.pending} onClick={exportFile}>
+        <Button pending={mutation.pending} onClick={exportFile}>
           <Download size={18} aria-hidden="true" />
           Exportar backup
         </Button>
@@ -164,7 +164,7 @@ export function BackupPanel() {
             <Button variant="secondary" disabled={mutation.pending} onClick={close}>
               Cancelar
             </Button>
-            <Button disabled={mutation.pending} onClick={restore}>
+            <Button pending={mutation.pending} onClick={restore}>
               {mutation.pending ? 'Restaurando…' : 'Substituir e restaurar'}
             </Button>
           </div>

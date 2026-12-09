@@ -41,7 +41,7 @@ export function BudgetForm({ list, onClose }: { list: ShoppingList; onClose: () 
           <Button variant="secondary" onClick={close} disabled={mutation.pending}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={mutation.pending || readOnly}>
+          <Button type="submit" pending={mutation.pending} disabled={readOnly}>
             {mutation.pending ? 'Salvando…' : 'Salvar orçamento'}
           </Button>
         </div>
