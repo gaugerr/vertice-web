@@ -26,9 +26,11 @@ export function Panel({
 }
 
 const iconPaths = {
-  right: 'm10 6 6 6-6 6',
-  plus: 'M12 5v14M5 12h14',
-  close: 'm6 6 12 12M6 18 18 6',
+  right: ['m10 6 6 6-6 6'],
+  plus: ['M12 5v14M5 12h14'],
+  close: ['m6 6 12 12M6 18 18 6'],
+  edit: ['m16 3 5 5-12 12H4v-5Z', 'm14 5 5 5'],
+  trash: ['M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7'],
 };
 export function Icon({ name }: { name: keyof typeof iconPaths }) {
   return (
@@ -45,7 +47,9 @@ export function Icon({ name }: { name: keyof typeof iconPaths }) {
       aria-hidden="true"
       focusable="false"
     >
-      <path d={iconPaths[name]} />
+      {iconPaths[name].map((d) => (
+        <path key={d} d={d} />
+      ))}
     </svg>
   );
 }
