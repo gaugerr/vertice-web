@@ -1,7 +1,12 @@
 // @vitest-environment node
 import 'fake-indexeddb/auto';
 import { test, expect, afterEach } from 'vitest';
-import { WorkspaceClient, WorkspaceFinanceStore, workspaceDatabase } from './core.mjs';
+import {
+  WorkspaceClient,
+  WorkspaceError,
+  WorkspaceFinanceStore,
+  workspaceDatabase,
+} from './core.mjs';
 import { DemoTransport, DEMO_ACTORS } from './demo.mjs';
 import { financeRows, readFinance, shoppingRows, readShopping } from './mapping.mjs';
 import {
@@ -12,6 +17,8 @@ import {
   monthlyRows,
   saveBudget,
   saveContribution,
+  saveCatalog,
+  saveGoal,
 } from '../../previews/controle-financeiro/finance-domain.mjs';
 import { generateKeyPair, exportJWK, SignJWT } from 'jose';
 import { verifyWorkspaceLease } from './lease.mjs';
@@ -575,4 +582,121 @@ test('ciclo automático ocioso não consulta o servidor; ações explícitas sem
   const before = calls.length;
   await f.a.flush();
   expect(calls.length).toBeGreaterThan(before);
+});
+
+// Falhas do servidor injetadas por ação; o resto segue para o transporte de demonstração.
+function failRequests(client, decide) {
+  const original = client.transport.request;
+  client.transport.request = (action, input) => {
+    const error = decide(action, input);
+    return error ? Promise.reject(error) : original.call(client.transport, action, input);
+  };
+}
+const rejection = () => new WorkspaceError('validation', 'Os dados não puderam ser salvos.');
+const touches = (op, id) => op.changes.some((c) => c.id === id);
+const ops = (client) => client.db.workspaceOutbox.orderBy('createdAt').toArray();
+
+test('recusa permanente do servidor põe só aquela operação em quarentena e a fila segue', async () => {
+  const f = await setup();
+  // Os dois aparelhos começam sincronizados (cadastros padrão já no servidor).
+  await f.a.commitFinance((s) => saveGoal(s, { id: 'base', name: 'Base', target: 1000 }));
+  await f.a.flush();
+  await f.b.pull();
+  let phase = 'offline';
+  failRequests(f.b, (action, input) =>
+    phase === 'offline'
+      ? new WorkspaceError('network', 'Sem conexão.')
+      : action === 'apply' &&
+          (touches(input.operation, 'dup') || touches(input.operation, 'dup-method'))
+        ? rejection()
+        : null,
+  );
+  // Offline: nome repetido de categoria e de forma de pagamento (o servidor tem índice único por nome) e uma meta.
+  await f.a.commitFinance((s) =>
+    saveCatalog(s, 'categories', { id: 'a', name: 'Mercadinho', type: 'expense' }),
+  );
+  await f.a.commitFinance((s) => saveCatalog(s, 'methods', { id: 'a-m', name: 'Vale refeição' }));
+  await f.a.flush();
+  await f.b.commitFinance((s) =>
+    saveCatalog(s, 'categories', { id: 'dup', name: 'Mercadinho', type: 'expense' }),
+  );
+  await f.b.commitFinance((s) =>
+    saveCatalog(s, 'methods', { id: 'dup-method', name: 'Vale refeição' }),
+  );
+  await f.b.commitFinance((s) => saveGoal(s, { id: 'g', name: 'Viagem', target: 100000 }));
+  await f.b.flush();
+  expect((await ops(f.b)).map((o) => o.status)).toEqual(['pending', 'pending', 'pending']);
+
+  phase = 'online';
+  await f.b.flush();
+  const left = await ops(f.b);
+  // Só a meta saiu; as duas recusadas ficam guardadas, com o motivo, sem travar a fila.
+  expect(left.map((o) => o.status)).toEqual(['quarantined', 'quarantined']);
+  expect(left.every((o) => o.rejected.code === 'validation')).toBe(true);
+  await f.a.pull();
+  expect((await f.a.finance()).goals.map((g) => g.id)).toContain('g');
+  const server = await f.a.finance();
+  expect(server.categories.filter((c) => c.name === 'Mercadinho')).toHaveLength(1);
+  expect(server.methods.filter((m) => m.name === 'Vale refeição')).toHaveLength(1);
+  // O usuário é avisado e nada se perde: os dados continuam no aparelho e na cópia de recuperação.
+  expect(await f.b.status()).toBe('Precisa de atenção');
+  expect((await f.b.finance()).categories.some((c) => c.id === 'dup')).toBe(true);
+  expect(JSON.stringify(await f.b.recovery())).toContain('dup-method');
+  expect((await f.b.db.workspaceConflicts.toArray()).map((c) => c.kind)).toEqual([
+    'rejected',
+    'rejected',
+  ]);
+  // Novas gravações esperam a revisão (mesma regra dos conflitos), em vez de se acumularem atrás da recusada.
+  await expect(
+    f.b.commitFinance((s) => saveGoal(s, { id: 'g2', name: 'Casa', target: 1000 })),
+  ).rejects.toMatchObject({ code: 'conflict' });
+
+  // Adotar a versão do servidor guarda a cópia e libera o aparelho.
+  await f.b.discardConflicts();
+  expect(await ops(f.b)).toEqual([]);
+  expect(await f.b.status()).not.toBe('Precisa de atenção');
+  const adopted = await f.b.finance();
+  expect(adopted.categories.some((c) => c.id === 'dup')).toBe(false);
+  expect(adopted.categories.some((c) => c.id === 'a')).toBe(true);
+  expect(JSON.stringify(await f.b.recovery())).toContain('dup-method');
+  await f.b.commitFinance((s) => saveGoal(s, { id: 'g2', name: 'Casa', target: 1000 }));
+  await f.b.flush();
+  await f.a.pull();
+  expect((await f.a.finance()).goals.map((g) => g.id)).toContain('g2');
+});
+
+test('falha temporária (rede ou 503) não quarentena: a operação espera e a ordem é mantida', async () => {
+  const f = await setup();
+  let up = false;
+  failRequests(f.b, (action) =>
+    !up && action === 'apply' ? new WorkspaceError('network', 'Serviço indisponível.') : null,
+  );
+  await f.b.commitFinance((s) => saveGoal(s, { id: 'g1', name: 'Um', target: 1000 }));
+  await f.b.commitFinance((s) => saveGoal(s, { id: 'g2', name: 'Dois', target: 1000 }));
+  await f.b.flush();
+  expect((await ops(f.b)).map((o) => o.status)).toEqual(['pending', 'pending']);
+  expect(await f.b.status()).not.toBe('Precisa de atenção');
+  up = true;
+  await f.b.flush();
+  expect(await ops(f.b)).toEqual([]);
+  await f.a.pull();
+  expect((await f.a.finance()).goals.map((g) => g.id).sort()).toEqual(['g1', 'g2']);
+});
+
+test('conflito de versão continua indo para revisão e não é tratado como recusa', async () => {
+  const f = await setup();
+  await f.a.commitFinance((s) => saveGoal(s, { id: 'g', name: 'Viagem', target: 1000 }));
+  await f.a.flush();
+  await f.b.pull();
+  failRequests(f.b, (action) =>
+    action === 'apply'
+      ? new WorkspaceError('conflict', 'Outra pessoa alterou este registro.')
+      : null,
+  );
+  await f.b.commitFinance((s) => saveGoal(s, { id: 'g', name: 'Viagem 2', target: 2000 }));
+  await f.b.flush();
+  const [op] = await ops(f.b);
+  expect(op.status).toBe('conflict');
+  expect(op.rejected).toBeUndefined();
+  expect(await f.b.status()).toBe('Precisa de atenção');
 });

@@ -111,7 +111,7 @@ async function world() {
   const [a, b] = clients;
   const count = async (sql) => Number(backend.query(sql));
   const cur = backend.query(`select to_char(now() at time zone '${SP}','YYYY-MM')`);
-  return { backend, owner, a, b, space: shared, count, cur, deviceSpace: a.space };
+  return { backend, owner, guest, a, b, space: shared, count, cur, deviceSpace: a.space };
 }
 
 test.skipIf(!process.env.POSTGRES_CONTAINER)(
@@ -215,5 +215,60 @@ test.skipIf(!process.env.POSTGRES_CONTAINER)(
         `select count(*) from public.finance_entries where id='academia:${w.cur}' and planned_amount_cents=9500`,
       ),
     ).toBe(1);
+  },
+);
+
+const input = (w, id = 'academia') => ({
+  workspace_id: w.space.id,
+  generation: w.a.space.generation,
+  operation_id: crypto.randomUUID(),
+  account_id: id,
+  competence_month: w.cur,
+  time_zone: SP,
+});
+// Direto no banco: o serviço HTTP de teste não repassa a mensagem original, só o SQLSTATE.
+const direct = (w, actor, id) =>
+  w.backend.command(actor.uid, 'materialize_fixed_credit', input(w, id));
+const refusal = (promise, code, text) =>
+  expect(promise).rejects.toMatchObject({ code, message: expect.stringContaining(text) });
+const entries = (w) =>
+  w.count(`select count(*) from public.finance_entries where id='academia:${w.cur}'`);
+
+test.skipIf(!process.env.POSTGRES_CONTAINER)(
+  'PostgreSQL: licença revogada do titular bloqueia a materialização, para titular e convidado',
+  async () => {
+    const w = await world();
+    await w.a.commitFinance((s) => saveFixed(s, CREDIT()), undefined, undefined, {
+      materialize: false,
+    });
+    await w.a.flush();
+    w.backend.query(
+      `update public.licenses set status='revoked' where email='titular@exemplo.test'`,
+    );
+    await refusal(direct(w, DEMO_ACTORS[0]), '42501', 'forbidden');
+    await refusal(direct(w, DEMO_ACTORS[1]), '42501', 'forbidden');
+    expect(await entries(w)).toBe(0);
+    // Reativada a licença, a mesma ação volta a funcionar (a recusa não é um bloqueio permanente).
+    w.backend.query(
+      `update public.licenses set status='active' where email='titular@exemplo.test'`,
+    );
+    expect((await w.guest.request('materialize_fixed_credit', input(w))).status).toBe('inserted');
+    expect(await entries(w)).toBe(1);
+  },
+);
+
+test.skipIf(!process.env.POSTGRES_CONTAINER)(
+  'PostgreSQL: espaço inativo bloqueia a materialização, inclusive para o titular',
+  async () => {
+    const w = await world();
+    await w.a.commitFinance((s) => saveFixed(s, CREDIT()), undefined, undefined, {
+      materialize: false,
+    });
+    await w.a.flush();
+    w.backend.query(`update workspace_private.spaces set status='closed' where id='${w.space.id}'`);
+    await refusal(direct(w, DEMO_ACTORS[0]), '42501', 'forbidden');
+    // Convidado de espaço encerrado já não participa dele.
+    await refusal(direct(w, DEMO_ACTORS[1]), '42501', 'removed');
+    expect(await entries(w)).toBe(0);
   },
 );

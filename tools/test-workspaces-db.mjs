@@ -498,6 +498,33 @@ try {
     'Nova casa',
     'owner can create another space after close',
   );
+  // materialize_fixed_credit segue as mesmas regras das demais escritas: espaço ativo e licença ativa do titular.
+  const open = rpc(A, 'list').find((space) => space.kind === 'shared');
+  const materialize = () =>
+    rpc(A, 'materialize_fixed_credit', {
+      workspace_id: open.id,
+      generation: open.generation,
+      operation_id: randomUUID(),
+      account_id: 'sem-conta',
+      competence_month: '2026-12',
+      time_zone: 'UTC',
+    });
+  check(
+    ['not_current', 'not_eligible'].includes(materialize().status),
+    true,
+    'materialize is accepted with active license and space',
+  );
+  sql(`update public.licenses set status='revoked' where user_id='${A}'`);
+  rejected(materialize, '42501');
+  sql(`update public.licenses set status='active' where user_id='${A}'`);
+  check(
+    materialize().status !== undefined,
+    true,
+    'materialize works again after the license returns',
+  );
+  sql(`update workspace_private.spaces set status='closed' where id=${literal(open.id)}`);
+  rejected(materialize, '42501');
+  sql(`update workspace_private.spaces set status='active' where id=${literal(open.id)}`);
   console.log(
     JSON.stringify(
       {
