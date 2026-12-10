@@ -1,5 +1,5 @@
 import { StrictMode } from 'react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 // @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
@@ -9,8 +9,11 @@ import { openAccountWorkspace, type AccountWorkspace } from '../../../access/wor
 import { today } from '../../../shared/lib/date';
 import {
   saveBudget,
+  saveFixed,
   type FinanceState,
 } from '../../../../previews/controle-financeiro/finance-domain.mjs';
+import { saveWallet } from '../../../../previews/controle-financeiro/finance-ledger.mjs';
+import { account } from '../screens/fixedFixture';
 import FinanceApp from './FinanceApp';
 
 // jsdom não implementa matchMedia.
@@ -351,3 +354,200 @@ it('Contas fixas em React: cadastro, pagamento e os diálogos também servem às
   saved = await client.finance();
   expect(Object.values(saved.occurrences).filter((o) => o.payment)).toHaveLength(0);
 }, 20000);
+
+describe('Contas em React, com o store real', () => {
+  type Saved = {
+    wallets?: { id: string; name: string; openingBalance: number; active: boolean }[];
+    moves?: { amount: number; fromWalletId: string; toWalletId: string }[];
+    occurrences: Record<string, { payment?: { history?: { walletId?: string }[] } }>;
+  };
+  const clientOf = (ws: AccountWorkspace) =>
+    ws.client as {
+      finance(): Promise<Saved>;
+      commitFinance(change: (state: FinanceState) => void): Promise<unknown>;
+    };
+  const type = (root: HTMLElement, label: string, value: string) =>
+    fireEvent.change(within(root).getByLabelText(label), { target: { value } });
+  const money = (root: HTMLElement) =>
+    root.querySelector('.wealth-value')!.textContent!.replace(/\s/g, ' ');
+
+  it('cadastra contas, transfere e desfaz; os dados persistem em centavos e sobrevivem a recarregar', async () => {
+    const ws = await open();
+    const client = clientOf(ws);
+    const first = at('/financeiro/more/wallets', ws);
+    const react = first.container.querySelector<HTMLElement>('#finance-react-screen')!;
+    const legacy = first.container.querySelector<HTMLElement>('#content')!;
+    await waitFor(() => expect(react.textContent).toContain('Cadastre sua primeira conta'), {
+      timeout: 4000,
+    });
+    expect(legacy.hidden).toBe(true);
+    expect(legacy.childElementCount).toBe(0);
+    // Esta tela não tem o botão "Novo ..." da barra nem o seletor de mês: continuam do app antigo.
+    expect(first.container.querySelector<HTMLElement>('#new-entry')!.hidden).toBe(true);
+    expect(first.container.querySelector<HTMLElement>('#finance-area .toolbar')!.hidden).toBe(true);
+
+    for (const [name, amount] of [
+      ['Corrente', '1000,50'],
+      ['Poupança', '0'],
+    ]) {
+      fireEvent.click(within(react).getByRole('button', { name: /Nova conta/ }));
+      const dialog = first.container.querySelector<HTMLElement>('#finance-react-dialog')!;
+      expect(first.container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(false);
+      type(dialog, 'Nome', name);
+      type(dialog, 'Saldo inicial (R$)', amount);
+      type(dialog, 'Data do saldo inicial', '2026-01-01');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+      await waitFor(() =>
+        expect(first.container.querySelector('#finance-react-dialog')).toBeNull(),
+      );
+    }
+    await waitFor(() => expect(react.querySelectorAll('.wealth-value')).toHaveLength(2));
+    expect(first.container.querySelector('#toast')!.textContent).toBe(
+      'Salvo. Acompanhe a sincronização.',
+    );
+
+    fireEvent.click(within(react).getByRole('button', { name: 'Transferir' }));
+    let dialog = first.container.querySelector<HTMLElement>('#finance-react-dialog')!;
+    // A ordem das contas é a do estado lido do espaço; por isso tudo é procurado pelo nome.
+    let saved = await client.finance();
+    const id = Object.fromEntries(saved.wallets!.map((w) => [w.name, w.id]));
+    type(dialog, 'De', id['Corrente']);
+    type(dialog, 'Para', id['Poupança']);
+    type(dialog, 'Valor (R$)', '200,25');
+    type(dialog, 'Data', '2026-06-01');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(first.container.querySelector('#finance-react-dialog')).toBeNull());
+    await waitFor(() => expect(react.textContent).toContain('Transferência'));
+
+    saved = await client.finance();
+    expect(saved.wallets!.map((w) => [w.name, w.openingBalance]).sort()).toEqual([
+      ['Corrente', 100050],
+      ['Poupança', 0],
+    ]);
+    expect(saved.moves).toEqual([
+      expect.objectContaining({
+        amount: 20025,
+        fromWalletId: id['Corrente'],
+        toWalletId: id['Poupança'],
+      }),
+    ]);
+    const balance = (root: HTMLElement, name: string) =>
+      money(within(root).getByRole('heading', { name }).closest('section') as HTMLElement);
+    expect([balance(react, 'Corrente'), balance(react, 'Poupança')]).toEqual([
+      'R$ 800,25',
+      'R$ 200,25',
+    ]);
+
+    // Recarregar: a tela é montada de novo sobre o mesmo espaço e mostra o mesmo estado.
+    first.unmount();
+    const second = at('/financeiro/more/wallets', ws);
+    const again = second.container.querySelector<HTMLElement>('#finance-react-screen')!;
+    await waitFor(() => expect(again.querySelectorAll('.wealth-value')).toHaveLength(2), {
+      timeout: 4000,
+    });
+    expect([balance(again, 'Corrente'), balance(again, 'Poupança')]).toEqual([
+      'R$ 800,25',
+      'R$ 200,25',
+    ]);
+
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    fireEvent.click(within(again).getByRole('button', { name: 'Desfazer' }));
+    await waitFor(() =>
+      expect(second.container.querySelector('#toast')!.textContent).toBe('Movimento desfeito.'),
+    );
+    saved = await client.finance();
+    expect(saved.moves ?? []).toEqual([]);
+    await waitFor(() => expect(balance(again, 'Corrente')).toBe('R$ 1.000,50'));
+    expect(balance(again, 'Poupança')).toBe('R$ 0,00');
+
+    const savings = within(again)
+      .getByRole('heading', { name: 'Poupança' })
+      .closest('section') as HTMLElement;
+    fireEvent.click(within(savings).getByRole('button', { name: 'Arquivar' }));
+    await waitFor(() => expect(savings.textContent).toContain('Arquivada'));
+    expect((await client.finance()).wallets!.find((w) => w.name === 'Poupança')!.active).toBe(
+      false,
+    );
+  }, 25000);
+
+  it('um pagamento de conta fixa com conta vinculada reduz o saldo na tela de Contas', async () => {
+    const ws = await open();
+    const client = clientOf(ws);
+    const month = today().slice(0, 7);
+    await client.commitFinance((s) => {
+      saveWallet(s, {
+        id: 'w1',
+        name: 'Corrente',
+        openingBalance: 100000,
+        openingDate: `${month}-01`,
+        active: true,
+      });
+      saveFixed(
+        s,
+        account({ id: 'rent', name: 'Aluguel', amount: 30000, startMonth: month, from: month }),
+      );
+    });
+    const view = at('/financeiro/planning/fixed', ws);
+    const react = view.container.querySelector<HTMLElement>('#finance-react-screen')!;
+    await waitFor(() => expect(react.querySelector('article.transaction')).not.toBeNull(), {
+      timeout: 4000,
+    });
+    fireEvent.click(
+      within(react.querySelector('article.transaction details')! as HTMLElement).getByRole(
+        'button',
+        { name: /Pagar/ },
+      ),
+    );
+    const dialog = view.container.querySelector<HTMLElement>('#finance-react-dialog')!;
+    fireEvent.change(within(dialog).getByLabelText('Debitar da conta'), {
+      target: { value: 'w1' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Pagar R\$\s300,00/ }));
+    await waitFor(() => expect(view.container.querySelector('#finance-react-dialog')).toBeNull());
+    expect(
+      (await client.finance()).occurrences[`rent:${month}`].payment!.history![0].walletId,
+    ).toBe('w1');
+    // A data do pagamento é hoje; a data do saldo inicial é o dia 1: o pagamento entra no saldo.
+    fireEvent.click(screen.getByRole('link', { name: 'Contas' }));
+    await waitFor(() => expect(react.textContent).toContain('Saldo atual'));
+    expect(
+      money(react.querySelector('section.panel .wealth-value')!.parentElement as HTMLElement),
+    ).toBe('R$ 700,00');
+  }, 20000);
+
+  it('com o diálogo de conta aberto, uma alteração concorrente do mesmo registro não é sobrescrita em silêncio', async () => {
+    const ws = await open();
+    const client = clientOf(ws);
+    await client.commitFinance((s) =>
+      saveWallet(s, {
+        id: 'w1',
+        name: 'Corrente',
+        openingBalance: 0,
+        openingDate: '2026-01-01',
+        active: true,
+      }),
+    );
+    const { container } = at('/financeiro/more/wallets', ws);
+    const react = container.querySelector<HTMLElement>('#finance-react-screen')!;
+    await waitFor(() => expect(react.textContent).toContain('Corrente'), { timeout: 4000 });
+    fireEvent.click(within(react).getByRole('button', { name: 'Editar' }));
+    const dialog = container.querySelector<HTMLElement>('#finance-react-dialog')!;
+
+    // Outro dispositivo renomeia a mesma conta enquanto o formulário está aberto.
+    await client.commitFinance((s) => {
+      s.wallets!.find((w) => w.id === 'w1')!.name = 'Conta do casal';
+    });
+    await waitFor(() =>
+      expect(container.querySelector('#toast')!.textContent).toBe(
+        'O financeiro mudou. Revise antes de salvar.',
+      ),
+    );
+    expect(react.textContent).toContain('Corrente');
+    type(dialog, 'Nome', 'Meu nome');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole('alert').textContent).toContain('Este registro foi alterado'),
+    );
+    expect((await client.finance()).wallets![0].name).toBe('Conta do casal');
+  }, 20000);
+});
