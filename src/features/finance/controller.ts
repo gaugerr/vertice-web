@@ -1,7 +1,7 @@
 import type { FinanceState } from '../../../previews/controle-financeiro/finance-domain.mjs';
 
 // Dono do único WorkspaceFinanceStore do Financeiro montado: carrega, grava, restaura e
-// reage às mudanças do espaço. Não toca no DOM; o shell (app.js) só assina `subscribe` e `subscribeToast`.
+// reage às mudanças do espaço. Não toca no DOM; o `FinanceApp` assina `subscribe` e `subscribeToast`.
 export const TOAST_MS = 3800;
 export const CHANGED_MESSAGE = 'O financeiro mudou. Revise antes de salvar.';
 

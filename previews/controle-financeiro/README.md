@@ -1,5 +1,4 @@
-> **Preview desligada em 07/12/2026.** Este diretório guarda o domínio do Financeiro, o controlador `app.js`
-> (store único, shell e ponte), o CSS e `partials/`. As telas são React em `src/features/finance/` (ver
+> **Preview desligada em 07/12/2026.** Este diretório guarda o domínio do Financeiro, o CSS e os tipos. As telas, o shell e o controlador (store único) são React em `src/features/finance/` (ver
 > `docs/INTEGRACAO-FINANCEIRO.md`) e o app principal as monta em `src/features/finance/pages/FinanceApp.tsx`.
 > Casca, iframe de compras, build e checks de navegador da preview estão no histórico (commit `98db566`).
 > Trechos abaixo que citam `shell.js`, `shopping.tsx`, `build.mjs` ou o projeto Pages descrevem a preview antiga.
@@ -48,7 +47,7 @@ montado durante a troca de área para preservar rascunhos. Nenhuma transferênci
 - Resumo, lançamentos e orçamento usam as mesmas ocorrências mensais para evitar contagem duplicada. O saldo do resumo é da competência, sem representar um saldo bancário.
 
 Os cadastros, regras e armazenamento estão separados em `finance-domain.mjs`,
-`finance-store.mjs`, `finance-backup.mjs` e `app.js` para facilitar alterações futuras.
+`finance-store.mjs`, `finance-backup.mjs` e `src/features/finance/controller.ts` para facilitar alterações futuras.
 Não há cartões nem faturas. Parcelas e repetições mensais são geradas como lançamentos comuns.
 
 ## Melhorias com uso simples

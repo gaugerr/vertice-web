@@ -60,6 +60,6 @@ Metas são independentes. Preservar totals/expense/balance legados e o protocolo
 não migrar dados para alterar a apresentação. Métodos de pagamento/data visíveis;
 crédito é uma forma de pagamento comum. Configurações adicionais preservam séries/vínculos.
 
-Padrões visuais compartilhados ficam em ui.css; ícones SVG em ui.mjs. Preservar
+Padrões visuais compartilhados ficam em ui.css; ícones SVG em `src/features/finance/screens/Panel.tsx`. Preservar
 a cópia desses dois arquivos para raiz e /staging/ no build. Validação visual e
 interações: shared/workspaces/visual-browser-check.mjs com dados locais isolados.

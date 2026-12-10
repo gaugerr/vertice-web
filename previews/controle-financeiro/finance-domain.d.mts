@@ -212,3 +212,5 @@ export function saveCatalog(
   item: { id: string; name: string; type?: string },
 ): void;
 export function toggleCatalog(s: FinanceState, kind: 'categories' | 'methods', id: string): void;
+
+export function validMonth(month: string): boolean;
