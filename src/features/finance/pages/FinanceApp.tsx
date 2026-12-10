@@ -17,6 +17,7 @@ import dialogs from '../../../../previews/controle-financeiro/partials/finance-d
 import { today } from '../../../shared/lib/date';
 import { AreaSwitch } from '../components/FinanceEntry';
 import { createFinanceBridge } from '../bridge';
+import type { FinanceClient, FinanceController } from '../controller';
 import { AnalysisScreen } from '../screens/AnalysisScreen';
 import { BudgetScreen } from '../screens/BudgetScreen';
 import { CatalogDialog } from '../screens/CatalogDialog';
@@ -93,18 +94,23 @@ export default function FinanceApp() {
     compact.addEventListener('change', placeNewEntry);
     const abort = new AbortController();
     let stop: (() => void) | undefined;
+    let controller: FinanceController | undefined;
     void Promise.all([
       // @ts-expect-error Módulo da preview em JavaScript, sem declaração de tipos.
       import('../../../../previews/controle-financeiro/app.js'),
       // @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
       import('../../../../shared/workspaces/core.mjs'),
-    ]).then(async ([{ mountFinance }, { WorkspaceFinanceStore }]) => {
-      const off = await mountFinance({
-        open: async () => client,
+      import('../controller'),
+    ]).then(async ([{ mountFinance }, { WorkspaceFinanceStore }, controllerModule]) => {
+      // Um controlador (e um store) por montagem: o cleanup o descarta, inclusive no StrictMode.
+      if (abort.signal.aborted) return;
+      controller = new controllerModule.FinanceController({
+        client: client as unknown as FinanceClient,
         FinanceStore: WorkspaceFinanceStore,
-        signal: abort.signal,
-        bridge,
+        // Qualquer diálogo das telas só existe dentro de `.finance-root` enquanto está aberto.
+        hasOpenDialog: () => Boolean(document.querySelector('.finance-root dialog[open]')),
       });
+      const off = await mountFinance({ controller, signal: abort.signal, bridge });
       if (abort.signal.aborted) off?.();
       else {
         stop = off;
@@ -121,6 +127,7 @@ export default function FinanceApp() {
       abort.abort();
       compact.removeEventListener('change', placeNewEntry);
       stop?.();
+      controller?.dispose();
     };
   }, [client, bridge]);
   // `?cadastro=categories|methods` (vindo da gaveta) abre o cadastro quando o Financeiro estiver pronto.
