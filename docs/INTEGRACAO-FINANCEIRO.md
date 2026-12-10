@@ -125,11 +125,12 @@ tela, sem reescrever o domínio (`finance-domain.mjs`) nem mudar regras, persist
 e o novo convivem; cada tela migrada sai do fluxo antigo.
 
 **Persistência:** continua `WorkspaceFinanceStore` sobre o cliente do espaço (`useWorkspaceClient()`), com estado
-JSON único e `revision`. Não usa Dexie nem `ShoppingRepository`. Há uma só instância do store, dona do `app.js`.
+JSON único e `revision`. Não usa Dexie nem `ShoppingRepository`. Há uma só instância do store, dona do `FinanceController` (`src/features/finance/controller.ts`).
 
 **Ponte (`src/features/finance/bridge.ts`):** o app antigo continua dono do estado e do mês; o React só lê.
 
-- `FinanceApp` cria a ponte e a passa a `mountFinance({ bridge })`.
+- `FinanceApp` cria a ponte e, por montagem, um `FinanceController`; passa os dois a `mountFinance({ controller, signal, bridge })` e o descarta (`dispose`) no cleanup.
+- **`FinanceController`** (TypeScript, sem DOM): cria o único `WorkspaceFinanceStore`, carrega (`load`, com `loadError`), grava (`transact`), restaura (`restore`, `previousBackup`), guarda o toast (`toast`, `subscribeToast`) e acompanha `client.onChange`: com qualquer `.finance-root dialog[open]` (`hasOpenDialog`) só avisa; sem diálogo, recarrega e notifica `subscribe`. O `app.js` só desenha o shell e assina o controlador. `dispose` cancela o ouvinte, o temporizador e as gravações que terminam depois; no StrictMode a primeira montagem é descartada antes da segunda criar o seu controlador.
 - A cada `render()`, o `app.js` chama `bridge.publish({ state, month })`. O snapshot é congelado e só troca
   quando `state` ou `month` mudam; sem espaço carregado, publica `null`.
 - O React lê com `useSyncExternalStore(bridge.subscribe, bridge.getSnapshot)` em `FinanceApp` e passa o snapshot

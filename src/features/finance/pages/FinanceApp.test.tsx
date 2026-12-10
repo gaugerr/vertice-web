@@ -187,6 +187,19 @@ it('Orçamento em React grava pelo store único do app antigo e mostra o resulta
   expect(Object.values(saved.monthlyLimits ?? {})).toEqual([200000]);
 }, 10000);
 
+it('no StrictMode fica um único ouvinte do espaço e o unmount o remove', async () => {
+  const ws = await open();
+  const listeners = (ws.client as unknown as { listeners: Set<unknown> }).listeners;
+  const base = listeners.size;
+  const { container, unmount } = at('/financeiro', ws);
+  await waitFor(() =>
+    expect(container.querySelector('#finance-react-screen')?.textContent).toBeTruthy(),
+  );
+  expect(listeners.size).toBe(base + 1);
+  unmount();
+  expect(listeners.size).toBe(base);
+});
+
 it('com um diálogo React aberto, a alteração concorrente não recarrega a tela: avisa e o conflito aparece ao salvar', async () => {
   const ws = await open();
   const client = ws.client as {

@@ -1,13 +1,13 @@
 import { icon, hydrateIcons } from './ui.mjs';
 import { planningViews, reactViews, financeGroup } from './finance-navigation.mjs';
 import { validMonth } from './finance-domain.mjs';
-// Monta o Financeiro sobre o DOM já presente (casca da preview ou rota do app principal).
-// `open` devolve o cliente do espaço; `FinanceStore` é injetado para não acoplar este arquivo
-// ao empacotamento. `signal` cancela a montagem se a tela sair antes dos dados chegarem.
+// Monta o shell do Financeiro sobre o DOM já presente (rota do app principal).
+// `controller` (FinanceController) é dono do único store, do estado e do toast; este arquivo só
+// desenha o shell. `signal` cancela a montagem se a tela sair antes dos dados chegarem.
 // `bridge` (opcional) liga as telas já migradas para React: recebe o snapshot somente leitura
 // (`publish`) a cada render e os comandos que elas podem pedir (`attach`).
 // Devolve a função que remove os ouvintes globais.
-export async function mountFinance({ open, FinanceStore, signal, bridge }) {
+export async function mountFinance({ controller, signal, bridge }) {
   const unsubscribers = [];
   const listen = (target, type, fn) => {
     target.addEventListener(type, fn);
@@ -27,20 +27,10 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     new Date((m || month) + '-15T12:00:00')
       .toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
       .replace(/^./, (c) => c.toUpperCase());
-  let store,
-    workspaceClient,
-    state,
-    loadError = '';
   // Tempo mínimo do esqueleto: evita piscar quando os dados chegam quase na hora.
   const SKELETON_MIN_MS = 600;
   const loadStarted = performance.now();
-  try {
-    workspaceClient = await open();
-    store = new FinanceStore(workspaceClient);
-    state = await store.load();
-  } catch (e) {
-    loadError = e.message || 'O armazenamento do navegador está indisponível. Nada foi apagado.';
-  }
+  await controller.load();
   await new Promise((r) =>
     setTimeout(r, Math.max(0, SKELETON_MIN_MS - (performance.now() - loadStarted))),
   );
@@ -60,19 +50,13 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     analysis: ['Análises', 'Como o mês se move, por categoria e pelo comparativo com o anterior.'],
     wealth: ['Patrimônio', 'Investimentos e metas, sem estimar seu patrimônio total.'],
   };
-  function toast(message) {
-    $('#toast').textContent = message;
-    $('#toast').classList.add('visible');
-    clearTimeout(toast.timer);
-    toast.timer = setTimeout(() => $('#toast').classList.remove('visible'), 3800);
-  }
-  async function transact(action, message) {
-    state = await store.commit(action);
-    // A gravação pode terminar depois de a tela sair (as telas em React também gravam por aqui).
-    if (signal?.aborted) return;
-    render();
-    if (message) toast(message);
-  }
+  const toast = (message) => controller.toast(message);
+  unsubscribers.push(
+    controller.subscribeToast((message) => {
+      if (message !== null) $('#toast').textContent = message;
+      $('#toast').classList.toggle('visible', message !== null);
+    }),
+  );
   function panel(title, subtitle, body, action = '') {
     return `<section class="panel"><div class="panel-heading"><div><h2>${title}</h2>${subtitle ? `<p class="panel-subtitle">${subtitle}</p>` : ''}</div>${action}</div>${body}</section>`;
   }
@@ -80,11 +64,11 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     return panel(
       'Seus dados foram preservados',
       'O financeiro está indisponível até a leitura ou gravação ser restabelecida.',
-      `<p class="error">${esc(loadError)}</p><div class="recovery-actions"><button class="secondary" id="download-preserved">Baixar dados preservados</button><button class="primary" id="retry-load">Tentar novamente</button></div><p class="muted">Não limpe os dados do site. As listas de compras continuam separadas.</p>`,
+      `<p class="error">${esc(controller.loadError)}</p><div class="recovery-actions"><button class="secondary" id="download-preserved">Baixar dados preservados</button><button class="primary" id="retry-load">Tentar novamente</button></div><p class="muted">Não limpe os dados do site. As listas de compras continuam separadas.</p>`,
     );
   }
   function render() {
-    bridge?.publish(loadError ? null : { state, month });
+    bridge?.publish(controller.loadError ? null : { state: controller.state, month });
     window.dispatchEvent(new CustomEvent('vertice:finance-view', { detail: { view } }));
     hydrateIcons();
     $('#finance-area').dataset.view = view;
@@ -105,7 +89,7 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       view === 'fixed' ? 'Nova conta fixa' : view === 'goals' ? 'Nova meta' : 'Novo lançamento';
     $('#new-entry').innerHTML = icon('plus') + `<span class="btn-label">${newEntryLabel}</span>`;
     $('#new-entry').setAttribute('aria-label', newEntryLabel);
-    $('#new-entry').disabled = Boolean(loadError);
+    $('#new-entry').disabled = Boolean(controller.loadError);
     document.querySelectorAll('#finance-tabs [data-view]').forEach((b) => {
       b.classList.toggle('active', b.dataset.view === financeGroup(view));
       if (b.dataset.view === financeGroup(view)) b.setAttribute('aria-current', 'page');
@@ -113,10 +97,10 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     });
     // Telas em React ficam no próprio contêiner; o app antigo não as desenha. Com erro de
     // carregamento, o aviso do app antigo continua valendo para todas as telas.
-    const react = reactViews.includes(view) && !loadError;
+    const react = reactViews.includes(view) && !controller.loadError;
     $('#content').hidden = react;
     $('#finance-react-screen').hidden = !react;
-    if (loadError) {
+    if (controller.loadError) {
       $('#content').innerHTML = errorPage();
       return;
     }
@@ -127,10 +111,9 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
   }
   async function downloadPreserved() {
     try {
-      if (!workspaceClient) throw Error('Entre no espaço para recuperar seus registros.');
       downloadJson(
         'vertice-recuperacao-do-espaco.json',
-        JSON.stringify(await workspaceClient.recovery(), null, 2),
+        JSON.stringify(await controller.recovery(), null, 2),
       );
     } catch (error) {
       toast(error.message);
@@ -199,40 +182,16 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       openTransactions({ status: 'pending' });
     },
     notify: (message) => toast(message),
-    restore: async (imported) => {
-      state = await store.restore(imported);
-      render();
-    },
-    previousBackup: async () =>
-      (await workspaceClient?.db.workspaceMeta.get('finance-before-restore'))?.value ?? null,
-    commit: (change, message) => transact(change, message),
+    restore: (imported) => controller.restore(imported),
+    previousBackup: () => controller.previousBackup(),
+    commit: (change, message) => controller.transact(change, message),
   });
   unsubscribers.push(() => {
     bridge?.attach(null);
     bridge?.publish(null);
-    // Sem isto, sair da tela logo após um aviso deixa o temporizador buscando um #toast que já não existe.
-    clearTimeout(toast.timer);
   });
+  unsubscribers.push(controller.subscribe(render));
   render();
-
-  unsubscribers.push(
-    workspaceClient?.onChange(async () => {
-      try {
-        const next = await workspaceClient.finance();
-        if (signal?.aborted || next.revision === state?.revision) return;
-        // Qualquer diálogo aberto das telas (todos são montados dentro do `.finance-root` só enquanto abertos).
-        if ($('.finance-root dialog[open]')) {
-          toast('O financeiro mudou. Revise antes de salvar.');
-          return;
-        }
-        state = await store.load();
-        if (signal?.aborted) return;
-        render();
-      } catch (error) {
-        if (!signal?.aborted) toast(error.message);
-      }
-    }),
-  );
 
   // Native details keep action menus keyboard accessible without a menu framework.
   listen(document, 'keydown', (e) => {
