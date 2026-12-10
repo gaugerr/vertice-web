@@ -407,7 +407,7 @@ describe('Contas em React, com o store real', () => {
     );
 
     fireEvent.click(within(react).getByRole('button', { name: 'Transferir' }));
-    let dialog = first.container.querySelector<HTMLElement>('#finance-react-dialog')!;
+    const dialog = first.container.querySelector<HTMLElement>('#finance-react-dialog')!;
     // A ordem das contas é a do estado lido do espaço; por isso tudo é procurado pelo nome.
     let saved = await client.finance();
     const id = Object.fromEntries(saved.wallets!.map((w) => [w.name, w.id]));
