@@ -12,6 +12,7 @@ import { today } from '../../../shared/lib/date';
 import type { FinanceCommands, FinanceSnapshot } from '../bridge';
 import { FinanceDialog } from './FinanceDialog';
 import { dateName, decimal, money } from './format';
+import { Field } from './Field';
 import { Icon, Panel } from './Panel';
 
 type Commands = Pick<FinanceCommands, 'commit' | 'notify'>;
@@ -192,26 +193,6 @@ function GoalCard({
         Ver aportes
       </button>
     </article>
-  );
-}
-
-function Field({
-  label,
-  name,
-  value = '',
-  type = 'text',
-  ...rest
-}: {
-  label: string;
-  name: string;
-  value?: string;
-  type?: string;
-} & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'name' | 'type' | 'defaultValue'>) {
-  return (
-    <label className={`field-${name}`}>
-      {label}
-      <input name={name} type={type} defaultValue={value} {...rest} />
-    </label>
   );
 }
 

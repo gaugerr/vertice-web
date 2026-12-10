@@ -987,11 +987,13 @@ footer {
   min-width: 126px;
 }
 #entry-category,
-#entry-method {
+#entry-method,
+.catalog-field {
   position: relative;
 }
 #entry-category > label,
-#entry-method > label {
+#entry-method > label,
+.catalog-field > label {
   display: block;
 }
 .form-fields .manage-link {

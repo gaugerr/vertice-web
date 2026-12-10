@@ -147,6 +147,13 @@ JSON único e `revision`. Não usa Dexie nem `ShoppingRepository`. Há uma só i
   concorrentes (só avisa), para o store acusar conflito ao salvar em vez de sobrescrever.
 - **Botão da barra:** "Nova meta" (e os demais "Novo ...") é do app antigo. Para uma tela em React, o `app.js` chama
   `bridge.requestNew()` e a tela se inscreve com `bridge.onNew(...)`.
+- **Diálogos de contas fixas:** são do React e ficam sempre montados (`FixedDialogs.tsx`, dentro de `.finance-root`,
+  fora do contêiner que o app antigo esconde), porque várias telas os abrem: Resumo e Análises pelos comandos
+  `payFixed`/`openFixed`/`newFixed`, e o menu das linhas em Lançamentos (ainda do app antigo) por
+  `bridge.requestFixed(...)`. O pedido leva o mês da tela no momento do clique. A ponte atende esses pedidos
+  sozinha (`bridge.onFixed`); o app antigo não participa.
+- **Linha de lançamento:** `TransactionRow.tsx` é a linha do app antigo; o menu "Mais ações" recebe os itens por
+  `actions`. Hoje só traz os de conta fixa; Lançamentos acrescentará os de lançamento avulso.
 
 **Renderização:** as telas em `reactViews` (`finance-navigation.mjs`) são desenhadas por portal em
 `#finance-react-screen`, contêiner que o app antigo nunca escreve. Ao entrar numa delas, o `render()` antigo
@@ -155,16 +162,17 @@ formulário ou diálogo ainda abre os do app antigo (`#financial-dialog`) via `c
 
 **Telas migradas**
 
-| Tela       | Rota                          | Arquivo                                           |
-| ---------- | ----------------------------- | ------------------------------------------------- |
-| Resumo     | `/financeiro`                 | `src/features/finance/screens/OverviewScreen.tsx` |
-| Orçamento  | `/financeiro/planning/budget` | `src/features/finance/screens/BudgetScreen.tsx`   |
-| Metas      | `/financeiro/planning/goals`  | `src/features/finance/screens/GoalsScreen.tsx`    |
-| Análises   | `/financeiro/analysis`        | `src/features/finance/screens/AnalysisScreen.tsx` |
-| Patrimônio | `/financeiro/more/wealth`     | `src/features/finance/screens/WealthScreen.tsx`   |
+| Tela         | Rota                          | Arquivo                                                |
+| ------------ | ----------------------------- | ------------------------------------------------------ |
+| Resumo       | `/financeiro`                 | `src/features/finance/screens/OverviewScreen.tsx`      |
+| Orçamento    | `/financeiro/planning/budget` | `src/features/finance/screens/BudgetScreen.tsx`        |
+| Metas        | `/financeiro/planning/goals`  | `src/features/finance/screens/GoalsScreen.tsx`         |
+| Contas fixas | `/financeiro/planning/fixed`  | `src/features/finance/screens/FixedAccountsScreen.tsx` |
+| Análises     | `/financeiro/analysis`        | `src/features/finance/screens/AnalysisScreen.tsx`      |
+| Patrimônio   | `/financeiro/more/wealth`     | `src/features/finance/screens/WealthScreen.tsx`        |
 
-Lançamentos, Contas fixas, Contas, Cadastros e Backup seguem no app antigo. Próxima: Contas fixas.
-Ordem prevista: Contas fixas, Contas, Cadastros, Lançamentos (com o formulário), Backup; `app.js`,
+Lançamentos, Contas, Cadastros e Backup seguem no app antigo. Próxima: Contas.
+Ordem prevista: Contas, Cadastros, Lançamentos (com o formulário), Backup; `app.js`,
 `partials/` e o CSS antigo só saem depois da última. O painel "Orçamento mensal" é um só
 (`MonthlyBudget.tsx`), usado no Resumo e no Orçamento, a partir de `overviewData`. Valores são centavos inteiros
 (`cents()` do domínio, a partir de texto); o Financeiro não usa big.js, que é das Compras.
@@ -173,7 +181,7 @@ Ordem prevista: Contas fixas, Contas, Cadastros, Lançamentos (com o formulário
 acrescente ali as funções que ela importar.
 
 **Bundle (com espaços ligados, como em produção):** chunk inicial 224,9 KiB (inalterado). Total: 286,9 KiB antes das
-telas, 288,4 com Análises e Patrimônio, 289,4 com o Resumo, 289,9 com o Orçamento, 290,6 com as Metas. O build local sem espaços não inclui `FinanceApp`: meça com `VITE_WORKSPACES=1` e `VITE_WORKSPACE_PUBLIC_JWK`.
+telas, 288,4 com Análises e Patrimônio, 289,4 com o Resumo, 289,9 com o Orçamento, 290,6 com as Metas, 292,5 com as Contas fixas. O build local sem espaços não inclui `FinanceApp`: meça com `VITE_WORKSPACES=1` e `VITE_WORKSPACE_PUBLIC_JWK`.
 
 **Pendências:** o CSS antigo segue inteiro; o `e2e-hosted` não foi rodado.
 

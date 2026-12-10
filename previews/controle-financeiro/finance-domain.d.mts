@@ -4,6 +4,39 @@ export interface FinanceCategory {
   name: string;
   type: 'income' | 'expense';
   color: string;
+  icon?: string;
+  active: boolean;
+}
+export interface FinanceMethod {
+  id: string;
+  name: string;
+  active?: boolean;
+}
+export interface FixedVersion {
+  from: string;
+  amount: number;
+  categoryId: string;
+  paymentMethodId: string | null;
+  dueDay: number;
+}
+export interface FixedAccount {
+  id: string;
+  name: string;
+  startMonth: string;
+  endMonth: string | null;
+  observation?: string;
+  versions: FixedVersion[];
+}
+export interface FixedPayment {
+  date: string;
+  amount: number;
+  settled?: boolean;
+  snapshot: { categoryId: string; paymentMethodId: string | null };
+  history?: { date: string; amount: number; observation?: string }[];
+}
+export interface FinanceWallet {
+  id: string;
+  name: string;
   active: boolean;
 }
 export interface FinanceGoal {
@@ -18,9 +51,11 @@ export interface FinanceGoal {
 export interface FinanceState {
   revision: number;
   categories: FinanceCategory[];
-  methods: { id: string; name: string }[];
+  methods: FinanceMethod[];
   entries: unknown[];
-  fixedAccounts?: unknown[];
+  fixedAccounts?: FixedAccount[];
+  occurrences?: Record<string, { payment?: FixedPayment; skipped?: boolean }>;
+  wallets?: FinanceWallet[];
   goals?: FinanceGoal[];
   monthlyLimits?: Record<string, number | null>;
   [key: string]: unknown;
@@ -41,6 +76,9 @@ export interface FinanceRow {
   seriesId?: string;
   seriesIndex?: number;
   seriesCount?: number;
+  observation?: string;
+  paymentDate?: string;
+  month?: string;
 }
 export interface OverdueRow extends FinanceRow {
   month: string;
@@ -94,6 +132,30 @@ export function saveBudget(
   amount: number | null,
 ): void;
 export function saveFixed(s: FinanceState, fixed: Record<string, unknown>): void;
+export function fixedRows(s: FinanceState, month: string): FinanceRow[];
+export function payFixed(
+  s: FinanceState,
+  id: string,
+  month: string,
+  payment: {
+    date: string;
+    amount: number;
+    observation?: string;
+    settle?: boolean;
+    walletId?: string | null;
+  },
+): void;
+export function skipFixed(s: FinanceState, id: string, month: string): void;
+export function deleteFixedAccount(s: FinanceState, id: string): void;
+export function undoFixed(s: FinanceState, id: string, month: string): void;
+export function adjustFixed(
+  s: FinanceState,
+  id: string,
+  month: string,
+  amount: number,
+  note?: string,
+): void;
+export function endFixed(s: FinanceState, id: string, month: string): void;
 export function budgetsFor(s: FinanceState, month: string): Record<string, number>;
 export function copyPreviousBudget(s: FinanceState, month: string): void;
 export function adjacentMonth(month: string, step: number): string | null;

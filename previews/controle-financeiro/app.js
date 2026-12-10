@@ -25,18 +25,10 @@ import { paymentStatus, dayLabel } from './presentation.mjs';
 import {
   cents,
   monthlyRows,
-  fixedRows,
   summaryTotals,
   overviewData,
   saveCatalog,
   toggleCatalog,
-  saveFixed,
-  payFixed,
-  undoFixed,
-  skipFixed,
-  deleteFixedAccount,
-  adjustFixed,
-  endFixed,
   validMonth,
 } from './finance-domain.mjs';
 import { createBackup, readBackup, BACKUP_LIMIT } from './finance-backup.mjs';
@@ -128,9 +120,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
   }
   function category(id) {
     return state.categories.find((c) => c.id === id);
-  }
-  function method(id) {
-    return state.methods.find((m) => m.id === id)?.name || 'Não informado';
   }
   // Cache por estado e mês: cada alteração cria um estado novo, então o cache não fica obsoleto.
   let rowsCache = { state: null, month: null, value: null };
@@ -246,20 +235,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     $('#transaction-indicators').innerHTML = filtersActive ? compactSummary(list) : '';
     $('[data-clear-filters]').hidden = !filtersActive;
   }
-  function fixedPage() {
-    const list = fixedRows(state, month),
-      paid = list.filter((r) => r.paid),
-      pending = list.filter((r) => !r.paid),
-      sum = (rs) => rs.reduce((n, r) => n + r.amount, 0);
-    const paidTotal = list.reduce((n, r) => n + r.paidAmount, 0);
-    const remainingTotal = list.reduce((n, r) => n + r.remainingAmount, 0);
-    const sections = [
-      ['Pendentes', pending.filter((r) => r.date >= today())],
-      ['Atrasadas', pending.filter((r) => r.date < today())],
-      ['Pagas', paid],
-    ];
-    return `<div class="fixed-summary"><article><small>Total previsto</small><strong>${money(sum(list))}</strong></article><article><small>Pago</small><strong class="green">${money(paidTotal)}</strong></article><article><small>A pagar</small><strong class="pink">${money(remainingTotal)}</strong></article></div><div class="main-grid"><div>${sections.map(([title, rs]) => panel(title, `${rs.length} competência(s) em ${monthName().toLowerCase()}`, rs.length ? rs.map((e) => row(e, true)).join('') : empty('Nenhuma conta nesta situação.'))).join('')}</div>${panel('Minhas contas cadastradas', 'Gerencie vigências sem apagar o histórico.', state.fixedAccounts.length ? state.fixedAccounts.map((a) => `<article class="registered-account"><strong>${esc(a.name)}</strong><small>Desde ${a.startMonth.split('-').reverse().join('/')} ${a.endMonth ? `· término ${a.endMonth.split('-').reverse().join('/')}` : '· mensal'}</small><button class="text-button" data-fixed-action="details" data-id="${a.id}">Detalhes e histórico ${icon('right')}</button></article>`).join('') : empty('Nenhuma conta fixa cadastrada.<br>Comece por aluguel, internet ou uma assinatura.'), `<button class="text-button" data-new-fixed>${icon('plus')} Nova conta</button>`)}</div>`;
-  }
   function errorPage() {
     return panel(
       'Seus dados foram preservados',
@@ -318,8 +293,7 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
         '<div id="transaction-indicators" aria-label="Indicadores dos lançamentos filtrados"></div>' +
         panel('Lançamentos de ' + monthName().toLowerCase(), '', transactionFilters());
       renderTransactions();
-    } else if (view === 'fixed') $('#content').innerHTML = fixedPage();
-    else if (view === 'wallets') $('#content').innerHTML = walletsPage();
+    } else if (view === 'wallets') $('#content').innerHTML = walletsPage();
   }
   function catalogOptions(kind, current, type, required = true) {
     const list = state[kind].filter(
@@ -525,67 +499,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       )
     );
   }
-  function fixedVersion(a, m) {
-    return a.versions.filter((v) => v.from <= m).at(-1) || a.versions[0];
-  }
-  function openFixed(id) {
-    const a = state.fixedAccounts.find((a) => a.id === id),
-      v = a ? fixedVersion(a, month) : null;
-    const from = a ? (month < a.startMonth ? a.startMonth : month) : month;
-    showForm(
-      'fixed',
-      a ? 'Editar conta / reajustar' : 'Nova conta fixa',
-      `${field('Nome da conta', 'name', a?.name || '', 'text', 'required maxlength="80"')}<fieldset class="form-section"><legend>Valor e vencimento</legend><div class="form-grid">${field('Valor mensal (R$)', 'amount', v ? decimal(v.amount) : '', 'text', 'required inputmode="decimal"')}${field('Dia do vencimento', 'dueDay', v?.dueDay || 5, 'number', 'required min="1" max="31"')}</div></fieldset><fieldset class="form-section"><legend>Categoria e pagamento</legend>${categoryField(v?.categoryId, 'expense')}${methodField(v?.paymentMethodId)}</fieldset><fieldset class="form-section"><legend>Período</legend><div class="form-grid">${field('Mês de início', 'startMonth', a?.startMonth || month, 'month', a ? 'readonly required' : 'required')}${field('Término (opcional)', 'endMonth', a?.endMonth || '', 'month')}</div>${a ? field('Aplicar alterações a partir de', 'from', from, 'month', 'required') : '<p class="muted">Vale a partir do mês de início. Dia 31 em mês curto usa o último dia.</p>'}${a ? '<p class="muted">Altera competências em aberto. Pagamentos já registrados não mudam.</p>' : ''}</fieldset>${noteField(a?.observation)}`,
-      { id: a?.id || crypto.randomUUID() },
-    );
-  }
-  // Valor só desta competência: os outros meses e as vigências continuam iguais.
-  function openAdjust(id) {
-    const r = fixedRows(state, month).find((r) => r.accountId === id);
-    if (!r) throw Error('Competência não encontrada.');
-    showForm(
-      'adjust',
-      'Ajustar só este mês',
-      `<p class="muted">${esc(r.name)} em ${monthName()}. Os outros meses não mudam.</p>${field('Valor deste mês (R$)', 'amount', decimal(r.amount), 'text', 'required inputmode="decimal"')}${noteField('')}`,
-      { id, month, submitLabel: 'Salvar ajuste' },
-    );
-  }
-  function openPayment(id, partial = false) {
-    const r = fixedRows(state, month).find((r) => r.accountId === id);
-    if (!r) throw Error('Competência não encontrada.');
-    const wallet = state.wallets?.length
-      ? `<label>Debitar da conta<select name="walletId">${walletOptions()}</select></label>`
-      : '';
-    if (!partial) {
-      // Pagamento rápido: quita o restante hoje com um toque; valor parcial abre o formulário completo.
-      showForm(
-        'pay',
-        esc(r.name),
-        `<p class="muted">Vence ${dateName(r.date)} · restante ${money(r.remainingAmount)}</p><input type="hidden" name="amount" value="${decimal(r.remainingAmount)}"><input type="hidden" name="date" value="${today()}">${wallet}<button type="button" class="text-button" data-pay-partial="${esc(id)}">Pagar outro valor</button>`,
-        { id, month, submitLabel: `Pagar ${money(r.remainingAmount)}` },
-      );
-      return;
-    }
-    showForm(
-      'pay',
-      esc(r.name),
-      `<p class="muted">Restante ${money(r.remainingAmount)}</p><div class="form-grid">${field('Valor pago (R$)', 'amount', decimal(r.remainingAmount), 'text', 'required inputmode="decimal"')}${field('Data real do pagamento', 'date', today(), 'date', 'required')}</div>${wallet}<label class="check-label"><input name="settle" type="checkbox"> Dispensar a diferença restante</label><p class="muted">Marque só se o restante não será pago.</p>${noteField(r.observation)}`,
-      { id, month },
-    );
-  }
-  function openDetails(id) {
-    const a = state.fixedAccounts.find((a) => a.id === id);
-    const payments = Object.entries(state.occurrences)
-      .filter(([key, r]) => key.startsWith(id + ':') && r.payment)
-      .sort(([a], [b]) => b.localeCompare(a));
-    const current = fixedRows(state, month).find((r) => r.accountId === id);
-    const canSkip = Boolean(current && !current.paid && !current.paidAmount);
-    const canDelete = payments.length === 0;
-    const detailActions = `<div class="detail-actions"><button class="secondary" data-fixed-action="edit" data-id="${id}">Editar</button>${canSkip ? `<button class="secondary" data-fixed-action="adjust" data-id="${id}">Ajustar só este mês</button>` : ''}${current?.paidAmount ? `<button class="secondary" data-fixed-action="undo" data-id="${id}">Desfazer pagamento</button>` : ''}${canSkip ? `<button class="secondary" data-fixed-action="skip" data-id="${id}">Excluir este mês</button>` : ''}${a.endMonth ? '' : `<button class="secondary" data-fixed-action="end" data-id="${id}">Encerrar recorrência</button>`}${canDelete ? `<button class="secondary danger-action" data-fixed-action="delete" data-id="${id}">Excluir conta</button>` : ''}</div>`;
-    $('#fixed-detail-content').innerHTML =
-      `<div class="dialog-heading"><h2>${esc(a.name)}</h2><button class="icon-button" data-close aria-label="Fechar">${icon('close')}</button></div><p class="muted">Mensal desde ${a.startMonth}${a.endMonth ? ' · encerrada após ' + a.endMonth : ''}</p>${detailActions}<h3>Valores por vigência</h3><div class="version-history">${a.versions.map((v) => `<p><strong>${v.from}</strong> · ${money(v.amount)} · dia ${v.dueDay}<small>${esc(category(v.categoryId).name)} · ${esc(method(v.paymentMethodId))}</small></p>`).join('')}</div><h3>Pagamentos registrados</h3>${payments.length ? payments.map(([key, r]) => `<p class="payment-history"><strong>Competência ${key.slice(key.lastIndexOf(':') + 1)}</strong><br>${money(r.payment.amount)} · total pago · último registro em ${dateName(r.payment.date)}${r.payment.history ? r.payment.history.map((h) => `<small>${dateName(h.date)} · ${money(h.amount)}${h.observation ? ' · ' + esc(h.observation) : ''}</small>`).join('') : ''}<small>${esc(category(r.payment.snapshot.categoryId).name)} · ${esc(method(r.payment.snapshot.paymentMethodId))}</small></p>`).join('') : empty('Nenhum pagamento registrado.')}`;
-    $('#fixed-detail').showModal();
-  }
   function openCatalog(kind) {
     catalogKind = kind;
     catalogFilter = 'active';
@@ -596,7 +509,7 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     $('#catalog-type').disabled = false;
     $('#catalog-type-label').hidden = kind !== 'categories';
     $('#catalog-error').textContent = '';
-    $('#catalog-return').hidden = !$('#financial-dialog').open;
+    $('#catalog-return').hidden = !($('#financial-dialog').open || $('#finance-react-dialog'));
     renderCatalog();
     $('#catalog-dialog').showModal();
   }
@@ -707,7 +620,11 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
   $('#export-finance').disabled = Boolean(loadError);
   $('#import-finance').disabled = Boolean(loadError);
   $('#new-entry').onclick = () =>
-    view === 'fixed' ? openFixed() : view === 'goals' ? bridge?.requestNew() : openEntry();
+    view === 'fixed'
+      ? bridge?.requestFixed({ kind: 'edit' })
+      : view === 'goals'
+        ? bridge?.requestNew()
+        : openEntry();
   const FIELD_NAMES = {
     amount: 'Valor',
     name: 'Descrição',
@@ -817,30 +734,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
               },
               { mode: get('seriesMode') || 'single', count: Number(get('seriesCount') || 1) },
             );
-          else if (context.kind === 'fixed')
-            saveFixed(s, {
-              id: context.id,
-              name: get('name'),
-              amount: cents(get('amount')),
-              startMonth: get('startMonth'),
-              endMonth: get('endMonth') || null,
-              from: get('from') || get('startMonth'),
-              dueDay: Number(get('dueDay')),
-              categoryId: get('categoryId'),
-              paymentMethodId: get('paymentMethodId') || null,
-              observation: get('observation'),
-            });
-          else if (context.kind === 'pay')
-            payFixed(s, context.id, context.month, {
-              date: get('date'),
-              amount: cents(get('amount')),
-              observation: get('observation'),
-              settle: f.has('settle'),
-              walletId: get('walletId') || null,
-            });
-          else if (context.kind === 'adjust')
-            adjustFixed(s, context.id, context.month, cents(get('amount')), get('observation'));
-          else if (context.kind === 'end') endFixed(s, context.id, get('endMonth'));
         },
         context.kind === 'entry' ? entrySaved : 'Salvo. Acompanhe a sincronização.',
       );
@@ -1042,7 +935,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
         refreshFormCatalogs();
       }
       if (b.dataset.entryEdit) openEntry(b.dataset.entryEdit);
-      if (b.dataset.fixedOpen) openDetails(b.dataset.fixedOpen);
       if (b.dataset.entryCopy) openEntry(b.dataset.entryCopy, true);
       if (
         b.dataset.entryDelete &&
@@ -1056,45 +948,12 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
           deleteLedgerEntry(s, b.dataset.entryDelete);
         }, 'Lançamento excluído.');
       if (b.hasAttribute('data-new-entry')) openEntry();
-      if (b.hasAttribute('data-new-fixed')) openFixed();
-      if (b.dataset.payPartial) openPayment(b.dataset.payPartial, true);
-      if (b.dataset.fixedAction) {
-        const id = b.dataset.id,
-          action = b.dataset.fixedAction;
-        if (action === 'details') openDetails(id);
-        else {
-          $('#fixed-detail').close();
-          if (action === 'edit') openFixed(id);
-          else if (action === 'pay') openPayment(id);
-          else if (action === 'adjust') openAdjust(id);
-          else if (action === 'undo') {
-            if (
-              confirm(
-                'Desfazer os pagamentos de ' + monthName() + '? A conta volta a ficar pendente.',
-              )
-            )
-              await transact((s) => undoFixed(s, id, month), 'Pagamento desfeito.');
-          } else if (action === 'skip') {
-            if (confirm('Excluir a cobrança de ' + monthName() + '? Os outros meses continuam.'))
-              await transact((s) => skipFixed(s, id, month), 'Cobrança deste mês excluída.');
-          } else if (action === 'delete') {
-            if (
-              confirm(
-                'Excluir esta conta? Ela some de todos os meses. Essa ação não pode ser desfeita.',
-              )
-            )
-              await transact((s) => deleteFixedAccount(s, id), 'Conta excluída.');
-          } else if (action === 'end') {
-            const a = state.fixedAccounts.find((a) => a.id === id);
-            showForm(
-              'end',
-              'Encerrar recorrência',
-              `<p class="muted">Sem pendências após o último mês. Pagamentos anteriores são mantidos.</p>${field('Último mês da conta', 'endMonth', a.endMonth || month, 'month', 'required')}`,
-              { id },
-            );
-          }
-        }
-      }
+      // O menu das linhas em Lançamentos ainda é do app antigo; os diálogos das contas fixas são do React.
+      if (b.dataset.fixedAction)
+        bridge?.requestFixed({
+          kind: b.dataset.fixedAction === 'pay' ? 'pay' : 'details',
+          id: b.dataset.id,
+        });
     } catch (error) {
       if ($('#catalog-dialog').open) $('#catalog-error').textContent = error.message;
       else toast(error.message);
@@ -1113,10 +972,7 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
   bridge?.attach({
     showCategory: (id) => openTransactions({ category: id }),
     openEntry: (id) => openEntry(id),
-    openFixed: (id) => openDetails(id),
     newEntry: () => openEntry(),
-    newFixed: () => openFixed(),
-    payFixed: (id) => openPayment(id),
     showPending: () => openTransactions({ status: 'pending' }),
     reviewMonth: (next) => {
       month = next;
