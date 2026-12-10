@@ -2,7 +2,6 @@ import { icon, hydrateIcons } from './ui.mjs';
 import { finishAppLoading } from './app-loading.mjs';
 import { planningViews, reactViews, financeGroup } from './finance-navigation.mjs';
 import { validMonth } from './finance-domain.mjs';
-import { STORAGE_KEY } from './finance-store.mjs';
 // Monta o Financeiro sobre o DOM já presente (casca da preview ou rota do app principal).
 // `open` devolve o cliente do espaço; `FinanceStore` é injetado para não acoplar este arquivo
 // ao empacotamento. `signal` cancela a montagem se a tela sair antes dos dados chegarem.
@@ -181,10 +180,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     const b = e.target.closest('button');
     if (!b) return;
     try {
-      if (b.hasAttribute('data-close')) {
-        b.closest('dialog').close();
-        return;
-      }
       if (b.dataset.view) {
         view = b.dataset.view === 'planning' ? planningView : b.dataset.view;
         render();
@@ -192,7 +187,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       }
       if (b.id === 'download-preserved') await downloadPreserved();
       if (b.id === 'retry-load') window.location.reload();
-      if (loadError) return;
     } catch (error) {
       toast(error.message);
     }
@@ -201,11 +195,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     if (!Object.hasOwn(screens, e.detail?.view)) return;
     view = e.detail.view;
     render();
-  });
-  listen(window, 'storage', (e) => {
-    if (e.key === STORAGE_KEY) {
-      toast('O financeiro mudou em outra aba. Atualize a página antes de editar.');
-    }
   });
   bridge?.attach({
     showCategory: (id) => openTransactions({ category: id }),

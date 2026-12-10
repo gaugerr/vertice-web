@@ -198,9 +198,9 @@ formulário ou diálogo usa `FinanceDialog` (nunca o `#financial-dialog` antigo)
 | Análises     | `/financeiro/analysis`                           | `src/features/finance/screens/AnalysisScreen.tsx`      |
 | Patrimônio   | `/financeiro/more/wealth`                        | `src/features/finance/screens/WealthScreen.tsx`        |
 
-Todas as telas estão em React. O `app.js` (267 linhas) ficou só com o store, o redesenho, o mês, a barra e os atalhos,
-a tela de erro de carregamento e a escolha da tela. Próximo (fora do escopo de cada tela): remover o que sobrou do
-`app.js`, de `partials/` e do CSS antigo.
+Todas as telas estão em React e a limpeza do legado foi feita (ver "Legado que permanece"). O `app.js` (256 linhas)
+é o controlador do Financeiro, não uma tela: dono do store único, do redesenho do shell (título, mês, barra, abas),
+do toast, da tela de erro de leitura e da guarda de concorrência.
 O painel "Orçamento mensal" é um só (`MonthlyBudget.tsx`), usado no Resumo e no Orçamento, a partir de `overviewData`. Valores são centavos inteiros
 (`cents()` do domínio, a partir de texto); o Financeiro não usa big.js, que é das Compras.
 
@@ -212,13 +212,30 @@ recentes, com "Desfazer" (com confirmação). O domínio recusa mudar o saldo in
 movimentos. Arquivar e desfazer transferência são alterações diretas do estado (não há função no domínio), feitas
 pelo mesmo `commit`. Ficam no app antigo o seletor de mês e o botão "Novo ..." da barra, que esta tela esconde.
 
+**Legado que permanece (decidido na limpeza de 10/12/2026):**
+
+- `app.js` e `partials/` (`finance-tabs.html`, `finance-area.html`, `finance-dialogs.html` só com o `#toast`): o shell
+  do Financeiro ainda é HTML. Movê-lo para React é uma refatoração própria (barra e abas, mês, esqueleto de carga,
+  tela de erro e `toast`), não uma limpeza. `ui.mjs` guarda só os 7 ícones do shell.
+- `.row-menu` (fechar ao clicar fora e com Esc) fica no `app.js` porque o menu das linhas em React usa essa classe.
+- `finance-store.mjs` (store em `localStorage`) e `migrateV1` não têm consumidor em produção, mas os testes de
+  `finance-domain.test.mjs` e `finance-improvements.test.mjs` dependem deles. Remover os dois junto com esses testes
+  é uma decisão à parte.
+- Seletores `.area-finance`, `.area-settings` e `.area-shared` no CSS: `tools/scope-finance-css.mjs` os reescreve em
+  tempo de build, então não são código morto e a poda de CSS os preservou. O CSS segue com regras duplicadas entre
+  `ui.css`, `finance.css` e `styles.css`; unificá-las exige conferência visual e não foi feita.
+- Removido: o ouvinte de `storage` e o de `[data-close]`, os ícones sem uso de `ui.mjs`, a referência ao
+  `#financial-dialog` no `CatalogDialog` e cerca de 800 linhas de CSS sem consumidor (regras cujos seletores citam
+  classes ou ids que nenhum fonte usa mais). Verificação: o estilo computado de 25 telas e diálogos, em 280, 390 e
+  844 px, ficou idêntico antes e depois.
+
 **Tipos:** `finance-domain.d.mts` e `finance-navigation.d.mts` declaram só o que as telas usam. Ao migrar uma tela,
 acrescente ali as funções que ela importar.
 
 **Bundle (com espaços ligados, como em produção):** chunk inicial 224,9 KiB (inalterado). Total: 286,9 KiB antes das
-telas, 288,4 com Análises e Patrimônio, 289,4 com o Resumo, 289,9 com o Orçamento, 290,6 com as Metas, 292,5 com as Contas fixas 292,5 com as Contas, 292,6 com os Cadastros 291,1 com Lançamentos e 290,8 com o Backup (o `app.js` antigo encolheu mais do que o chunk novo cresceu). O inicial subiu 0,1 (225,0). O build local sem espaços não inclui `FinanceApp`: meça com `VITE_WORKSPACES=1` e `VITE_WORKSPACE_PUBLIC_JWK`.
+telas, 288,4 com Análises e Patrimônio, 289,4 com o Resumo, 289,9 com o Orçamento, 290,6 com as Metas, 292,5 com as Contas fixas 292,5 com as Contas, 292,6 com os Cadastros 291,1 com Lançamentos, 290,8 com o Backup e 290,2 depois da limpeza do CSS e do `app.js` (o `app.js` antigo encolheu mais do que o chunk novo cresceu). O inicial subiu 0,1 (225,0). O build local sem espaços não inclui `FinanceApp`: meça com `VITE_WORKSPACES=1` e `VITE_WORKSPACE_PUBLIC_JWK`.
 
-**Pendências:** o CSS antigo segue inteiro; o `e2e-hosted` não foi rodado.
+**Pendências:** o `e2e-hosted` não foi rodado.
 
 ## Pontos abertos
 

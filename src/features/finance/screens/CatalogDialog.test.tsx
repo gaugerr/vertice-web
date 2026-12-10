@@ -102,7 +102,7 @@ describe('CatalogDialog: leitura', () => {
     cleanup();
     const second = setup();
     const under = document.createElement('dialog');
-    under.id = 'financial-dialog';
+    under.id = 'entry-dialog';
     under.setAttribute('open', '');
     document.body.append(under);
     open(second.bridge, 'categories');

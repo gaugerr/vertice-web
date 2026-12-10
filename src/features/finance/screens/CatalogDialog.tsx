@@ -26,9 +26,7 @@ export function CatalogDialog({ state, bridge }: { state: FinanceState; bridge: 
         setOpen({
           kind,
           // Com outro formulário aberto por baixo, o cadastro avisa que se volta a ele ao fechar.
-          underlying: Boolean(
-            document.querySelector('#finance-react-dialog, #entry-dialog, #financial-dialog[open]'),
-          ),
+          underlying: Boolean(document.querySelector('#finance-react-dialog, #entry-dialog')),
         }),
       ),
     [bridge],
