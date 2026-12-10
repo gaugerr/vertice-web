@@ -38,6 +38,16 @@ export interface FinanceWallet {
   id: string;
   name: string;
   active: boolean;
+  openingBalance: number;
+  openingDate: string;
+}
+export interface FinanceMove {
+  id: string;
+  kind: string;
+  fromWalletId: string;
+  toWalletId: string;
+  amount: number;
+  date: string;
 }
 export interface FinanceGoal {
   id: string;
@@ -56,6 +66,7 @@ export interface FinanceState {
   fixedAccounts?: FixedAccount[];
   occurrences?: Record<string, { payment?: FixedPayment; skipped?: boolean }>;
   wallets?: FinanceWallet[];
+  moves?: FinanceMove[];
   goals?: FinanceGoal[];
   monthlyLimits?: Record<string, number | null>;
   [key: string]: unknown;

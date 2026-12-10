@@ -729,7 +729,8 @@ textarea {
 #financial-form [name='amount'] {
   font-size: 22px;
 }
-#finance-area[data-view='wallets'] #content > .panel {
+#finance-area[data-view='wallets'] #content > .panel,
+#finance-area[data-view='wallets'] #finance-react-screen > .panel {
   margin-top: 18px;
 }
 

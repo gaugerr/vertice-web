@@ -168,20 +168,29 @@ formulário ou diálogo ainda abre os do app antigo (`#financial-dialog`) via `c
 | Orçamento    | `/financeiro/planning/budget` | `src/features/finance/screens/BudgetScreen.tsx`        |
 | Metas        | `/financeiro/planning/goals`  | `src/features/finance/screens/GoalsScreen.tsx`         |
 | Contas fixas | `/financeiro/planning/fixed`  | `src/features/finance/screens/FixedAccountsScreen.tsx` |
+| Contas       | `/financeiro/more/wallets`    | `src/features/finance/screens/WalletsScreen.tsx`       |
 | Análises     | `/financeiro/analysis`        | `src/features/finance/screens/AnalysisScreen.tsx`      |
 | Patrimônio   | `/financeiro/more/wealth`     | `src/features/finance/screens/WealthScreen.tsx`        |
 
-Lançamentos, Contas, Cadastros e Backup seguem no app antigo. Próxima: Contas.
-Ordem prevista: Contas, Cadastros, Lançamentos (com o formulário), Backup; `app.js`,
+Lançamentos, Cadastros e Backup seguem no app antigo. Próxima: Cadastros.
+Ordem prevista: Cadastros, Lançamentos (com o formulário), Backup; `app.js`,
 `partials/` e o CSS antigo só saem depois da última. O painel "Orçamento mensal" é um só
 (`MonthlyBudget.tsx`), usado no Resumo e no Orçamento, a partir de `overviewData`. Valores são centavos inteiros
 (`cents()` do domínio, a partir de texto); o Financeiro não usa big.js, que é das Compras.
+
+**Contas (carteiras):** só existe o que o domínio tem. Cada conta tem nome, saldo inicial (pode ser negativo, em
+centavos), data do saldo inicial e situação; não há tipo de conta, exclusão (só arquivar e reativar, sem confirmação)
+nem filtros. O saldo de hoje vem de `walletBalance` (saldo inicial + lançamentos pagos com a conta + pagamentos de
+contas fixas com a conta + transferências). Transferências exigem duas contas ativas e a lista mostra as 20 mais
+recentes, com "Desfazer" (com confirmação). O domínio recusa mudar o saldo inicial de uma conta que já tem
+movimentos. Arquivar e desfazer transferência são alterações diretas do estado (não há função no domínio), feitas
+pelo mesmo `commit`. Ficam no app antigo o seletor de mês e o botão "Novo ..." da barra, que esta tela esconde.
 
 **Tipos:** `finance-domain.d.mts` e `finance-navigation.d.mts` declaram só o que as telas usam. Ao migrar uma tela,
 acrescente ali as funções que ela importar.
 
 **Bundle (com espaços ligados, como em produção):** chunk inicial 224,9 KiB (inalterado). Total: 286,9 KiB antes das
-telas, 288,4 com Análises e Patrimônio, 289,4 com o Resumo, 289,9 com o Orçamento, 290,6 com as Metas, 292,5 com as Contas fixas. O build local sem espaços não inclui `FinanceApp`: meça com `VITE_WORKSPACES=1` e `VITE_WORKSPACE_PUBLIC_JWK`.
+telas, 288,4 com Análises e Patrimônio, 289,4 com o Resumo, 289,9 com o Orçamento, 290,6 com as Metas, 292,5 com as Contas fixas e 292,5 com as Contas (o `app.js` antigo encolheu o que o chunk novo cresceu). O build local sem espaços não inclui `FinanceApp`: meça com `VITE_WORKSPACES=1` e `VITE_WORKSPACE_PUBLIC_JWK`.
 
 **Pendências:** o CSS antigo segue inteiro; o `e2e-hosted` não foi rodado.
 

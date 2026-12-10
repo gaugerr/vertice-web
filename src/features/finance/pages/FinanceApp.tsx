@@ -24,6 +24,7 @@ import { FixedAccountsScreen } from '../screens/FixedAccountsScreen';
 import { FixedDialogs } from '../screens/FixedDialogs';
 import { GoalsScreen } from '../screens/GoalsScreen';
 import { OverviewScreen } from '../screens/OverviewScreen';
+import { WalletsScreen } from '../screens/WalletsScreen';
 import { WealthScreen } from '../screens/WealthScreen';
 
 const moreViews = [
@@ -173,6 +174,8 @@ export default function FinanceApp() {
                 commands={bridge.commands}
                 subscribeNew={bridge.onNew}
               />
+            ) : view === 'wallets' ? (
+              <WalletsScreen snapshot={snapshot} todayIso={today()} commands={bridge.commands} />
             ) : view === 'analysis' ? (
               <AnalysisScreen snapshot={snapshot} todayIso={today()} commands={bridge.commands} />
             ) : view === 'wealth' ? (

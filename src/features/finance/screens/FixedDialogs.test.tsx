@@ -368,8 +368,8 @@ describe('pagamento', () => {
   it('com contas cadastradas oferece só as ativas e registra a conta escolhida', async () => {
     const state = fixedFixture();
     state.wallets = [
-      { id: 'w1', name: 'Corrente', active: true },
-      { id: 'w2', name: 'Velha', active: false },
+      { id: 'w1', name: 'Corrente', active: true, openingBalance: 0, openingDate: '2026-01-01' },
+      { id: 'w2', name: 'Velha', active: false, openingBalance: 0, openingDate: '2026-01-01' },
     ];
     const { applied } = pay('net', state);
     const select = screen.getByLabelText('Debitar da conta') as HTMLSelectElement;

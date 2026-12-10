@@ -11,14 +11,7 @@ const categoryIconNames = {
 };
 const categoryIcon = (glyph) => icon(categoryIconNames[glyph] ?? 'category');
 import { finishAppLoading } from './app-loading.mjs';
-import {
-  stopSeries,
-  saveWallet,
-  saveMove,
-  saveLedgerEntry,
-  deleteLedgerEntry,
-  walletBalance,
-} from './finance-ledger.mjs';
+import { stopSeries, saveLedgerEntry, deleteLedgerEntry } from './finance-ledger.mjs';
 import { planningViews, reactViews, financeGroup } from './finance-navigation.mjs';
 import { isCreditMethod, paidCopy, seriesPreview, seriesSummary } from './entry-form.mjs';
 import { paymentStatus, dayLabel } from './presentation.mjs';
@@ -293,7 +286,7 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
         '<div id="transaction-indicators" aria-label="Indicadores dos lançamentos filtrados"></div>' +
         panel('Lançamentos de ' + monthName().toLowerCase(), '', transactionFilters());
       renderTransactions();
-    } else if (view === 'wallets') $('#content').innerHTML = walletsPage();
+    }
   }
   function catalogOptions(kind, current, type, required = true) {
     const list = state[kind].filter(
@@ -303,9 +296,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       option('', required ? 'Selecione…' : 'Não informado', current || '') +
       list.map((c) => option(c.id, c.name + (!c.active ? ' (arquivada)' : ''), current)).join('')
     );
-  }
-  function field(label, name, value = '', type = 'text', extra = '') {
-    return `<label class="field-${name}">${label}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`;
   }
   function categoryField(current, type) {
     return `<label>Categoria<select name="categoryId" required data-current="${esc(current || '')}" data-category-type="${type}">${catalogOptions('categories', current, type)}</select></label><button type="button" class="text-button manage-link" data-catalog="categories" aria-label="Editar categorias" title="Editar categorias">${icon('edit')}Editar</button>`;
@@ -448,57 +438,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       : 'Informe valor, data e de 2 a 120 parcelas ou meses.';
   }
   // Status exibido nas listas: crédito não é "Pago", é um gasto lançado no crédito.
-  function openWallet(id) {
-    const w = state.wallets?.find((w) => w.id === id);
-    showForm(
-      'wallet',
-      w ? 'Editar conta' : 'Nova conta',
-      `${field('Nome', 'name', w?.name ?? '', 'text', 'required maxlength="80"')}${field('Saldo inicial (R$)', 'amount', decimal(w?.openingBalance ?? 0), 'text', 'required inputmode="decimal"')}${field('Data do saldo inicial', 'date', w?.openingDate ?? today(), 'date', 'required')}<p class="muted">Informe o saldo antes dos movimentos dessa data. Esse valor não é uma receita. Saldos consideram somente movimentos vinculados à conta.</p>`,
-      { id: w?.id ?? crypto.randomUUID(), source: w },
-    );
-  }
-  function openTransfer() {
-    if ((state.wallets ?? []).filter((w) => w.active).length < 2)
-      throw Error('Cadastre duas contas ativas para transferir.');
-    showForm(
-      'transfer',
-      'Transferir entre contas',
-      `<label>De<select name="fromWalletId" required>${walletOptions()}</select></label><label>Para<select name="toWalletId" required>${walletOptions()}</select></label>${field('Valor (R$)', 'amount', '', 'text', 'required inputmode="decimal"')}${field('Data', 'date', today(), 'date', 'required')}<p class="muted">Transferências movimentam os saldos; não são receitas nem despesas.</p>`,
-      { id: crypto.randomUUID() },
-    );
-  }
-  function walletsPage() {
-    return (
-      `<div class="workspace-buttons"><button class="primary" data-wallet-new>${icon('plus')} Nova conta</button><button class="secondary" data-transfer>Transferir</button></div>` +
-      (state.wallets ?? [])
-        .map((w) =>
-          panel(
-            w.name,
-            w.active ? 'Conta ativa' : 'Arquivada',
-            `<strong class="wealth-value">${money(walletBalance(state, w.id, today()))}</strong><small>Saldo atual: inicial de ${dateName(w.openingDate)} mais os movimentos vinculados até hoje.</small><div class="workspace-buttons"><button class="text-button" data-wallet-edit="${esc(w.id)}">Editar</button><button class="text-button" data-wallet-toggle="${esc(w.id)}">${w.active ? 'Arquivar' : 'Reativar'}</button></div>`,
-          ),
-        )
-        .join('') +
-      (!(state.wallets ?? []).length
-        ? empty(
-            'Cadastre sua primeira conta para acompanhar o saldo. Não há dados bancários automáticos.',
-          )
-        : '') +
-      panel(
-        'Transferências',
-        'Estes movimentos não criam receitas ou despesas.',
-        (state.moves ?? [])
-          .slice()
-          .sort((a, b) => b.date.localeCompare(a.date))
-          .slice(0, 20)
-          .map(
-            (m) =>
-              `<div class="old-pending-row"><div><strong>Transferência</strong><small>${dateName(m.date)} · ${money(m.amount)}</small></div><button class="text-button" data-move-delete="${esc(m.id)}">Desfazer</button></div>`,
-          )
-          .join('') || empty('Nenhum movimento registrado.'),
-      )
-    );
-  }
   function openCatalog(kind) {
     catalogKind = kind;
     catalogFilter = 'active';
@@ -690,26 +629,7 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       }
       await transact(
         (s) => {
-          if (context.kind === 'wallet')
-            saveWallet(s, {
-              id: context.id,
-              name: get('name'),
-              openingBalance:
-                cents(get('amount').replace(/^-/, ''), { allowZero: true }) *
-                (get('amount').trim().startsWith('-') ? -1 : 1),
-              openingDate: get('date'),
-              active: context.source?.active ?? true,
-            });
-          else if (context.kind === 'transfer')
-            saveMove(s, {
-              id: context.id,
-              kind: 'transfer',
-              fromWalletId: get('fromWalletId'),
-              toWalletId: get('toWalletId'),
-              amount: cents(get('amount')),
-              date: get('date'),
-            });
-          else if (context.kind === 'entry')
+          if (context.kind === 'entry')
             saveLedgerEntry(
               s,
               {
@@ -895,18 +815,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
         );
         $('#financial-dialog').close();
       }
-      if (b.hasAttribute('data-wallet-new')) openWallet();
-      if (b.dataset.walletEdit) openWallet(b.dataset.walletEdit);
-      if (b.hasAttribute('data-transfer')) openTransfer();
-      if (b.dataset.walletToggle)
-        await transact((s) => {
-          const w = s.wallets.find((w) => w.id === b.dataset.walletToggle);
-          w.active = !w.active;
-        }, 'Conta atualizada. O histórico foi preservado.');
-      if (b.dataset.moveDelete && confirm('Desfazer este movimento? Os saldos serão recalculados.'))
-        await transact((s) => {
-          s.moves = s.moves.filter((m) => m.id !== b.dataset.moveDelete);
-        }, 'Movimento desfeito.');
       if (b.id === 'download-preserved') await downloadPreserved();
       if (b.id === 'retry-load') window.location.reload();
       if (loadError) return;
