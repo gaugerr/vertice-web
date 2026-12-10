@@ -31,6 +31,24 @@ test('public deployment requires Google login and uses its own callback origin',
   expect(url.searchParams.get('code_challenge_method')).toBe('s256');
 });
 
+test('hosted Auth offers Google only and still lets new buyers sign in for the first time', async ({
+  request,
+}) => {
+  const response = await request.get(`${supabase}/auth/v1/settings`, {
+    headers: { apikey: publicKey },
+  });
+  expect(response.ok()).toBe(true);
+  const settings = await response.json();
+  expect(settings.external.google).toBe(true);
+  // O produto só tem o botão Google (docs/access/SETUP.md, passo 3): os demais provedores ficam desligados.
+  expect(settings.external.email).toBe(false);
+  expect(settings.external.phone).toBe(false);
+  expect(settings.external.anonymous_users).toBe(false);
+  // disable_signup precisa continuar false: a licença é reivindicada no primeiro login Google do comprador, e
+  // esse login cria o usuário. Com cadastro desligado, quem acabou de comprar não conseguiria entrar.
+  expect(settings.disable_signup).toBe(false);
+});
+
 test('hosted Supabase permits this origin, enables Google and rejects anonymous license operations', async ({
   request,
   baseURL,
