@@ -129,24 +129,24 @@ JSON único e `revision`. Não usa Dexie nem `ShoppingRepository`. Há uma só i
 
 **Ponte (`src/features/finance/bridge.ts`):** o app antigo continua dono do estado e do mês; o React só lê.
 
-- `FinanceApp` cria a ponte e, por montagem, um `FinanceController`; passa os dois a `mountFinance({ controller, signal, bridge })` e o descarta (`dispose`) no cleanup.
-- **`FinanceController`** (TypeScript, sem DOM): cria o único `WorkspaceFinanceStore`, carrega (`load`, com `loadError`), grava (`transact`), restaura (`restore`, `previousBackup`), guarda o toast (`toast`, `subscribeToast`) e acompanha `client.onChange`: com qualquer `.finance-root dialog[open]` (`hasOpenDialog`) só avisa; sem diálogo, recarrega e notifica `subscribe`. O `app.js` só desenha o shell e assina o controlador. `dispose` cancela o ouvinte, o temporizador e as gravações que terminam depois; no StrictMode a primeira montagem é descartada antes da segunda criar o seu controlador.
-- A cada `render()`, o `app.js` chama `bridge.publish({ state, month })`. O snapshot é congelado e só troca
+- `FinanceApp` cria a ponte e, por montagem, um `FinanceController`; e o descarta (`dispose`) no cleanup. A rota é a única fonte da tela atual; o mês é estado do `FinanceApp`.
+- **`FinanceController`** (TypeScript, sem DOM): cria o único `WorkspaceFinanceStore`, carrega (`load`, com `loadError`), grava (`transact`), restaura (`restore`, `previousBackup`), guarda o toast (`toast`, `subscribeToast`) e acompanha `client.onChange`: com qualquer `.finance-root dialog[open]` (`hasOpenDialog`) só avisa; sem diálogo, recarrega e notifica `subscribe`. O shell (`FinanceShell.tsx`) só recebe props. `dispose` cancela o ouvinte, o temporizador e as gravações que terminam depois; no StrictMode a primeira montagem é descartada antes da segunda criar o seu controlador.
+- A cada mudança de `state` ou `month`, o `FinanceApp` chama `bridge.publish({ state, month })`. O snapshot é congelado e só troca
   quando `state` ou `month` mudam; sem espaço carregado, publica `null`.
 - O React lê com `useSyncExternalStore(bridge.subscribe, bridge.getSnapshot)` em `FinanceApp` e passa o snapshot
   por props às telas (puras, testáveis).
 - Ações vão por `bridge.commands`. As que o app antigo atende (`showCategory`, `showPending`, `reviewMonth`,
-  `notify`, `restore`, `previousBackup`, `commit`) são registradas pelo `app.js` com `bridge.attach`; o restante (`openEntry`, `copyEntry`,
+  `notify`, `restore`, `previousBackup`, `commit`) são registradas pelo `FinanceApp` com `bridge.attach`; o restante (`openEntry`, `copyEntry`,
   `newEntry`, `openFixed`, `newFixed`, `payFixed`, `openCatalog`, `catalogSaved`) é do React e a ponte atende sozinha.
   As telas nunca recebem o store nem variáveis da closure.
-- **Escrita:** a tela chama `commands.commit(change, mensagem)`, que roda `transact` do `app.js`: o mesmo
+- **Escrita:** a tela chama `commands.commit(change, mensagem)`, que roda `controller.transact`: o mesmo
   `store.commit` (valida, confere `revision`, grava e sincroniza), o redesenho e o aviso. A função `change` usa as
   regras do domínio (ex.: `saveBudget`) e valida a entrada antes de chamar `commit`. Erros voltam como rejeição.
   Formulários de telas migradas usam `FinanceDialog` (mesma estrutura e classes dos diálogos do app antigo; sem
   `onSave` vira um diálogo informativo, como o histórico de aportes). Campos obrigatórios vazios mostram "Confira: ..."
-  e levam o foco ao primeiro. Com um `FinanceDialog` aberto, o `app.js` não recarrega o estado por alterações
+  e levam o foco ao primeiro. Com um `FinanceDialog` aberto, o controlador não recarrega o estado por alterações
   concorrentes (só avisa), para o store acusar conflito ao salvar em vez de sobrescrever.
-- **Botão da barra:** "Nova meta" (e os demais "Novo ...") é do app antigo. Para uma tela em React, o `app.js` chama
+- **Botão da barra:** "Nova meta" (e os demais "Novo ...") é do `FinanceShell`. O `FinanceApp` chama
   `bridge.requestNew()` (Metas), `requestFixed` (Contas fixas) ou `requestEntry({ kind: 'new' })` (lançamento), e a
   tela ou o diálogo se inscreve (`onNew`, `onFixed`, `onEntry`).
 - **Diálogos de contas fixas:** são do React e ficam sempre montados (`FixedDialogs.tsx`, dentro de `.finance-root`,
@@ -161,7 +161,7 @@ JSON único e `revision`. Não usa Dexie nem `ShoppingRepository`. Há uma só i
 - **Lançamentos:** `TransactionsScreen.tsx` (lista) e `EntryDialog.tsx` (formulário, sempre montado como os demais
   diálogos, `id="entry-dialog"`). O mês continua na barra do app antigo e chega pelo snapshot. Os **filtros** vivem
   na ponte (`getFilters`/`setFilters`/`subscribeFilters`, lidos com `useSyncExternalStore`): os atalhos do Resumo e das
-  Análises (`showCategory`, `showPending`, `reviewMonth`) os definem no `app.js` antes de abrir a lista, e eles
+  Análises (`showCategory`, `showPending`, `reviewMonth`) os definem no `FinanceApp` antes de abrir a lista, e eles
   sobrevivem à troca de tela, como antes. `setFilters` substitui tudo: o que não for informado volta a "todos".
   O formulário usa estado controlado (tipo, categoria, forma, "pago", parcelas) e as funções do domínio
   (`saveLedgerEntry`, `stopSeries`, `deleteLedgerEntry`, `paidCopy`, `seriesPreview`); o id nasce com o diálogo, então
@@ -199,9 +199,8 @@ formulário ou diálogo usa `FinanceDialog` (nunca o `#financial-dialog` antigo)
 | Análises     | `/financeiro/analysis`                           | `src/features/finance/screens/AnalysisScreen.tsx`      |
 | Patrimônio   | `/financeiro/more/wealth`                        | `src/features/finance/screens/WealthScreen.tsx`        |
 
-Todas as telas estão em React e a limpeza do legado foi feita (ver "Legado que permanece"). O `app.js` (256 linhas)
-é o controlador do Financeiro, não uma tela: dono do store único, do redesenho do shell (título, mês, barra, abas),
-do toast, da tela de erro de leitura e da guarda de concorrência.
+Todas as telas e o shell (barra, abas, título, mês, esqueleto, tela de erro e toast, em `FinanceShell.tsx`) estão em
+React. O `app.js`, os `partials/` e o `ui.mjs` foram removidos; o store único é do `FinanceController`.
 O painel "Orçamento mensal" é um só (`MonthlyBudget.tsx`), usado no Resumo e no Orçamento, a partir de `overviewData`. Valores são centavos inteiros
 (`cents()` do domínio, a partir de texto); o Financeiro não usa big.js, que é das Compras.
 
@@ -211,14 +210,11 @@ nem filtros. O saldo de hoje vem de `walletBalance` (saldo inicial + lançamento
 contas fixas com a conta + transferências). Transferências exigem duas contas ativas e a lista mostra as 20 mais
 recentes, com "Desfazer" (com confirmação). O domínio recusa mudar o saldo inicial de uma conta que já tem
 movimentos. Arquivar e desfazer transferência são alterações diretas do estado (não há função no domínio), feitas
-pelo mesmo `commit`. Ficam no app antigo o seletor de mês e o botão "Novo ..." da barra, que esta tela esconde.
+pelo mesmo `commit`. O seletor de mês e o botão "Novo ..." da barra são do shell; esta tela os esconde.
 
 **Legado que permanece (decidido na limpeza de 10/12/2026):**
 
-- `app.js` e `partials/` (`finance-tabs.html`, `finance-area.html`, `finance-dialogs.html` só com o `#toast`): o shell
-  do Financeiro ainda é HTML. Movê-lo para React é uma refatoração própria (barra e abas, mês, esqueleto de carga,
-  tela de erro e `toast`), não uma limpeza; veja "Avaliação final da arquitetura". `ui.mjs` guarda só os 7 ícones do shell.
-- `.row-menu` (fechar ao clicar fora e com Esc) fica no `app.js` porque o menu das linhas em React usa essa classe.
+- Nenhum: o `app.js`, os `partials/` e o `ui.mjs` saíram na migração do shell (etapa 2). Os menus de linha (`.row-menu`) fecham ao clicar fora e com Esc por ouvintes do `FinanceApp`.
 - `finance-store.mjs` (store em `localStorage`) e `migrateV1` não têm consumidor em produção, mas os testes de
   `finance-domain.test.mjs` e `finance-improvements.test.mjs` dependem deles. Remover os dois junto com esses testes
   é uma decisão à parte.
@@ -335,3 +331,11 @@ computado de 25 telas e diálogos usada na limpeza.
 
 Não mexer em `marketing/`, nas regras de licença e Cakto, nem no projeto Pages
 `vertice-kit`. Não fazer deploy nem alterar configuração de Pages sem pedido explícito.
+
+## Migração do shell (etapa 2)
+
+`FinanceShell.tsx` desenha as abas, o título, o mês, o botão "Novo ...", o esqueleto de carga e a tela de erro com os
+mesmos ids e classes do HTML antigo (o estilo computado de 25 telas e diálogos, em 280, 390 e 844 px, ficou idêntico).
+O `FinanceApp` cria o controlador no efeito (imports dinâmicos, com `dispose` no cleanup), registra os comandos na
+ponte, publica o snapshot e guarda o mês. Mudanças: a espera mínima de 600 ms do esqueleto acabou, e a tela vem só da
+rota (sem os eventos `vertice:finance-navigate` e `vertice:finance-view`).

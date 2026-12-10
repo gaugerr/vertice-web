@@ -27,6 +27,14 @@ export function Panel({
 
 const shapes = {
   right: <path d="m10 6 6 6-6 6" />,
+  left: <path d="m14 6-6 6 6 6" />,
+  arrows: <path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4" />,
+  planning: (
+    <>
+      <rect x="4" y="5" width="16" height="16" rx="3" />
+      <path d="M8 3v4m8-4v4M4 11h16m-12 4h3m2 3h3" />
+    </>
+  ),
   plus: <path d="M12 5v14M5 12h14" />,
   close: <path d="m6 6 12 12M6 18 18 6" />,
   edit: (

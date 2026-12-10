@@ -242,6 +242,7 @@ it('Metas em React: o botão "Nova meta" da barra abre o formulário React e tud
   const ws = await open();
   const client = ws.client as {
     finance(): Promise<{
+      revision: number;
       goals?: {
         name: string;
         target: number;
@@ -284,6 +285,18 @@ it('Metas em React: o botão "Nova meta" da barra abre o formulário React e tud
   let saved = (await client.finance()).goals!;
   expect(saved).toEqual([expect.objectContaining({ name: 'Viagem', target: 100000, current: 30 })]);
 
+  // Espera a sincronização assentar: o eco do servidor também sobe a `revision`, e uma gravação
+  // iniciada nessa janela acusa conflito (comportamento do store, não da tela).
+  let last = -1;
+  await waitFor(
+    async () => {
+      const now = ((await client.finance()) as { revision: number }).revision;
+      const settled = now === last;
+      last = now;
+      expect(settled).toBe(true);
+    },
+    { interval: 150, timeout: 5000 },
+  );
   // Histórico: desfazer um aporte retira o valor só da meta e o histórico continua aberto.
   vi.spyOn(window, 'confirm').mockReturnValue(true);
   fireEvent.click(within(react).getByRole('button', { name: 'Ver aportes' }));
@@ -1153,4 +1166,23 @@ describe('Backup em React, com o store real', () => {
       'Mercado',
     ]);
   }, 30000);
+});
+
+it('muda o mês pelo seletor e "Planejamento" volta à última aba visitada', async () => {
+  const { container } = at('/financeiro/planning/goals', await open());
+  await waitFor(() =>
+    expect(container.querySelector('#finance-react-screen')?.textContent).toBeTruthy(),
+  );
+  const label = () => container.querySelector('#month')!.textContent;
+  const first = label();
+  fireEvent.click(container.querySelector('#next-month')!);
+  expect(label()).not.toBe(first);
+  fireEvent.click(container.querySelector('#prev-month')!);
+  expect(label()).toBe(first);
+  fireEvent.click(container.querySelector('#finance-tabs [data-view="overview"]')!);
+  await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/financeiro'));
+  fireEvent.click(container.querySelector('#finance-tabs [data-view="planning"]')!);
+  await waitFor(() =>
+    expect(screen.getByTestId('where').textContent).toBe('/financeiro/planning/goals'),
+  );
 });
