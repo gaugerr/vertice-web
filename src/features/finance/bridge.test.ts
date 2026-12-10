@@ -42,10 +42,7 @@ describe('createFinanceBridge', () => {
     const attached = {
       showCategory: vi.fn(),
       openEntry: vi.fn(),
-      openFixed: vi.fn(),
       newEntry: vi.fn(),
-      newFixed: vi.fn(),
-      payFixed: vi.fn(),
       showPending: vi.fn(),
       reviewMonth: vi.fn(),
       notify: vi.fn(),
@@ -55,16 +52,12 @@ describe('createFinanceBridge', () => {
     bridge.attach(attached);
     bridge.commands.showCategory('D03');
     bridge.commands.openEntry('e1');
-    bridge.commands.openFixed('f1');
     bridge.commands.newEntry();
-    bridge.commands.payFixed('f2');
     bridge.commands.reviewMonth('2026-10');
     expect(attached.showCategory).toHaveBeenCalledOnce();
     expect(attached.showCategory).toHaveBeenCalledWith('D03');
     expect(attached.openEntry).toHaveBeenCalledWith('e1');
-    expect(attached.openFixed).toHaveBeenCalledWith('f1');
     expect(attached.newEntry).toHaveBeenCalledOnce();
-    expect(attached.payFixed).toHaveBeenCalledWith('f2');
     expect(attached.reviewMonth).toHaveBeenCalledWith('2026-10');
     bridge.attach(null);
     bridge.commands.openEntry('e2');
@@ -79,10 +72,7 @@ describe('createFinanceBridge', () => {
     bridge.attach({
       showCategory: vi.fn(),
       openEntry: vi.fn(),
-      openFixed: vi.fn(),
       newEntry: vi.fn(),
-      newFixed: vi.fn(),
-      payFixed: vi.fn(),
       showPending: vi.fn(),
       reviewMonth: vi.fn(),
       notify: vi.fn(),
@@ -90,5 +80,24 @@ describe('createFinanceBridge', () => {
     });
     await bridge.commands.commit(change, 'Salvo.');
     expect(commit).toHaveBeenCalledWith(change, 'Salvo.');
+  });
+
+  it('pedidos de contas fixas vão ao React (não ao app antigo) e só chegam a quem está inscrito', () => {
+    const bridge = createFinanceBridge();
+    bridge.commands.payFixed('sem-ouvinte');
+    const requests: unknown[] = [];
+    const off = bridge.onFixed((request) => requests.push(request));
+    bridge.commands.newFixed();
+    bridge.commands.openFixed('f1');
+    bridge.commands.payFixed('f2');
+    bridge.requestFixed({ kind: 'edit', id: 'f3' });
+    off();
+    bridge.commands.newFixed();
+    expect(requests).toEqual([
+      { kind: 'edit' },
+      { kind: 'details', id: 'f1' },
+      { kind: 'pay', id: 'f2' },
+      { kind: 'edit', id: 'f3' },
+    ]);
   });
 });

@@ -9,11 +9,13 @@ export function FinanceDialog({
   title,
   onClose,
   onSave,
+  submitLabel = 'Salvar',
   children,
 }: {
   title: string;
   onClose: () => void;
   onSave?: (data: FormData) => Promise<void>;
+  submitLabel?: string;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -46,7 +48,11 @@ export function FinanceDialog({
     const form = event.currentTarget;
     queueMicrotask(() => {
       const fields = [...form.elements].filter(
-        (el): el is HTMLInputElement => el instanceof HTMLInputElement && !el.validity.valid,
+        (el): el is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement =>
+          (el instanceof HTMLInputElement ||
+            el instanceof HTMLSelectElement ||
+            el instanceof HTMLTextAreaElement) &&
+          !el.validity.valid,
       );
       const names = fields.map((f) => f.closest('label')?.firstChild?.textContent?.trim() ?? '');
       setError(`Confira: ${[...new Set(names.filter(Boolean))].join(', ')}.`);
@@ -88,7 +94,7 @@ export function FinanceDialog({
               Cancelar
             </button>
             <button type="submit" className="primary" disabled={busy}>
-              {busy ? 'Salvando…' : 'Salvar'}
+              {busy ? 'Salvando…' : submitLabel}
             </button>
           </div>
         </form>

@@ -20,6 +20,8 @@ import { AreaSwitch } from '../components/FinanceEntry';
 import { createFinanceBridge } from '../bridge';
 import { AnalysisScreen } from '../screens/AnalysisScreen';
 import { BudgetScreen } from '../screens/BudgetScreen';
+import { FixedAccountsScreen } from '../screens/FixedAccountsScreen';
+import { FixedDialogs } from '../screens/FixedDialogs';
 import { GoalsScreen } from '../screens/GoalsScreen';
 import { OverviewScreen } from '../screens/OverviewScreen';
 import { WealthScreen } from '../screens/WealthScreen';
@@ -145,6 +147,8 @@ export default function FinanceApp() {
           </button>
         </nav>
         <div dangerouslySetInnerHTML={markup} />
+        {/* Diálogos das contas fixas: sempre montados, para qualquer tela os abrir pela ponte. */}
+        {snapshot && <FixedDialogs snapshot={snapshot} bridge={bridge} />}
         {screen &&
           snapshot &&
           createPortal(
@@ -157,6 +161,12 @@ export default function FinanceApp() {
               />
             ) : view === 'budget' ? (
               <BudgetScreen snapshot={snapshot} commands={bridge.commands} onNavigate={goTo} />
+            ) : view === 'fixed' ? (
+              <FixedAccountsScreen
+                snapshot={snapshot}
+                todayIso={today()}
+                commands={bridge.commands}
+              />
             ) : view === 'goals' ? (
               <GoalsScreen
                 snapshot={snapshot}

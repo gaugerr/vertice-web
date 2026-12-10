@@ -101,8 +101,7 @@ textarea {
   overflow: auto;
 }
 #financial-dialog,
-#finance-react-dialog,
-#fixed-detail {
+#finance-react-dialog {
   max-height: calc(100dvh - 30px);
   overflow: auto;
 }
@@ -145,7 +144,7 @@ textarea {
   flex-wrap: wrap;
   margin: 20px 0;
 }
-#fixed-detail h3 {
+#finance-react-dialog h3 {
   font-size: 13px;
   margin: 25px 0 12px;
 }
@@ -186,8 +185,7 @@ textarea {
   line-height: 1.7;
 }
 #financial-dialog .dialog-heading h2,
-#finance-react-dialog .dialog-heading h2,
-#fixed-detail .dialog-heading h2 {
+#finance-react-dialog .dialog-heading h2 {
   overflow-wrap: anywhere;
 }
 .record-note:empty {
@@ -240,7 +238,19 @@ textarea {
   }
 }
 @media (max-width: 360px) {
+  /* Uma coluna: três valores em R$ não cabem lado a lado em 280 px (ui.css pretendia isto, mas as três colunas
+     de cima, neste arquivo, vencem pela ordem). */
+  .fixed-summary {
+    grid-template-columns: 1fr;
+  }
+  .fixed-summary article {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
   .fixed-summary strong {
+    margin-top: 0;
     font-size: 16px;
   }
   .fixed-summary small {
@@ -256,7 +266,7 @@ textarea {
     flex-basis: 100%;
   }
   .form-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .financial-filters label {
     font-size: 11px;

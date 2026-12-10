@@ -274,3 +274,80 @@ it('Metas em React: o botão "Nova meta" da barra abre o formulário React e tud
   saved = (await client.finance()).goals!;
   expect(saved[0].current).toBe(10);
 }, 15000);
+
+it('Contas fixas em React: cadastro, pagamento e os diálogos também servem às telas do app antigo, no store único', async () => {
+  const ws = await open();
+  const client = ws.client as {
+    finance(): Promise<{
+      fixedAccounts: { name: string; versions: { amount: number; dueDay: number }[] }[];
+      occurrences: Record<string, { payment?: { amount: number; settled: boolean } }>;
+    }>;
+  };
+  const { container } = at('/financeiro/planning/fixed', ws);
+  const react = container.querySelector<HTMLElement>('#finance-react-screen')!;
+  const legacy = container.querySelector<HTMLElement>('#content')!;
+  await waitFor(() => expect(react.textContent).toContain('Nenhuma conta fixa cadastrada'), {
+    timeout: 4000,
+  });
+  expect(legacy.hidden).toBe(true);
+  expect(legacy.childElementCount).toBe(0);
+
+  // "Nova conta fixa" é o botão do app antigo; o formulário é do React.
+  fireEvent.click(screen.getByRole('button', { name: 'Nova conta fixa' }));
+  expect(container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(false);
+  let dialog = container.querySelector<HTMLElement>('#finance-react-dialog')!;
+  const type = (label: string, value: string) =>
+    fireEvent.change(within(dialog).getByLabelText(label), { target: { value } });
+  type('Nome da conta', 'Aluguel');
+  type('Valor mensal (R$)', '1200,50');
+  type('Dia do vencimento', '28');
+  type('Categoria', 'D01');
+  type('Forma de pagamento', 'P2');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+  await waitFor(() => expect(container.querySelector('#finance-react-dialog')).toBeNull());
+  await waitFor(() => expect(react.querySelector('.registered-account')).not.toBeNull());
+  expect(container.querySelector('#toast')!.textContent).toBe('Salvo. Acompanhe a sincronização.');
+  let saved = await client.finance();
+  expect(saved.fixedAccounts).toEqual([
+    expect.objectContaining({
+      name: 'Aluguel',
+      versions: [expect.objectContaining({ amount: 120050, dueDay: 28 })],
+    }),
+  ]);
+
+  // Pagamento rápido pelo menu da linha.
+  const rowMenu = react.querySelector('article.transaction details')!;
+  fireEvent.click(within(rowMenu as HTMLElement).getByRole('button', { name: /Pagar/ }));
+  dialog = container.querySelector<HTMLElement>('#finance-react-dialog')!;
+  fireEvent.click(within(dialog).getByRole('button', { name: /Pagar R\$\s1\.200,50/ }));
+  await waitFor(() => expect(container.querySelector('#finance-react-dialog')).toBeNull());
+  await waitFor(() =>
+    expect(
+      within(react.querySelectorAll('section.panel')[2] as HTMLElement).queryByText('Aluguel'),
+    ).not.toBeNull(),
+  );
+  saved = await client.finance();
+  expect(Object.values(saved.occurrences).map((o) => o.payment)).toEqual([
+    expect.objectContaining({ amount: 120050, settled: true }),
+  ]);
+
+  // Lançamentos ainda é do app antigo: o menu da linha chama o diálogo do React pela ponte.
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  fireEvent.click(container.querySelector('#finance-tabs [data-view="transactions"]')!);
+  await waitFor(() => expect(legacy.hidden).toBe(false));
+  const legacyRow = await waitFor(() => {
+    const el = legacy.querySelector<HTMLElement>('[data-fixed-action="details"]');
+    expect(el).not.toBeNull();
+    return el!;
+  });
+  fireEvent.click(legacyRow);
+  dialog = container.querySelector<HTMLElement>('#finance-react-dialog')!;
+  expect(container.querySelector('#fixed-detail')).toBeNull();
+  expect(within(dialog).getByRole('heading', { name: 'Aluguel', level: 2 })).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Desfazer pagamento' }));
+  await waitFor(() =>
+    expect(container.querySelector('#toast')!.textContent).toBe('Pagamento desfeito.'),
+  );
+  saved = await client.finance();
+  expect(Object.values(saved.occurrences).filter((o) => o.payment)).toHaveLength(0);
+}, 20000);
