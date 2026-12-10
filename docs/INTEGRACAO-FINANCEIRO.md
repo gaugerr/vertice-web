@@ -216,7 +216,7 @@ pelo mesmo `commit`. Ficam no app antigo o seletor de mês e o botão "Novo ..."
 
 - `app.js` e `partials/` (`finance-tabs.html`, `finance-area.html`, `finance-dialogs.html` só com o `#toast`): o shell
   do Financeiro ainda é HTML. Movê-lo para React é uma refatoração própria (barra e abas, mês, esqueleto de carga,
-  tela de erro e `toast`), não uma limpeza. `ui.mjs` guarda só os 7 ícones do shell.
+  tela de erro e `toast`), não uma limpeza; veja "Avaliação final da arquitetura". `ui.mjs` guarda só os 7 ícones do shell.
 - `.row-menu` (fechar ao clicar fora e com Esc) fica no `app.js` porque o menu das linhas em React usa essa classe.
 - `finance-store.mjs` (store em `localStorage`) e `migrateV1` não têm consumidor em produção, mas os testes de
   `finance-domain.test.mjs` e `finance-improvements.test.mjs` dependem deles. Remover os dois junto com esses testes
@@ -236,6 +236,69 @@ acrescente ali as funções que ela importar.
 telas, 288,4 com Análises e Patrimônio, 289,4 com o Resumo, 289,9 com o Orçamento, 290,6 com as Metas, 292,5 com as Contas fixas 292,5 com as Contas, 292,6 com os Cadastros 291,1 com Lançamentos, 290,8 com o Backup e 290,2 depois da limpeza do CSS e do `app.js` (o `app.js` antigo encolheu mais do que o chunk novo cresceu). O inicial subiu 0,1 (225,0). O build local sem espaços não inclui `FinanceApp`: meça com `VITE_WORKSPACES=1` e `VITE_WORKSPACE_PUBLIC_JWK`.
 
 **Pendências:** o `e2e-hosted` não foi rodado.
+
+## Avaliação final da arquitetura (10/12/2026)
+
+**Estado.** Todas as telas são React + TypeScript. Do legado resta o controlador `app.js` (256 linhas) e o shell em
+HTML (`partials/`, `ui.mjs`, `finance-navigation.mjs`), cerca de 6 KiB gzip dentro do chunk lazy do Financeiro
+(23 KiB gzip). O chunk inicial (225,0 KiB) não depende deles.
+
+**Responsabilidades do `app.js`.** (1) Dono do único `WorkspaceFinanceStore`: abre o cliente, carrega, grava
+(`transact`), restaura e lê a cópia anterior. (2) Guarda de concorrência no `onChange` do cliente. (3) Estado da tela
+atual e do mês, e o redesenho do shell (título, subtítulo, mês, abas, botão "Novo ..."). (4) `toast`. (5) Tela de erro
+de leitura e recuperação (`download-preserved`, `retry-load`). (6) Esqueleto de carga, com espera mínima de 600 ms.
+(7) Atalhos para Lançamentos (`showCategory`, `showPending`, `reviewMonth`). (8) Fechar `.row-menu` ao clicar fora e
+com Esc.
+
+**O que impede remover o `app.js`.** Nada técnico: é só o shell que ainda não foi escrito em React. As telas já
+recebem `snapshot` e `commands` por props, e a ponte é a única fronteira.
+
+**Problemas reais encontrados.**
+
+- **Três fontes de verdade para a tela atual** (a rota, `view` no `app.js` e `viewRef` em `FinanceApp`), sincronizadas
+  por dois eventos de `window` (`vertice:finance-navigate` e `vertice:finance-view`) e pela flag `mounted`.
+- **`FinanceApp` e o `app.js` disputam DOM:** o HTML dos partials entra por `dangerouslySetInnerHTML` e o `#new-entry`
+  é movido com `append` entre dois contêineres, fora do controle do React.
+- **Espera artificial de 600 ms** no esqueleto em toda abertura do Financeiro, inclusive offline e com cache.
+- **Código morto que se mantinha vivo:** `app-loading.mjs`, o `#menu-toggle`, `.area-strip`, `html[data-app-loading]`,
+  `[data-workspace-*]` e todo o `workspace-*` do CSS não tinham elemento nem atributo correspondente no app principal.
+  Foram removidos em 10/12/2026.
+- **A guarda de concorrência dependia de ids** (`#catalog-dialog`, `#entry-dialog`, `#finance-react-dialog`): um diálogo
+  novo, sem o id na lista, perderia a proteção em silêncio. Agora vale qualquer `.finance-root dialog[open]`.
+- `app.js` não tem tipos nem testes próprios: só é exercitado pelos testes de integração de `FinanceApp`
+  (60 referências a ids do shell antigo).
+
+**Vale migrar o shell?** Sim, mas é manutenção, não funcionalidade: a mudança visível ao usuário seria, no máximo, tirar
+a espera de 600 ms. Não reduz linhas (o `app.js` e os partials, hoje ~6 KiB gzip, viram componentes e um controlador
+tipado de tamanho parecido): troca script de DOM sem tipos por código tipado e testável, e elimina os eventos de
+`window`, os ids da guarda e o `LegacyCommands`/`attach`. Bundle: inicial inalterado; o chunk lazy deve ficar entre
+−1 e +1,5 KiB gzip.
+
+**Riscos.** Inicialização (StrictMode monta duas vezes e o `abort` precisa continuar valendo), guarda de concorrência
+com diálogo aberto, restauração de backup e o `onChange` do cliente (sincronização). Offline não muda: o cliente e o
+store são os mesmos. Mitigação: manter ids e classes do shell (o CSS não muda) e rodar a comparação de estilo
+computado de 25 telas e diálogos usada na limpeza.
+
+**Etapas propostas (cada uma com testes e a comparação de estilo):**
+
+1. `FinanceController` em TypeScript, com o que hoje é o miolo do `app.js` (store, `transact`, `onChange`, restore,
+   toast, erro), testado sem DOM. `FinanceApp` o usa no lugar de `mountFinance`; a ponte mantém a forma atual.
+2. Shell em componentes (`FinanceHeader`, abas, `PlanningTabs`, esqueleto, erro, toast) com os mesmos ids e classes; a
+   rota vira a única fonte da tela atual; saem os eventos de `window`, `reactViews` e `hydrateIcons`.
+3. Apagar `app.js`, `partials/`, `ui.mjs` e `LegacyCommands`/`attach`; migrar os testes que consultam ids do shell.
+4. Opcional e separado: CSS duplicado.
+
+**Legado restante, avaliado à parte.**
+
+- `finance-store.mjs` e `migrateV1`: sem consumidor em produção (`local-import.mjs` só importa Compras), mas os testes
+  de `finance-domain.test.mjs` e `finance-improvements.test.mjs` os exercitam. Manter até o titular confirmar que nenhum
+  dado da preview antiga (`vertice-finance-preview-v2` no `localStorage`) precisa ser importado; depois, remover os dois
+  com esses testes.
+- CSS: 721 regras, 118 seletores definidos mais de uma vez (102 entre arquivos), só 10 com declarações idênticas. São
+  sobreposições de redesenhos, não cópias: unificar muda a cascata e só é seguro com a comparação de estilo computado.
+- `scope-finance-css`: necessário enquanto o CSS estiver em arquivos globais; cai se o CSS passar a ser escrito já
+  com `@scope`.
+- Partials: os três têm consumidor até o passo 2 acima.
 
 ## Pontos abertos
 

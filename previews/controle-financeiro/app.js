@@ -1,5 +1,4 @@
 import { icon, hydrateIcons } from './ui.mjs';
-import { finishAppLoading } from './app-loading.mjs';
 import { planningViews, reactViews, financeGroup } from './finance-navigation.mjs';
 import { validMonth } from './finance-domain.mjs';
 // Monta o Financeiro sobre o DOM já presente (casca da preview ou rota do app principal).
@@ -107,10 +106,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     $('#new-entry').innerHTML = icon('plus') + `<span class="btn-label">${newEntryLabel}</span>`;
     $('#new-entry').setAttribute('aria-label', newEntryLabel);
     $('#new-entry').disabled = Boolean(loadError);
-    // Análises, Patrimônio e Contas não têm botão na barra: o ☰ mostra que a tela está na gaveta.
-    document
-      .getElementById('menu-toggle')
-      ?.classList.toggle('has-current', ['analysis', 'wealth', 'wallets'].includes(view));
     document.querySelectorAll('#finance-tabs [data-view]').forEach((b) => {
       b.classList.toggle('active', b.dataset.view === financeGroup(view));
       if (b.dataset.view === financeGroup(view)) b.setAttribute('aria-current', 'page');
@@ -219,14 +214,14 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     clearTimeout(toast.timer);
   });
   render();
-  finishAppLoading();
 
   unsubscribers.push(
     workspaceClient?.onChange(async () => {
       try {
         const next = await workspaceClient.finance();
         if (signal?.aborted || next.revision === state?.revision) return;
-        if ($('#catalog-dialog') || $('#entry-dialog') || $('#finance-react-dialog')) {
+        // Qualquer diálogo aberto das telas (todos são montados dentro do `.finance-root` só enquanto abertos).
+        if ($('.finance-root dialog[open]')) {
           toast('O financeiro mudou. Revise antes de salvar.');
           return;
         }
