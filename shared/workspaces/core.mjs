@@ -45,6 +45,9 @@ const dataTables = (db) => [
   db.workspaceConflicts,
 ];
 const IDLE_REFRESH_MS = 60000;
+// Códigos de recusa permanente do servidor (ver `workspaceHandler`). Rede, 5xx e `client_update_required`
+// são temporários: a operação continua `pending` e a fila espera.
+const REJECTED = new Set(['validation', 'invalid_request', 'too_large']);
 export class WorkspaceClient {
   constructor({
     project,
@@ -545,6 +548,20 @@ export class WorkspaceClient {
             operation: op,
           });
         } catch (e) {
+          // Recusa definitiva (o servidor leu a operação e ela nunca será aceita): só esta operação vai
+          // para a quarentena, com os dados locais preservados, e as seguintes continuam saindo.
+          if (REJECTED.has(e.code)) {
+            const rejected = { code: e.code, message: e.message, at: this.clock() };
+            await this.db.workspaceOutbox.update(op.id, { status: 'quarantined', rejected });
+            await this.db.workspaceConflicts.put({
+              id: op.id,
+              operation: { ...op, status: 'quarantined', rejected },
+              kind: 'rejected',
+              detail: e.detail,
+            });
+            this.syncError = e;
+            continue;
+          }
           if (e.code === 'conflict') {
             await this.db.workspaceOutbox.update(op.id, { status: 'conflict' });
             await this.db.workspaceConflicts.put({

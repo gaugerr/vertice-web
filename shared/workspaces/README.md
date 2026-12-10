@@ -32,6 +32,12 @@ aparelhos nessa demonstração. Duas abas no mesmo navegador podem testar o casa
   revalidado antes da escrita, inclusive quando vem do cache.
 - Remoção bloqueia novas solicitações ao servidor. Filas antigas ficam em
   quarentena; um novo aceite preserva sua recuperação e inicia outra geração.
+- Recusa definitiva do servidor (HTTP 422 `validation`, 400 `invalid_request`, 413 `too_large`: nome repetido de
+  categoria ou forma de pagamento, vínculo inexistente, regra do domínio) põe só aquela operação em quarentena
+  (`status: 'quarantined'`, com `rejected: {code, message, at}`) e as seguintes continuam saindo. O aparelho mostra
+  "Precisa de atenção", mantém os dados locais e a cópia de recuperação, e novas gravações esperam a revisão (como
+  nos conflitos); "usar a versão do servidor" libera. Falhas de rede, 5xx e `client_update_required` não
+  quarentenam: a operação segue `pending` e a ordem é mantida.
 - Financeiro mantém centavos, competência, histórico parcial, limites mensais e
   metas existentes. Backups e restaurações ficam restritos ao espaço ativo.
 

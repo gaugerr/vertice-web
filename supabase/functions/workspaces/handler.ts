@@ -44,6 +44,18 @@ const codes: Record<string, [number, string]> = {
   not_empty: [409, 'O espaço já tem dados. A cópia não substitui registros.'],
   conflict: [409, 'Outra pessoa alterou este registro. Revise antes de salvar.'],
 };
+// Regras do servidor que recusam a operação sem SQLSTATE próprio (`raise exception 'x'`): são recusas
+// definitivas, não falhas de rede, e o cliente não deve reenviá-las para sempre.
+const ruleErrors = new Set([
+  'invalid_entity',
+  'invalid_field',
+  'invalid_changes',
+  'duplicate_change',
+  'parent_guard_required',
+  'invalid_action',
+  'invalid_source',
+  'invalid_area',
+]);
 export async function workspaceHandler(
   req: Request,
   deps: WorkspaceDependencies,
@@ -66,7 +78,7 @@ export async function workspaceHandler(
   if (req.method !== 'POST') return reply(405, { error: 'Use POST.' });
   try {
     if (Number(req.headers.get('content-length') ?? 0) > 6 * 1024 * 1024)
-      return reply(413, { error: 'Operação muito grande.' });
+      return reply(413, { code: 'too_large', error: 'Operação muito grande.' });
     const token = req.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
     if (!token) {
       // Único pedido aceito sem sessão: ver o convite antes do login (token de 256 bits é o segredo).
@@ -92,12 +104,12 @@ export async function workspaceHandler(
       });
     const raw = await req.text();
     if (new TextEncoder().encode(raw).length > 6 * 1024 * 1024)
-      return reply(413, { error: 'Operação muito grande.' });
+      return reply(413, { code: 'too_large', error: 'Operação muito grande.' });
     let body;
     try {
       body = JSON.parse(raw);
     } catch {
-      return reply(400, { error: 'Solicitação inválida.' });
+      return reply(400, { code: 'invalid_request', error: 'Solicitação inválida.' });
     }
     const action = body.action;
     if (
@@ -106,7 +118,7 @@ export async function workspaceHandler(
       typeof body.input !== 'object' ||
       Array.isArray(body.input)
     )
-      return reply(400, { error: 'Solicitação inválida.' });
+      return reply(400, { code: 'invalid_request', error: 'Solicitação inválida.' });
     const input = { ...body.input };
     delete input.actor;
     delete input.user_id_claim;
@@ -146,7 +158,10 @@ export async function workspaceHandler(
       const [status, message] = codes[code];
       return reply(status, { code, error: message });
     }
-    if (['23514', '23503', '23505', '22P02', '22003'].includes(error.code ?? ''))
+    if (
+      ruleErrors.has(error.message ?? '') ||
+      ['23514', '23503', '23505', '22P02', '22003', '22023'].includes(error.code ?? '')
+    )
       return reply(422, {
         code: 'validation',
         error: 'Os dados não puderam ser salvos. Revise os valores e vínculos.',
