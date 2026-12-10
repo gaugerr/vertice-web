@@ -58,9 +58,22 @@ function downloadJson(name: string, raw: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// Cada espaço (cliente) começa do zero, como numa montagem nova: mês atual, aba "Orçamentos" e um novo
+// controlador. A chave remonta o Financeiro quando o cliente muda sem desmontar a rota.
+const clientIds = new WeakMap<object, number>();
+let lastClientId = 0;
+const clientKey = (client: object | null) => {
+  if (!client) return 0;
+  if (!clientIds.has(client)) clientIds.set(client, ++lastClientId);
+  return clientIds.get(client);
+};
+export default function FinanceApp() {
+  return <FinanceSpace key={clientKey(useWorkspaceClient())} />;
+}
+
 // Financeiro na rota: o `FinanceController` é dono do único store do espaço; a ponte entrega às telas
 // um snapshot somente leitura e os comandos de gravação.
-export default function FinanceApp() {
+function FinanceSpace() {
   const client = useWorkspaceClient();
   const navigate = useNavigate();
   const route = useParams()['*'];

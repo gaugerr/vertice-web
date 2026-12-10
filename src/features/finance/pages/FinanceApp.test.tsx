@@ -40,19 +40,19 @@ async function open() {
   );
   return workspace;
 }
-const at = (url: string, value: AccountWorkspace | null) =>
-  render(
-    <StrictMode>
-      <MemoryRouter initialEntries={[url]}>
-        <WorkspaceContext.Provider value={value}>
-          <Routes>
-            <Route path="/financeiro/*" element={<FinanceApp />} />
-          </Routes>
-          <Where />
-        </WorkspaceContext.Provider>
-      </MemoryRouter>
-    </StrictMode>,
-  );
+const tree = (url: string, value: AccountWorkspace | null) => (
+  <StrictMode>
+    <MemoryRouter initialEntries={[url]}>
+      <WorkspaceContext.Provider value={value}>
+        <Routes>
+          <Route path="/financeiro/*" element={<FinanceApp />} />
+        </Routes>
+        <Where />
+      </WorkspaceContext.Provider>
+    </MemoryRouter>
+  </StrictMode>
+);
+const at = (url: string, value: AccountWorkspace | null) => render(tree(url, value));
 afterEach(() => {
   cleanup();
   workspace?.close();
@@ -1186,3 +1186,52 @@ it('muda o mês pelo seletor e "Planejamento" volta à última aba visitada', as
     expect(screen.getByTestId('where').textContent).toBe('/financeiro/planning/goals'),
   );
 });
+
+it('trocar o espaço sem desmontar a rota reinicia o mês e a aba de Planejamento; dentro do espaço eles persistem', async () => {
+  const first = await open();
+  const { container, rerender } = at('/financeiro/planning/fixed', first);
+  const where = () => screen.getByTestId('where').textContent;
+  const month = () => container.querySelector('#month')!.textContent;
+  const tab = (view: string) =>
+    fireEvent.click(container.querySelector(`#finance-tabs [data-view="${view}"]`)!);
+  await waitFor(() =>
+    expect(container.querySelector('#finance-react-screen')?.textContent).toBeTruthy(),
+  );
+  const current = month();
+  // Dentro do espaço: mês e última aba de planejamento sobrevivem à troca de tela.
+  fireEvent.click(container.querySelector('#next-month')!);
+  const moved = month();
+  expect(moved).not.toBe(current);
+  fireEvent.click(screen.getByRole('button', { name: 'Metas' }));
+  await waitFor(() => expect(where()).toBe('/financeiro/planning/goals'));
+  tab('overview');
+  await waitFor(() => expect(where()).toBe('/financeiro'));
+  expect(month()).toBe(moved);
+  tab('planning');
+  await waitFor(() => expect(where()).toBe('/financeiro/planning/goals'));
+  tab('overview');
+  await waitFor(() => expect(where()).toBe('/financeiro'));
+
+  // Outro espaço, mesma rota montada: recomeça do mês atual e de Orçamentos.
+  const second = await open();
+  first.close();
+  rerender(tree('/financeiro', second));
+  await waitFor(() => expect(container.querySelector('#finance-tabs.loading')).toBeNull());
+  await waitFor(() =>
+    expect(container.querySelector('#finance-react-screen')?.textContent).toBeTruthy(),
+  );
+  expect(month()).toBe(current);
+  tab('planning');
+  await waitFor(() => expect(where()).toBe('/financeiro/planning/budget'));
+
+  // E a navegação normal no segundo espaço volta a valer.
+  fireEvent.click(screen.getByRole('button', { name: 'Contas fixas' }));
+  await waitFor(() => expect(where()).toBe('/financeiro/planning/fixed'));
+  fireEvent.click(container.querySelector('#next-month')!);
+  expect(month()).toBe(moved);
+  tab('overview');
+  await waitFor(() => expect(where()).toBe('/financeiro'));
+  expect(month()).toBe(moved);
+  tab('planning');
+  await waitFor(() => expect(where()).toBe('/financeiro/planning/fixed'));
+}, 15000);
