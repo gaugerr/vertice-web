@@ -21,10 +21,12 @@ import { createFinanceBridge } from '../bridge';
 import { AnalysisScreen } from '../screens/AnalysisScreen';
 import { BudgetScreen } from '../screens/BudgetScreen';
 import { CatalogDialog } from '../screens/CatalogDialog';
+import { EntryDialog } from '../screens/EntryDialog';
 import { FixedAccountsScreen } from '../screens/FixedAccountsScreen';
 import { FixedDialogs } from '../screens/FixedDialogs';
 import { GoalsScreen } from '../screens/GoalsScreen';
 import { OverviewScreen } from '../screens/OverviewScreen';
+import { TransactionsScreen } from '../screens/TransactionsScreen';
 import { WalletsScreen } from '../screens/WalletsScreen';
 import { WealthScreen } from '../screens/WealthScreen';
 
@@ -158,6 +160,7 @@ export default function FinanceApp() {
         <div dangerouslySetInnerHTML={markup} />
         {/* Diálogos das contas fixas: sempre montados, para qualquer tela os abrir pela ponte. */}
         {snapshot && <FixedDialogs snapshot={snapshot} bridge={bridge} />}
+        {snapshot && <EntryDialog snapshot={snapshot} bridge={bridge} />}
         {snapshot && <CatalogDialog state={snapshot.state} bridge={bridge} />}
         {screen &&
           snapshot &&
@@ -185,6 +188,8 @@ export default function FinanceApp() {
               />
             ) : view === 'wallets' ? (
               <WalletsScreen snapshot={snapshot} todayIso={today()} commands={bridge.commands} />
+            ) : view === 'transactions' ? (
+              <TransactionsScreen snapshot={snapshot} todayIso={today()} bridge={bridge} />
             ) : view === 'analysis' ? (
               <AnalysisScreen snapshot={snapshot} todayIso={today()} commands={bridge.commands} />
             ) : view === 'wealth' ? (

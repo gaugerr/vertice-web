@@ -25,10 +25,13 @@ export function TransactionRow({
   row: e,
   state,
   actions,
+  grouped = false,
 }: {
   row: FinanceRow;
   state: FinanceState;
   actions?: ReactNode;
+  // Dentro de um grupo por dia, a data já está no cabeçalho.
+  grouped?: boolean;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const category = state.categories.find((c) => c.id === e.categoryId);
@@ -59,7 +62,8 @@ export function TransactionRow({
         <small>
           {category?.name}
           {category && !category.active ? ' · arquivada' : ''}
-          {e.source === 'fixed' ? ' · Conta fixa' : ''} · {when}
+          {e.source === 'fixed' ? ' · Conta fixa' : ''}
+          {grouped ? '' : ` · ${when}`}
         </small>
         {e.observation ? <p className="record-note">{e.observation}</p> : null}
       </div>

@@ -42,11 +42,9 @@ function setup(initial: FinanceState = emptyState()) {
     current = next;
     act(() => setState(next));
   });
+  bridge.onCatalogSaved(selectCatalog);
   bridge.attach({
-    selectCatalog,
     showCategory() {},
-    openEntry() {},
-    newEntry() {},
     showPending() {},
     reviewMonth() {},
     notify,

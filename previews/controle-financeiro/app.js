@@ -1,21 +1,7 @@
 import { icon, hydrateIcons } from './ui.mjs';
-// Categorias guardam um caractere antigo; a tela mostra o ícone equivalente, sem alterar os dados.
-const categoryIconNames = {
-  '↙': 'wallet',
-  '⌂': 'home',
-  '◈': 'category',
-  '♧': 'shopping',
-  '♡': 'people',
-  '↗': 'card',
-  '◎': 'target',
-};
-const categoryIcon = (glyph) => icon(categoryIconNames[glyph] ?? 'category');
 import { finishAppLoading } from './app-loading.mjs';
-import { stopSeries, saveLedgerEntry, deleteLedgerEntry } from './finance-ledger.mjs';
 import { planningViews, reactViews, financeGroup } from './finance-navigation.mjs';
-import { isCreditMethod, paidCopy, seriesPreview, seriesSummary } from './entry-form.mjs';
-import { paymentStatus, dayLabel } from './presentation.mjs';
-import { cents, monthlyRows, summaryTotals, overviewData, validMonth } from './finance-domain.mjs';
+import { validMonth } from './finance-domain.mjs';
 import { createBackup, readBackup, BACKUP_LIMIT } from './finance-backup.mjs';
 import { STORAGE_KEY } from './finance-store.mjs';
 // Monta o Financeiro sobre o DOM já presente (casca da preview ou rota do app principal).
@@ -36,9 +22,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
         /[&<>"']/g,
         (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
       );
-  const money = (n) =>
-    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n / 100);
-  const decimal = (n) => (n / 100).toFixed(2).replace('.', ',');
   const today = () => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -47,12 +30,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     new Date((m || month) + '-15T12:00:00')
       .toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
       .replace(/^./, (c) => c.toUpperCase());
-  const dateName = (d) =>
-    new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
   let store,
     workspaceClient,
     state,
@@ -76,14 +53,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     month = today().slice(0, 7),
     editing = null,
     planningView = 'budget';
-  const filters = {
-    query: '',
-    category: 'all',
-    method: 'all',
-    status: 'all',
-    source: 'all',
-    type: 'all',
-  };
   const screens = {
     overview: ['Resumo', ''],
     more: ['Mais', ''],
@@ -101,16 +70,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     clearTimeout(toast.timer);
     toast.timer = setTimeout(() => $('#toast').classList.remove('visible'), 3800);
   }
-  function category(id) {
-    return state.categories.find((c) => c.id === id);
-  }
-  // Cache por estado e mês: cada alteração cria um estado novo, então o cache não fica obsoleto.
-  let rowsCache = { state: null, month: null, value: null };
-  function rows() {
-    if (rowsCache.state !== state || rowsCache.month !== month)
-      rowsCache = { state, month, value: monthlyRows(state, month) };
-    return rowsCache.value;
-  }
   async function transact(action, message) {
     state = await store.commit(action);
     // A gravação pode terminar depois de a tela sair (as telas em React também gravam por aqui).
@@ -121,103 +80,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
   function panel(title, subtitle, body, action = '') {
     return `<section class="panel"><div class="panel-heading"><div><h2>${title}</h2>${subtitle ? `<p class="panel-subtitle">${subtitle}</p>` : ''}</div>${action}</div>${body}</section>`;
   }
-  // Resumo da lista filtrada: aparece só com busca ou filtro ativos (sem filtro, os totais estão no Resumo).
-  function compactSummary(selectedRows) {
-    const t = summaryTotals(state, month, selectedRows);
-    return `<section class="compact-summary" aria-label="Totais dos lançamentos listados"><p><span>Receitas</span><strong class="green">${money(t.income)}</strong></p><p><span>Despesas</span><strong class="pink">${money(t.operatingExpense)}</strong></p><p><span>Lançamentos</span><strong>${selectedRows.length}</strong></p></section>`;
-  }
-  function empty(message) {
-    return `<div class="empty">${message}</div>`;
-  }
-  function row(e, full = false, grouped = false) {
-    const c = category(e.categoryId),
-      fixed = e.source === 'fixed';
-    const st = paymentStatus({
-      type: e.type,
-      paid: Boolean(e.paid),
-      partial: Boolean(!e.paid && e.paidAmount),
-      credit: isCreditMethod(state.methods.find((m) => m.id === e.paymentMethodId)),
-    });
-    const stateIcon = { paid: 'check', received: 'check', credit: 'card' }[st.key] ?? 'clock';
-    const attention = !['paid', 'received', 'credit'].includes(st.key);
-    const statusHtml = `${attention ? `<span class="txn-state txn-state-${st.key}" role="img" aria-label="${st.label}" title="${st.label}">${icon(stateIcon)}</span>` : ''}${!e.paid && e.paidAmount ? `<span class="partial-detail">pago ${money(e.paidAmount)} · resta ${money(e.remainingAmount)}</span>` : ''}`;
-    const source = fixed ? ' · Conta fixa' : '';
-    const date = e.paymentDate
-      ? `${e.paid ? 'Pago' : 'Último pagamento'} em ${dateName(e.paymentDate)}`
-      : dateName(e.date);
-    return `<article class="transaction"><span class="txn-icon ${e.type === 'income' ? 'income' : ''}" aria-hidden="true">${categoryIcon(c.icon)}</span><div class="txn-info"><strong>${esc(e.name)}${e.seriesId ? ` · ${e.seriesIndex}/${e.seriesCount}` : ''}</strong><small>${esc(c.name)}${!c.active ? ' · arquivada' : ''}${source}${grouped ? '' : ' · ' + date}</small>${e.observation ? `<p class="record-note">${esc(e.observation)}</p>` : ''}</div><div class="txn-side"><div class="txn-amount ${e.type === 'income' ? 'green' : ''}">${e.type === 'income' ? '+' : '−'} ${money(e.amount)}</div>${statusHtml}</div>${full ? `<div class="txn-actions">${fixed ? `<details class="row-menu"><summary aria-label="Mais ações de ${esc(e.name)}">${icon('more')}</summary><div class="row-menu-items">${e.paid ? '' : `<button data-fixed-action="pay" data-id="${esc(e.accountId)}">${icon('check')}Pagar</button>`}<button data-fixed-action="details" data-id="${esc(e.accountId)}">${icon('search')}Detalhes</button></div></details>` : `<details class="row-menu"><summary aria-label="Mais ações de ${esc(e.name)}">${icon('more')}</summary><div class="row-menu-items"><button data-entry-edit="${esc(e.id)}">${icon('edit')}Editar</button><button data-entry-copy="${esc(e.id)}">${icon('copy')}Copiar</button><button class="danger-action" data-entry-delete="${esc(e.id)}">${icon('trash')}Excluir</button></div></details>`}</div>` : ''}</article>`;
-  }
-  function option(value, label, selected) {
-    return `<option value="${esc(value)}" ${value === selected ? 'selected' : ''}>${esc(label)}</option>`;
-  }
-  // Um seletor "Mostrar" cobre Tipo, Situação e Origem; cada escolha limpa os outros três campos.
-  // "Despesas pendentes" só aparece quando um atalho (análise ou revisão do mês) já a aplicou.
-  function showValue() {
-    if (filters.type === 'expense' && filters.status === 'pending') return 'expense-pending';
-    return [filters.type, filters.status, filters.source].find((v) => v !== 'all') ?? 'all';
-  }
-  function setShow(value) {
-    Object.assign(filters, { type: 'all', status: 'all', source: 'all' });
-    if (value === 'expense-pending') Object.assign(filters, { type: 'expense', status: 'pending' });
-    else if (value === 'expense' || value === 'income') filters.type = value;
-    else if (value === 'pending' || value === 'paid') filters.status = value;
-    else if (value === 'entry' || value === 'fixed') filters.source = value;
-  }
-  function transactionFilters() {
-    const shown = showValue();
-    return `<div class="filter-toolbar"><label class="search-field">${icon('search')}<input id="search" type="search" value="${esc(filters.query)}" aria-label="Buscar lançamento" placeholder="Buscar lançamento…"></label><button class="text-button" data-clear-filters hidden>Limpar</button></div><div class="filters financial-filters"><label>Mostrar<select data-filter="show"><option value="all" ${shown === 'all' ? 'selected' : ''}>Todos</option>${shown === 'expense-pending' ? option('expense-pending', 'Despesas pendentes', shown) : ''}<optgroup label="Tipo">${option('expense', 'Despesas', shown)}${option('income', 'Receitas', shown)}</optgroup><optgroup label="Situação">${option('pending', 'Pendentes', shown)}${option('paid', 'Pagos / Recebidos', shown)}</optgroup><optgroup label="Origem">${option('entry', 'Avulsos', shown)}${option('fixed', 'Contas fixas', shown)}</optgroup></select></label><label>Categoria<select data-filter="category">${option('all', 'Todas', filters.category)}${filters.category === '__overview_others__' ? option('__overview_others__', 'Outros (agrupados)', filters.category) : ''}${state.categories.map((c) => option(c.id, c.name + (!c.active ? ' (arquivada)' : ''), filters.category)).join('')}</select></label><label>Pagamento<select data-filter="method">${option('all', 'Todas as formas', filters.method)}${option('none', 'Não informado', filters.method)}${state.methods.map((m) => option(m.id, m.name + (!m.active ? ' (arquivada)' : ''), filters.method)).join('')}</select></label></div><div id="transaction-list"></div>`;
-  }
-  // Agrupa a lista por dia (a lista já vem em ordem de data).
-  function dayGroups(list) {
-    let html = '',
-      current = null;
-    for (const e of list) {
-      if (e.date !== current) {
-        if (current !== null) html += '</div>';
-        current = e.date;
-        html += `<div class="day-group"><h3 class="day-heading">${esc(dayLabel(e.date, today()))}</h3>`;
-      }
-      html += row(e, true, true);
-    }
-    return html + '</div>';
-  }
-  function renderTransactions() {
-    const list = rows().filter(
-      (e) =>
-        (filters.type === 'all' || e.type === filters.type) &&
-        (filters.category === 'all' ||
-          (filters.category === '__overview_others__'
-            ? overviewData(state, month).otherIds.includes(e.categoryId)
-            : e.categoryId === filters.category)) &&
-        (filters.method === 'all' ||
-          (filters.method === 'none'
-            ? !e.paymentMethodId
-            : e.paymentMethodId === filters.method)) &&
-        (filters.status === 'all' || (filters.status === 'paid' ? e.paid : !e.paid)) &&
-        (filters.source === 'all' || e.source === filters.source) &&
-        [e.name, e.observation]
-          .join(' ')
-          .normalize('NFD')
-          .replace(/\p{Diacritic}/gu, '')
-          .toLocaleLowerCase('pt-BR')
-          .includes(
-            filters.query
-              .normalize('NFD')
-              .replace(/\p{Diacritic}/gu, '')
-              .toLocaleLowerCase('pt-BR'),
-          ),
-    );
-    const filtersActive = Object.entries(filters).some(([key, value]) =>
-      key === 'query' ? value.trim() : value !== 'all',
-    );
-    $('#transaction-list').innerHTML = list.length
-      ? dayGroups(list)
-      : filtersActive || rows().length
-        ? empty('Nenhum lançamento com esses filtros. Ajuste a busca ou use Limpar.')
-        : `<div class="empty"><p>Nenhum lançamento em ${esc(monthName().toLowerCase())}.</p><button class="text-button" data-new-entry>${icon('plus')} Novo lançamento</button></div>`;
-    $('#transaction-indicators').innerHTML = filtersActive ? compactSummary(list) : '';
-    $('[data-clear-filters]').hidden = !filtersActive;
-  }
   function errorPage() {
     return panel(
       'Seus dados foram preservados',
@@ -227,8 +89,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
   }
   function render() {
     bridge?.publish(loadError ? null : { state, month });
-    // O formulário antigo de lançamento (se aberto) acompanha cadastros alterados por qualquer tela.
-    if (!loadError) refreshFormCatalogs();
     window.dispatchEvent(new CustomEvent('vertice:finance-view', { detail: { view } }));
     hydrateIcons();
     $('#finance-area').dataset.view = view;
@@ -272,30 +132,7 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       $('#content').replaceChildren();
       return;
     }
-    if (view === 'transactions') {
-      $('#content').innerHTML =
-        '<div id="transaction-indicators" aria-label="Indicadores dos lançamentos filtrados"></div>' +
-        panel('Lançamentos de ' + monthName().toLowerCase(), '', transactionFilters());
-      renderTransactions();
-    }
   }
-  function catalogOptions(kind, current, type, required = true) {
-    const list = state[kind].filter(
-      (c) => (c.active || c.id === current) && (!type || c.type === type),
-    );
-    return (
-      option('', required ? 'Selecione…' : 'Não informado', current || '') +
-      list.map((c) => option(c.id, c.name + (!c.active ? ' (arquivada)' : ''), current)).join('')
-    );
-  }
-  function categoryField(current, type) {
-    return `<label>Categoria<select name="categoryId" required data-current="${esc(current || '')}" data-category-type="${type}">${catalogOptions('categories', current, type)}</select></label><button type="button" class="text-button manage-link" data-catalog="categories" aria-label="Editar categorias" title="Editar categorias">${icon('edit')}Editar</button>`;
-  }
-  function methodField(current, type = 'expense', allowUnknown = false) {
-    return `<label>${type === 'income' ? 'Forma de recebimento' : 'Forma de pagamento'}<select name="paymentMethodId" ${allowUnknown ? '' : 'required'} data-current="${esc(current || '')}">${catalogOptions('methods', current, undefined, !allowUnknown)}</select></label><button type="button" class="text-button manage-link" data-catalog="methods" aria-label="Editar formas de pagamento" title="Editar formas de pagamento">${icon('edit')}Editar</button>`;
-  }
-  const noteField = (value) =>
-    `<label>Observação <span class="muted">(opcional)</span><textarea name="observation" rows="2" maxlength="1000">${esc(value || '')}</textarea></label>`;
   function showForm(kind, title, body, context = {}) {
     editing = { kind, ...context };
     $('#financial-form').dataset.kind = kind;
@@ -310,136 +147,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     ];
     fields.forEach((el, i) => (el.enterKeyHint = i === fields.length - 1 ? 'done' : 'next'));
     $('#financial-dialog').showModal();
-  }
-  function entryDefaults(type) {
-    const active = state.entries
-      .filter(
-        (e) =>
-          e.type === type &&
-          state.categories.some((c) => c.id === e.categoryId && c.active) &&
-          state.methods.some((m) => m.id === e.paymentMethodId && m.active),
-      )
-      .sort((a, b) => b.date.localeCompare(a.date));
-    const previous = active[0];
-    return {
-      // Sem histórico, nada é escolhido pelo usuário: o campo fica em "Selecione…".
-      categoryId: previous?.categoryId ?? '',
-      paymentMethodId: previous?.paymentMethodId ?? '',
-      walletId:
-        previous?.walletId && state.wallets?.some((w) => w.id === previous.walletId && w.active)
-          ? previous.walletId
-          : '',
-    };
-  }
-  function walletOptions(current = '') {
-    return (
-      option('', 'Sem conta vinculada', current) +
-      (state.wallets ?? [])
-        .filter((w) => w.active || w.id === current)
-        .map((w) => option(w.id, w.name + (w.active ? '' : ' (arquivada)'), current))
-        .join('')
-    );
-  }
-  function entryFormBody(original, source, copy, e, type, date) {
-    const paid = !copy && (!original || original.paid);
-    const isCredit = isCreditMethod(state.methods.find((m) => m.id === e.paymentMethodId));
-    const hint = paidCopy({ type, isCredit, paid });
-    const names = [...new Set(state.entries.filter((r) => r.type === type).map((r) => r.name))];
-    const seriesEdit = source?.seriesId
-      ? `<p class="muted">Altera só esta parcela. Pagamentos anteriores são preservados.</p><button type="button" class="text-button danger-action" data-series-stop="${esc(source.id)}">Encerrar parcelas/repetições em aberto</button>`
-      : '';
-    return `<fieldset class="type-switch"><legend>Tipo</legend>${[
-      ['expense', 'Despesa'],
-      ['income', 'Receita'],
-    ]
-      .map(
-        ([value, label]) =>
-          `<label><input type="radio" name="type" value="${value}" ${type === value ? 'checked' : ''}><span>${label}</span></label>`,
-      )
-      .join('')}</fieldset>
-    <label class="field-amount">Valor<span class="money-input"><span aria-hidden="true">R$</span><input name="amount" type="text" inputmode="decimal" autocomplete="off" required placeholder="0,00" value="${original ? decimal(original.amount) : ''}"></span></label>
-    <label class="field-name">Descrição<input name="name" type="text" required maxlength="80" list="entry-names" autocomplete="off" placeholder="Ex.: mercado, salário" value="${esc(original?.name ?? '')}"></label>
-    <datalist id="entry-names">${names
-      .slice(0, 50)
-      .map((name) => `<option value="${esc(name)}"></option>`)
-      .join('')}</datalist>
-    <div id="entry-category">${categoryField(e.categoryId, type)}</div>
-    <div id="entry-method">${methodField(e.paymentMethodId, type, Boolean(source && source.paymentMethodId === null))}</div>
-    <label class="field-date">Data<input name="date" type="date" required value="${date}"></label>
-    <div class="paid-field"><label class="check-label"><input name="paid" type="checkbox" ${paid ? 'checked' : ''}> <span id="paid-label">${hint.label}</span></label><p class="field-hint" id="paid-hint">${hint.hint}</p></div>
-    <details class="entry-details"${source?.seriesId ? ' open' : ''}><summary>Parcelar, repetir e mais opções</summary>
-      <label>Conta<select name="walletId">${walletOptions(e.walletId)}</select></label>
-      ${
-        source
-          ? seriesEdit
-          : `<label>Frequência<select name="seriesMode"><option value="single">Uma vez</option><option value="installments">Parcelar o valor total</option><option value="repeat">Repetir valor mensalmente</option></select></label><div class="series-config" hidden><label>Número de parcelas ou meses<input name="seriesCount" type="number" inputmode="numeric" min="2" max="120" value="2" disabled></label><p class="series-preview" id="series-preview" aria-live="polite"></p><p class="muted">Parcelas dividem o total. Repetições usam o mesmo valor todo mês; só a primeira pode já estar paga.</p></div>`
-      }
-      ${noteField(original?.observation)}
-    </details>`;
-  }
-  function openEntry(id, copy = false) {
-    const original = state.entries.find((e) => e.id === id);
-    const source = copy ? null : original;
-    const type = original?.type ?? 'expense';
-    const defaults = entryDefaults(type);
-    const date = original?.date ?? today();
-    const e = original ?? defaults;
-    showForm(
-      'entry',
-      copy ? 'Copiar lançamento' : source ? 'Editar lançamento' : 'Novo lançamento',
-      entryFormBody(original, source, copy, e, type, date),
-      { id: source?.id ?? crypto.randomUUID(), isNew: !source, source },
-    );
-    updateEntryHints();
-    $('#financial-form [name=amount]').focus();
-  }
-  // Textos e prévias que dependem das escolhas: tipo, forma de pagamento, pago e parcelas.
-  function updateEntryHints() {
-    const form = $('#financial-form');
-    if (form.dataset.kind !== 'entry') return;
-    const type = form.querySelector('[name=type]:checked')?.value ?? 'expense';
-    const method = state.methods.find((m) => m.id === form.elements.paymentMethodId?.value);
-    const copy = paidCopy({
-      type,
-      isCredit: isCreditMethod(method),
-      paid: form.elements.paid.checked,
-    });
-    $('#paid-label').textContent = copy.label;
-    $('#paid-hint').textContent = copy.hint;
-    const mode = form.elements.seriesMode?.value;
-    if (!mode) return;
-    const single = mode === 'single';
-    form.elements.seriesCount.disabled = single;
-    form.querySelector('.series-config').hidden = single;
-    if (single) return;
-    let amount = NaN;
-    try {
-      amount = cents(form.elements.amount.value);
-    } catch {
-      /* A prévia só aparece com um valor válido. */
-    }
-    const preview = seriesPreview({
-      amount,
-      date: form.elements.date.value,
-      mode,
-      count: Number(form.elements.seriesCount.value),
-    });
-    $('#series-preview').textContent = preview
-      ? seriesSummary(preview, mode)
-      : 'Informe valor, data e de 2 a 120 parcelas ou meses.';
-  }
-  // Status exibido nas listas: crédito não é "Pago", é um gasto lançado no crédito.
-  function refreshFormCatalogs() {
-    const cat = $('#financial-form select[name=categoryId]');
-    if (cat) {
-      const current = cat.value || cat.dataset.current;
-      cat.innerHTML = catalogOptions('categories', current, cat.dataset.categoryType);
-    }
-    const m = $('#financial-form select[name=paymentMethodId]');
-    if (m) {
-      const current = m.value || m.dataset.current;
-      m.innerHTML = catalogOptions('methods', current, undefined, m.required);
-    }
   }
   async function downloadPreserved() {
     try {
@@ -515,41 +222,7 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       ? bridge?.requestFixed({ kind: 'edit' })
       : view === 'goals'
         ? bridge?.requestNew()
-        : openEntry();
-  const FIELD_NAMES = {
-    amount: 'Valor',
-    name: 'Descrição',
-    categoryId: 'Categoria',
-    paymentMethodId: 'Forma de pagamento',
-    date: 'Data',
-    seriesCount: 'Número de parcelas',
-  };
-  $('#financial-form').addEventListener(
-    'invalid',
-    (e) => {
-      const details = e.target.closest('details');
-      if (details) details.open = true;
-      e.target.setAttribute('aria-invalid', 'true');
-      // Os eventos "invalid" chegam em sequência; o resumo usa todos os campos inválidos de uma vez.
-      queueMicrotask(() => {
-        const missing = [
-          ...$('#financial-form').querySelectorAll(
-            'input:invalid, select:invalid, textarea:invalid',
-          ),
-        ].map((f) => FIELD_NAMES[f.name] ?? f.name);
-        if (missing.length)
-          $('#financial-error').textContent = 'Confira: ' + [...new Set(missing)].join(', ') + '.';
-        $('#financial-form')
-          .querySelector('input:invalid, select:invalid, textarea:invalid')
-          ?.focus();
-      });
-    },
-    true,
-  );
-  $('#financial-form').addEventListener('input', (e) => {
-    e.target.removeAttribute('aria-invalid');
-    if (['amount', 'date', 'seriesCount'].includes(e.target.name)) updateEntryHints();
-  });
+        : bridge?.requestEntry({ kind: 'new' });
   let savingFinancial = false;
   $('#financial-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -560,15 +233,8 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     const submitLabel = submit.textContent;
     submit.textContent = 'Salvando…';
     e.target.setAttribute('aria-busy', 'true');
-    const f = new FormData(e.target),
-      get = (k) => String(f.get(k) || ''),
-      context = editing;
+    const context = editing;
     try {
-      const entryAmount = context.kind === 'entry' ? cents(get('amount')) : 0;
-      const entrySaved =
-        context.kind === 'entry'
-          ? `${get('type') === 'income' ? 'Receita' : 'Despesa'} de ${money(entryAmount)} ${context.source ? 'atualizada' : 'registrada'}. Acompanhe a sincronização.`
-          : '';
       if (context.kind === 'restore') {
         state = await store.restore(context.imported);
         render();
@@ -577,39 +243,7 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
           'Backup restaurado. A cópia anterior está disponível para download.';
         $('#export-before-restore').hidden = false;
         toast('Backup restaurado. Acompanhe o envio na sincronização.');
-        return;
       }
-      await transact(
-        (s) => {
-          if (context.kind === 'entry')
-            saveLedgerEntry(
-              s,
-              {
-                id: context.id,
-                name: get('name'),
-                amount: entryAmount,
-                date: get('date'),
-                categoryId: get('categoryId'),
-                paymentMethodId: get('paymentMethodId') || null,
-                type: get('type'),
-                paid: f.has('paid'),
-                observation: get('observation'),
-                ...(context.source?.seriesId
-                  ? Object.fromEntries(
-                      ['seriesId', 'seriesKind', 'seriesIndex', 'seriesCount'].map((k) => [
-                        k,
-                        context.source[k],
-                      ]),
-                    )
-                  : {}),
-                ...(get('walletId') ? { walletId: get('walletId') } : {}),
-              },
-              { mode: get('seriesMode') || 'single', count: Number(get('seriesCount') || 1) },
-            );
-        },
-        context.kind === 'entry' ? entrySaved : 'Salvo. Acompanhe a sincronização.',
-      );
-      $('#financial-dialog').close();
     } catch (error) {
       $('#financial-error').textContent = error.message;
       $('#financial-error').scrollIntoView({ block: 'nearest' });
@@ -625,15 +259,8 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
   $('#prev-month').onclick = () => changeMonth(-1);
   $('#next-month').onclick = () => changeMonth(1);
   // Abre Lançamentos já filtrados (atalho das análises e da revisão do mês).
-  function openTransactions({ category = 'all', status = 'all' }) {
-    Object.assign(filters, {
-      query: '',
-      category,
-      method: 'all',
-      status,
-      source: 'all',
-      type: 'expense',
-    });
+  function openTransactions(filters) {
+    bridge?.setFilters({ ...filters, type: 'expense' });
     view = 'transactions';
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -647,54 +274,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       render();
     }
   }
-  listen(document, 'input', (e) => {
-    if (e.target.id === 'search') {
-      filters.query = e.target.value;
-      renderTransactions();
-    }
-  });
-  listen(document, 'change', (e) => {
-    if (e.target.dataset.filter === 'show') {
-      setShow(e.target.value);
-      render();
-    } else if (e.target.dataset.filter) {
-      filters[e.target.dataset.filter] = e.target.value;
-      renderTransactions();
-    }
-    if (e.target.name === 'type' && e.target.closest('#financial-form')) {
-      const type = e.target.value;
-      const defaults = entryDefaults(type);
-      const old = editing?.isNew ? defaults.paymentMethodId : $('#entry-method select').value;
-      $('#entry-category').innerHTML = categoryField(
-        editing?.isNew ? defaults.categoryId : $('#entry-category select').value,
-        type,
-      );
-      $('#entry-method').innerHTML = methodField(
-        old,
-        type,
-        state.entries.find((r) => r.id === editing?.id)?.paymentMethodId === null,
-      );
-      updateEntryHints();
-    }
-    if (
-      e.target.closest?.('#financial-form') &&
-      (e.target.name === 'paymentMethodId' ||
-        e.target.name === 'paid' ||
-        e.target.name === 'seriesMode')
-    )
-      updateEntryHints();
-    if (e.target.name === 'name' && editing?.isNew && editing.kind === 'entry') {
-      const type = $('#financial-form [name=type]:checked').value;
-      const previous = state.entries.find(
-        (r) =>
-          r.type === type &&
-          r.name.trim().toLocaleLowerCase('pt-BR') ===
-            e.target.value.trim().toLocaleLowerCase('pt-BR'),
-      );
-      if (previous && state.categories.some((c) => c.id === previous.categoryId && c.active))
-        $('#entry-category select').value = previous.categoryId;
-    }
-  });
   listen(document, 'click', async (e) => {
     document.querySelectorAll('.row-menu[open]').forEach((menu) => {
       if (!menu.contains(e.target)) menu.open = false;
@@ -702,17 +281,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     const b = e.target.closest('button');
     if (!b) return;
     try {
-      if (b.hasAttribute('data-clear-filters')) {
-        Object.assign(filters, {
-          query: '',
-          type: 'all',
-          category: 'all',
-          method: 'all',
-          status: 'all',
-          source: 'all',
-        });
-        render();
-      }
       if (b.hasAttribute('data-close')) {
         b.closest('dialog').close();
         return;
@@ -722,43 +290,9 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
         render();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
-      if (
-        b.dataset.seriesStop &&
-        confirm(
-          'Excluir esta e as próximas parcelas/repetições em aberto? Valores já pagos serão preservados.',
-        )
-      ) {
-        await transact(
-          (s) => stopSeries(s, b.dataset.seriesStop),
-          'Série encerrada; pagamentos preservados.',
-        );
-        $('#financial-dialog').close();
-      }
       if (b.id === 'download-preserved') await downloadPreserved();
       if (b.id === 'retry-load') window.location.reload();
       if (loadError) return;
-      // Os atalhos "Editar" do formulário antigo de lançamento abrem o cadastro, que é do React.
-      if (b.dataset.catalog) bridge?.requestCatalog(b.dataset.catalog);
-      if (b.dataset.entryEdit) openEntry(b.dataset.entryEdit);
-      if (b.dataset.entryCopy) openEntry(b.dataset.entryCopy, true);
-      if (
-        b.dataset.entryDelete &&
-        confirm(
-          'Excluir o lançamento “' +
-            state.entries.find((r) => r.id === b.dataset.entryDelete)?.name +
-            '”? Essa ação não pode ser desfeita.',
-        )
-      )
-        await transact((s) => {
-          deleteLedgerEntry(s, b.dataset.entryDelete);
-        }, 'Lançamento excluído.');
-      if (b.hasAttribute('data-new-entry')) openEntry();
-      // O menu das linhas em Lançamentos ainda é do app antigo; os diálogos das contas fixas são do React.
-      if (b.dataset.fixedAction)
-        bridge?.requestFixed({
-          kind: b.dataset.fixedAction === 'pay' ? 'pay' : 'details',
-          id: b.dataset.id,
-        });
     } catch (error) {
       toast(error.message);
     }
@@ -774,22 +308,7 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     }
   });
   bridge?.attach({
-    // Cadastro salvo no diálogo do React: o formulário antigo de lançamento (se aberto) escolhe o item.
-    selectCatalog: (kind, id) => {
-      refreshFormCatalogs();
-      const select = $(
-        '#financial-form select[name=' +
-          (kind === 'categories' ? 'categoryId' : 'paymentMethodId') +
-          ']',
-      );
-      if (select && [...select.options].some((o) => o.value === id)) {
-        select.value = id;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-    },
     showCategory: (id) => openTransactions({ category: id }),
-    openEntry: (id) => openEntry(id),
-    newEntry: () => openEntry(),
     showPending: () => openTransactions({ status: 'pending' }),
     reviewMonth: (next) => {
       month = next;
@@ -812,7 +331,12 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       try {
         const next = await workspaceClient.finance();
         if (signal?.aborted || next.revision === state?.revision) return;
-        if ($('#financial-dialog').open || $('#catalog-dialog') || $('#finance-react-dialog')) {
+        if (
+          $('#financial-dialog').open ||
+          $('#catalog-dialog') ||
+          $('#entry-dialog') ||
+          $('#finance-react-dialog')
+        ) {
           toast('O financeiro mudou. Revise antes de salvar.');
           return;
         }
