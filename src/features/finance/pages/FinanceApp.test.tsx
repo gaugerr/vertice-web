@@ -141,8 +141,8 @@ it('o Resumo em React abre o formulário de lançamento (também em React) e lev
   await waitFor(() => expect(react.textContent).toContain('Vamos começar'), { timeout: 4000 });
   fireEvent.click(within(react).getByRole('button', { name: /Novo lançamento/ }));
   await waitFor(() => expect(container.querySelector('#entry-dialog')).not.toBeNull());
-  // O formulário é do React: o diálogo do app antigo não abre.
-  expect(container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(false);
+  // O formulário é do React: o app antigo já não tem diálogo de lançamento.
+  expect(container.querySelector('#financial-dialog')).toBeNull();
   const entry = container.querySelector<HTMLElement>('#entry-dialog')!;
   expect(within(entry).getByRole('heading', { name: 'Novo lançamento' })).toBeTruthy();
   fireEvent.click(within(entry).getByRole('button', { name: 'Cancelar' }));
@@ -172,7 +172,7 @@ it('Orçamento em React grava pelo store único do app antigo e mostra o resulta
   expect(legacy.childElementCount).toBe(0);
   fireEvent.click(within(react).getByRole('button', { name: 'Ajustar limite mensal' }));
   // O diálogo é do React: o do app antigo não abre.
-  expect(container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(false);
+  expect(container.querySelector('#financial-dialog')).toBeNull();
   const dialog = container.querySelector<HTMLElement>('#finance-react-dialog')!;
   fireEvent.change(within(dialog).getByLabelText('Limite (R$)'), { target: { value: '2000' } });
   fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
@@ -248,7 +248,7 @@ it('Metas em React: o botão "Nova meta" da barra abre o formulário React e tud
 
   // "Nova meta" é o botão do app antigo, que passa o pedido ao React.
   fireEvent.click(screen.getByRole('button', { name: 'Nova meta' }));
-  expect(container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(false);
+  expect(container.querySelector('#financial-dialog')).toBeNull();
   let dialog = container.querySelector<HTMLElement>('#finance-react-dialog')!;
   const type = (label: string, value: string) =>
     fireEvent.change(within(dialog).getByLabelText(label), { target: { value } });
@@ -302,7 +302,7 @@ it('Contas fixas em React: cadastro, pagamento e os diálogos também servem às
 
   // "Nova conta fixa" é o botão do app antigo; o formulário é do React.
   fireEvent.click(screen.getByRole('button', { name: 'Nova conta fixa' }));
-  expect(container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(false);
+  expect(container.querySelector('#financial-dialog')).toBeNull();
   let dialog = container.querySelector<HTMLElement>('#finance-react-dialog')!;
   const type = (label: string, value: string) =>
     fireEvent.change(within(dialog).getByLabelText(label), { target: { value } });
@@ -396,7 +396,7 @@ describe('Contas em React, com o store real', () => {
     ]) {
       fireEvent.click(within(react).getByRole('button', { name: /Nova conta/ }));
       const dialog = first.container.querySelector<HTMLElement>('#finance-react-dialog')!;
-      expect(first.container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(false);
+      expect(first.container.querySelector('#financial-dialog')).toBeNull();
       type(dialog, 'Nome', name);
       type(dialog, 'Saldo inicial (R$)', amount);
       type(dialog, 'Data do saldo inicial', '2026-01-01');
@@ -587,7 +587,7 @@ describe('Cadastros em React, com o store real', () => {
       { timeout: 4000 },
     );
     // Menu "Mais do Financeiro": o cadastro abre pelo React; o diálogo antigo não existe mais.
-    expect(container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(false);
+    expect(container.querySelector('#financial-dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Formas de pagamento' }));
     expect(
       within(catalog(container)).getByRole('heading', { name: 'Formas de pagamento' }),
@@ -610,7 +610,7 @@ describe('Cadastros em React, com o store real', () => {
 
     // Cadastro aberto por cima do formulário: arquivar a opção a tira do formulário aberto.
     fireEvent.click(within(form).getByRole('button', { name: 'Editar formas de pagamento' }));
-    expect(container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(false);
+    expect(container.querySelector('#financial-dialog')).toBeNull();
     fireEvent.click(
       within(rowOf(catalog(container), 'Cheque')).getByRole('button', { name: 'Arquivar' }),
     );
@@ -748,7 +748,7 @@ describe('Lançamentos em React, com o store real', () => {
     // Criar pelo botão da barra: o diálogo é do React e o do app antigo não abre.
     fireEvent.click(container.querySelector('#new-entry')!);
     const form = await found(() => entryDialog(container));
-    expect(container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(false);
+    expect(container.querySelector('#financial-dialog')).toBeNull();
     type(form, 'Valor', '35,9');
     type(form, 'Descrição', 'Pizza <b>');
     type(form, 'Categoria', 'D04');
@@ -948,5 +948,196 @@ describe('Lançamentos em React, com o store real', () => {
     );
     expect((await client.finance()).entries.find((e) => e.id === 'k')!.amount).toBe(150000);
     expect(entryDialog(container)).not.toBeNull();
+  }, 30000);
+});
+
+describe('Backup em React, com o store real', () => {
+  type Saved = { revision: number; entries: { id: string; name: string; amount: number }[] };
+  const clientOf = (ws: AccountWorkspace) =>
+    ws.client as {
+      finance(): Promise<Saved>;
+      commitFinance(change: (state: FinanceState) => void): Promise<unknown>;
+      db: { workspaceMeta: { get(key: string): Promise<{ value: Saved } | undefined> } };
+    };
+  const seed = (id: string, name: string, amount: number) => (s: FinanceState) =>
+    saveLedgerEntry(s, {
+      id,
+      name,
+      amount,
+      date: today(),
+      categoryId: 'D01',
+      paymentMethodId: 'P2',
+      type: 'expense',
+      paid: true,
+      observation: '',
+    });
+  let blobs: Blob[] = [];
+  beforeEach(() => {
+    blobs = [];
+    URL.createObjectURL = vi.fn((blob: Blob) => (blobs.push(blob), 'blob:teste'));
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  });
+  const text = (blob: Blob) =>
+    new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsText(blob);
+    });
+  const panel = (container: HTMLElement) =>
+    container.querySelector<HTMLElement>('.main-grid .panel')!;
+  const choose = async (container: HTMLElement, content: string) => {
+    const file = Object.assign(new File([content], 'b.json'), { text: async () => content });
+    fireEvent.change(container.querySelector<HTMLInputElement>('input[type=file]')!, {
+      target: { files: [file] },
+    });
+    await waitFor(() => expect(container.querySelector('#finance-react-dialog')).not.toBeNull());
+    return container.querySelector<HTMLElement>('#finance-react-dialog')!;
+  };
+
+  it('exporta, restaura por cima de outros dados e guarda a cópia anterior; persiste ao recarregar', async () => {
+    const ws = await open();
+    const client = clientOf(ws);
+    await client.commitFinance(seed('a', 'Aluguel', 120000));
+    const first = at('/financeiro', ws);
+    const container = first.container;
+    await waitFor(() => expect(panel(container).textContent).toContain('Backup do financeiro'), {
+      timeout: 4000,
+    });
+    // O painel é do React: o app antigo não tem mais os botões nem o diálogo de restauração.
+    expect(container.querySelector('#export-finance')).toBeNull();
+    expect(container.querySelector('#financial-dialog')).toBeNull();
+
+    const exportButton = within(panel(container)).getByRole('button', { name: 'Exportar backup' });
+    await waitFor(() => expect((exportButton as HTMLButtonElement).disabled).toBe(false), {
+      timeout: 4000,
+    });
+    fireEvent.click(exportButton);
+    expect(blobs).toHaveLength(1);
+    const exported = await text(blobs[0]);
+    expect(JSON.parse(exported)).toMatchObject({
+      app: 'vertice-finance-preview',
+      formatVersion: 1,
+    });
+    expect(JSON.parse(exported).state.entries.map((e: { name: string }) => e.name)).toEqual([
+      'Aluguel',
+    ]);
+
+    // Os dados mudam depois do backup: outro lançamento entra e o primeiro é alterado.
+    await client.commitFinance(seed('b', 'Mercado', 5000));
+    await waitFor(() => expect(container.querySelector('#toast')!.textContent).toBe(''), {
+      timeout: 100,
+    }).catch(() => {});
+    const before = await client.finance();
+    expect(before.entries.map((e) => e.name).sort()).toEqual(['Aluguel', 'Mercado']);
+
+    // Restaurar: a confirmação mostra o conteúdo e só então os dados são substituídos.
+    const dialog = await choose(container, exported);
+    expect(dialog.textContent).toContain('1 lançamentos');
+    expect((await client.finance()).entries).toHaveLength(2);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Restaurar backup' }));
+    await waitFor(() => expect(container.querySelector('#finance-react-dialog')).toBeNull());
+    await waitFor(async () =>
+      expect((await client.finance()).entries.map((e) => e.name)).toEqual(['Aluguel']),
+    );
+    expect(container.querySelector('#toast')!.textContent).toBe(
+      'Backup restaurado. Acompanhe o envio na sincronização.',
+    );
+    expect(within(panel(container)).getByRole('status').textContent).toBe(
+      'Backup restaurado. A cópia anterior está disponível para download.',
+    );
+    // A cópia anterior tem os dados de antes da troca e pode ser baixada.
+    const kept = (await client.db.workspaceMeta.get('finance-before-restore'))!.value;
+    expect(kept.entries.map((e) => e.name).sort()).toEqual(['Aluguel', 'Mercado']);
+    fireEvent.click(
+      within(panel(container)).getByRole('button', { name: 'Baixar cópia anterior à restauração' }),
+    );
+    await waitFor(() => expect(blobs).toHaveLength(2));
+    expect(
+      JSON.parse(await text(blobs[1]))
+        .state.entries.map((e: { name: string }) => e.name)
+        .sort(),
+    ).toEqual(['Aluguel', 'Mercado']);
+
+    // Recarregar: os dados restaurados continuam, e a cópia anterior segue disponível.
+    first.unmount();
+    const second = at('/financeiro', ws);
+    await waitFor(
+      () =>
+        expect(
+          within(panel(second.container)).queryByRole('button', {
+            name: 'Baixar cópia anterior à restauração',
+          }),
+        ).not.toBeNull(),
+      { timeout: 4000 },
+    );
+    expect((await client.finance()).entries.map((e) => e.name)).toEqual(['Aluguel']);
+  }, 30000);
+
+  it('arquivo inválido não abre a confirmação nem altera os dados', async () => {
+    const ws = await open();
+    const client = clientOf(ws);
+    await client.commitFinance(seed('a', 'Aluguel', 120000));
+    const { container } = at('/financeiro', ws);
+    await waitFor(
+      () =>
+        expect(
+          (
+            within(panel(container)).getByRole('button', {
+              name: 'Restaurar backup',
+            }) as HTMLButtonElement
+          ).disabled,
+        ).toBe(false),
+      { timeout: 4000 },
+    );
+    const file = Object.assign(new File(['{bad'], 'b.json'), { text: async () => '{bad' });
+    fireEvent.change(container.querySelector<HTMLInputElement>('input[type=file]')!, {
+      target: { files: [file] },
+    });
+    await waitFor(() =>
+      expect(within(panel(container)).getByRole('status').textContent).toBe(
+        'O arquivo não é um backup JSON válido.',
+      ),
+    );
+    expect(container.querySelector('#finance-react-dialog')).toBeNull();
+    expect((await client.finance()).entries.map((e) => e.name)).toEqual(['Aluguel']);
+  }, 30000);
+
+  it('com a confirmação aberta, uma alteração de outro aparelho não é sobrescrita em silêncio', async () => {
+    const ws = await open();
+    const client = clientOf(ws);
+    await client.commitFinance(seed('a', 'Aluguel', 120000));
+    const { container } = at('/financeiro', ws);
+    await waitFor(
+      () =>
+        expect(
+          (
+            within(panel(container)).getByRole('button', {
+              name: 'Exportar backup',
+            }) as HTMLButtonElement
+          ).disabled,
+        ).toBe(false),
+      { timeout: 4000 },
+    );
+    fireEvent.click(within(panel(container)).getByRole('button', { name: 'Exportar backup' }));
+    const exported = await text(blobs[0]);
+    const dialog = await choose(container, exported);
+
+    // Outro aparelho grava enquanto a confirmação está aberta.
+    await client.commitFinance(seed('b', 'Mercado', 5000));
+    await waitFor(() =>
+      expect(container.querySelector('#toast')!.textContent).toBe(
+        'O financeiro mudou. Revise antes de salvar.',
+      ),
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Restaurar backup' }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole('alert').textContent).toContain('Atualize a tela'),
+    );
+    expect(container.querySelector('#finance-react-dialog')).not.toBeNull();
+    expect((await client.finance()).entries.map((e) => e.name).sort()).toEqual([
+      'Aluguel',
+      'Mercado',
+    ]);
   }, 30000);
 });

@@ -92,7 +92,15 @@ function setup(initial: FinanceState = fixture()) {
     current = next;
     act(() => setState(next));
   });
-  bridge.attach({ showCategory() {}, showPending() {}, reviewMonth() {}, notify, commit });
+  bridge.attach({
+    restore: async () => {},
+    previousBackup: async () => null,
+    showCategory() {},
+    showPending() {},
+    reviewMonth() {},
+    notify,
+    commit,
+  });
   const catalogs: CatalogKind[] = [];
   bridge.onCatalog((kind) => catalogs.push(kind));
   render(<Harness />);

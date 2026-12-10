@@ -44,6 +44,8 @@ function setup(initial: FinanceState = emptyState()) {
   });
   bridge.onCatalogSaved(selectCatalog);
   bridge.attach({
+    restore: async () => {},
+    previousBackup: async () => null,
     showCategory() {},
     showPending() {},
     reviewMonth() {},

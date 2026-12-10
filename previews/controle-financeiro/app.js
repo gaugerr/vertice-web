@@ -2,7 +2,6 @@ import { icon, hydrateIcons } from './ui.mjs';
 import { finishAppLoading } from './app-loading.mjs';
 import { planningViews, reactViews, financeGroup } from './finance-navigation.mjs';
 import { validMonth } from './finance-domain.mjs';
-import { createBackup, readBackup, BACKUP_LIMIT } from './finance-backup.mjs';
 import { STORAGE_KEY } from './finance-store.mjs';
 // Monta o Financeiro sobre o DOM já presente (casca da preview ou rota do app principal).
 // `open` devolve o cliente do espaço; `FinanceStore` é injetado para não acoplar este arquivo
@@ -51,7 +50,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
   document.getElementById('finance-tabs').classList.remove('loading');
   let view = 'overview',
     month = today().slice(0, 7),
-    editing = null,
     planningView = 'budget';
   const screens = {
     overview: ['Resumo', ''],
@@ -133,21 +131,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       return;
     }
   }
-  function showForm(kind, title, body, context = {}) {
-    editing = { kind, ...context };
-    $('#financial-form').dataset.kind = kind;
-    $('#financial-dialog').setAttribute('aria-labelledby', 'financial-dialog-title');
-    $('#financial-form').innerHTML =
-      `<div class="dialog-heading"><h2 id="financial-dialog-title">${title}</h2><button type="button" class="icon-button" data-close aria-label="Fechar">${icon('close')}</button></div><div class="form-fields">${body}</div><p id="financial-error" class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary" data-close>Cancelar</button><button type="submit" class="primary">${context.submitLabel ?? (kind === 'pay' ? 'Confirmar pagamento' : kind === 'restore' ? 'Restaurar backup' : 'Salvar')}</button></div>`;
-    // Teclado do celular: "próximo" avança entre os campos e "concluir" fecha no último.
-    const fields = [
-      ...$('#financial-form').querySelectorAll(
-        'input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea',
-      ),
-    ];
-    fields.forEach((el, i) => (el.enterKeyHint = i === fields.length - 1 ? 'done' : 'next'));
-    $('#financial-dialog').showModal();
-  }
   async function downloadPreserved() {
     try {
       if (!workspaceClient) throw Error('Entre no espaço para recuperar seus registros.');
@@ -167,95 +150,12 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  $('#export-finance').onclick = () => {
-    try {
-      downloadJson('vertice-financeiro-' + today() + '.json', createBackup(state));
-      $('#finance-backup-status').textContent =
-        'Backup exportado. Guarde o arquivo em um lugar seguro.';
-    } catch (error) {
-      $('#finance-backup-status').textContent = error.message;
-    }
-  };
-  $('#import-finance').onclick = () => {
-    $('#finance-backup-file').value = '';
-    $('#finance-backup-file').click();
-  };
-  $('#finance-backup-file').onchange = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-      if (file.size > BACKUP_LIMIT) throw Error('Use um backup de até 5 MB.');
-      const notes = [];
-      const imported = readBackup(await file.text(), notes);
-      showForm(
-        'restore',
-        'Restaurar backup financeiro',
-        `<p>O arquivo contém <strong>${imported.entries.length} lançamentos</strong>, <strong>${imported.fixedAccounts.length} contas fixas</strong> e <strong>${imported.goals.length} metas</strong>.</p>${notes.map((n) => `<p class="muted">${esc(n)}</p>`).join('')}<p>Ao confirmar, o financeiro do espaço ativo será substituído. Uma cópia dos dados atuais será guardada antes da troca. As listas de compras permanecem separadas.</p>`,
-        { imported },
-      );
-      $('#finance-backup-status').textContent = 'Confira o conteúdo e confirme a restauração.';
-    } catch (error) {
-      $('#finance-backup-status').textContent = error.message;
-    }
-  };
-  $('#export-before-restore').onclick = async () => {
-    try {
-      const previous = (await workspaceClient?.db.workspaceMeta.get('finance-before-restore'))
-        ?.value;
-      const raw = previous ? JSON.stringify(previous) : null;
-      if (!raw) throw Error('Não há cópia anterior disponível.');
-      downloadJson('vertice-financeiro-antes-da-restauracao.json', createBackup(JSON.parse(raw)));
-    } catch (error) {
-      $('#finance-backup-status').textContent = error.message;
-    }
-  };
-  try {
-    $('#export-before-restore').hidden =
-      !(await workspaceClient?.db.workspaceMeta.get('finance-before-restore'));
-  } catch {
-    /* Existing recovery screen handles unavailable storage. */
-  }
-  $('#export-finance').disabled = Boolean(loadError);
-  $('#import-finance').disabled = Boolean(loadError);
   $('#new-entry').onclick = () =>
     view === 'fixed'
       ? bridge?.requestFixed({ kind: 'edit' })
       : view === 'goals'
         ? bridge?.requestNew()
         : bridge?.requestEntry({ kind: 'new' });
-  let savingFinancial = false;
-  $('#financial-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (savingFinancial) return;
-    savingFinancial = true;
-    const submit = e.target.querySelector('button[type=submit]');
-    submit.disabled = true;
-    const submitLabel = submit.textContent;
-    submit.textContent = 'Salvando…';
-    e.target.setAttribute('aria-busy', 'true');
-    const context = editing;
-    try {
-      if (context.kind === 'restore') {
-        state = await store.restore(context.imported);
-        render();
-        $('#financial-dialog').close();
-        $('#finance-backup-status').textContent =
-          'Backup restaurado. A cópia anterior está disponível para download.';
-        $('#export-before-restore').hidden = false;
-        toast('Backup restaurado. Acompanhe o envio na sincronização.');
-      }
-    } catch (error) {
-      $('#financial-error').textContent = error.message;
-      $('#financial-error').scrollIntoView({ block: 'nearest' });
-    } finally {
-      savingFinancial = false;
-      if (submit.isConnected) {
-        submit.disabled = false;
-        submit.textContent = submitLabel;
-      }
-      e.target.removeAttribute('aria-busy');
-    }
-  });
   $('#prev-month').onclick = () => changeMonth(-1);
   $('#next-month').onclick = () => changeMonth(1);
   // Abre Lançamentos já filtrados (atalho das análises e da revisão do mês).
@@ -315,6 +215,12 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       openTransactions({ status: 'pending' });
     },
     notify: (message) => toast(message),
+    restore: async (imported) => {
+      state = await store.restore(imported);
+      render();
+    },
+    previousBackup: async () =>
+      (await workspaceClient?.db.workspaceMeta.get('finance-before-restore'))?.value ?? null,
     commit: (change, message) => transact(change, message),
   });
   unsubscribers.push(() => {
@@ -331,12 +237,7 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       try {
         const next = await workspaceClient.finance();
         if (signal?.aborted || next.revision === state?.revision) return;
-        if (
-          $('#financial-dialog').open ||
-          $('#catalog-dialog') ||
-          $('#entry-dialog') ||
-          $('#finance-react-dialog')
-        ) {
+        if ($('#catalog-dialog') || $('#entry-dialog') || $('#finance-react-dialog')) {
           toast('O financeiro mudou. Revise antes de salvar.');
           return;
         }
