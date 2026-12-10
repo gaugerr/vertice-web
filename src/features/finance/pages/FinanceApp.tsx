@@ -20,6 +20,7 @@ import { AreaSwitch } from '../components/FinanceEntry';
 import { createFinanceBridge } from '../bridge';
 import { AnalysisScreen } from '../screens/AnalysisScreen';
 import { BudgetScreen } from '../screens/BudgetScreen';
+import { CatalogDialog } from '../screens/CatalogDialog';
 import { FixedAccountsScreen } from '../screens/FixedAccountsScreen';
 import { FixedDialogs } from '../screens/FixedDialogs';
 import { GoalsScreen } from '../screens/GoalsScreen';
@@ -48,7 +49,6 @@ export default function FinanceApp() {
   // A rota manda na tela do Financeiro; as telas escolhidas dentro dele voltam para a rota.
   const viewRef = useRef(view);
   const mounted = useRef(false);
-  const [ready, setReady] = useState(false);
   // O app antigo é dono do store: o React só lê o snapshot publicado e pede ações.
   const [bridge] = useState(createFinanceBridge);
   const snapshot = useSyncExternalStore(bridge.subscribe, bridge.getSnapshot);
@@ -106,7 +106,6 @@ export default function FinanceApp() {
       else {
         stop = off;
         mounted.current = true;
-        setReady(true);
         if (viewRef.current && viewRef.current !== 'overview')
           window.dispatchEvent(
             new CustomEvent('vertice:finance-navigate', { detail: { view: viewRef.current } }),
@@ -115,7 +114,6 @@ export default function FinanceApp() {
     });
     return () => {
       mounted.current = false;
-      setReady(false);
       setScreen(null);
       abort.abort();
       compact.removeEventListener('change', placeNewEntry);
@@ -124,10 +122,10 @@ export default function FinanceApp() {
   }, [client, bridge]);
   // `?cadastro=categories|methods` (vindo da gaveta) abre o cadastro quando o Financeiro estiver pronto.
   useEffect(() => {
-    if (!catalog || !ready) return;
-    root.current?.querySelector<HTMLElement>(`[data-catalog="${CSS.escape(catalog)}"]`)?.click();
+    if (!snapshot || (catalog !== 'categories' && catalog !== 'methods')) return;
+    bridge.commands.openCatalog(catalog);
     setParams({}, { replace: true });
-  }, [catalog, ready, setParams]);
+  }, [catalog, snapshot, bridge, setParams]);
   if (!client) return <p role="alert">Abra sua conta para usar o Financeiro.</p>;
   if (!view) return <Navigate to="/financeiro" replace />;
   return (
@@ -140,16 +138,27 @@ export default function FinanceApp() {
               {label}
             </NavLink>
           ))}
-          <button type="button" className="text-button" data-catalog="categories">
+          <button
+            type="button"
+            className="text-button"
+            disabled={!snapshot}
+            onClick={() => bridge.commands.openCatalog('categories')}
+          >
             Categorias
           </button>
-          <button type="button" className="text-button" data-catalog="methods">
+          <button
+            type="button"
+            className="text-button"
+            disabled={!snapshot}
+            onClick={() => bridge.commands.openCatalog('methods')}
+          >
             Formas de pagamento
           </button>
         </nav>
         <div dangerouslySetInnerHTML={markup} />
         {/* Diálogos das contas fixas: sempre montados, para qualquer tela os abrir pela ponte. */}
         {snapshot && <FixedDialogs snapshot={snapshot} bridge={bridge} />}
+        {snapshot && <CatalogDialog state={snapshot.state} bridge={bridge} />}
         {screen &&
           snapshot &&
           createPortal(

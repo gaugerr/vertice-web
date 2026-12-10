@@ -6,12 +6,14 @@ import { Icon } from './Panel';
 // .dialog-actions), para manter a identidade visual. Com `onSave` é um formulário (`onSave` rejeita com a
 // mensagem de erro); sem ele, é só informativo (ex.: histórico de aportes).
 export function FinanceDialog({
+  id = 'finance-react-dialog',
   title,
   onClose,
   onSave,
   submitLabel = 'Salvar',
   children,
 }: {
+  id?: string;
   title: string;
   onClose: () => void;
   onSave?: (data: FormData) => Promise<void>;
@@ -69,7 +71,7 @@ export function FinanceDialog({
   );
   return (
     <dialog
-      id="finance-react-dialog"
+      id={id}
       ref={ref}
       aria-labelledby={titleId}
       onCancel={(event) => {
