@@ -38,6 +38,14 @@ aparelhos nessa demonstração. Duas abas no mesmo navegador podem testar o casa
   "Precisa de atenção", mantém os dados locais e a cópia de recuperação, e novas gravações esperam a revisão (como
   nos conflitos); "usar a versão do servidor" libera. Falhas de rede, 5xx e `client_update_required` não
   quarentenam: a operação segue `pending` e a ordem é mantida.
+- Limite de requisições por usuário (UID) na função `workspaces`, em janelas fixas de 1 minuto, por categoria:
+  leitura (`list`, `access`, `pull`, `members`) 120; escrita (`apply`, `copy`, `materialize_fixed_credit`) 60; gestão
+  (`create`, `invite`, `inspect_invite`, `accept`, `remove`, `leave`, `close`, `revoke_invite`) 10. Excedido: HTTP 429,
+  `code: 'rate_limited'` e `Retry-After`; o cliente trata como falha temporária (a operação segue `pending`, sem
+  quarentena). Contador atômico em `workspace_private.rate_limits` (função `public.workspace_rate_limit`, só
+  `service_role`), com limpeza automática de janelas antigas. Falha aberta: se o contador falhar ou demorar mais de
+  1,5 s, a operação executa e só o código do erro é registrado. Limite por IP (`preview_invite`, `license-check`)
+  não está implementado: depende de confirmar qual cabeçalho traz o IP confiável na produção.
 - Financeiro mantém centavos, competência, histórico parcial, limites mensais e
   metas existentes. Backups e restaurações ficam restritos ao espaço ativo.
 

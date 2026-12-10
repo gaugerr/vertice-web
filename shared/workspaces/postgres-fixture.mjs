@@ -69,6 +69,13 @@ export function postgresFixture(container) {
       JSON.parse(
         sql(`select public.workspace_invite_preview(${literal(tokenHash)});`, 'service_role'),
       ),
+    limit: async (actor, bucket, max, seconds) =>
+      JSON.parse(
+        sql(
+          `select public.workspace_rate_limit(${literal(actor)}::uuid,${literal(bucket)},${max},${seconds});`,
+          'service_role',
+        ),
+      ),
     query: (text) => sql(text),
     close: () => docker(['dropdb', '-U', 'postgres', name]),
   };

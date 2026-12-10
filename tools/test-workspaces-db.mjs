@@ -525,6 +525,61 @@ try {
   sql(`update workspace_private.spaces set status='closed' where id=${literal(open.id)}`);
   rejected(materialize, '42501');
   sql(`update workspace_private.spaces set status='active' where id=${literal(open.id)}`);
+  // Contador de limite de requisições: atômico, sem escrita ao atingir o máximo, janela que reinicia.
+  // Janela de 1 h nos testes: fica longe de uma virada de janela no meio da sequência.
+  const limit = (actor, bucket, max, seconds = 3600) =>
+    JSON.parse(
+      sql(
+        `select public.workspace_rate_limit('${actor}','${bucket}',${max},${seconds})`,
+        'service_role',
+      ),
+    );
+  check(
+    [1, 2, 3].map(() => limit(A, 'rl-read', 3).allowed),
+    [true, true, true],
+    'rate limit: under the maximum is allowed',
+  );
+  const blocked = limit(A, 'rl-read', 3);
+  check(blocked.allowed, false, 'rate limit: the next call is blocked');
+  check(blocked.retry_after >= 1 && blocked.retry_after <= 3600, true, 'rate limit: retry_after');
+  check(
+    json(`select hits from workspace_private.rate_limits where actor='${A}' and bucket='rl-read'`),
+    3,
+    'rate limit: blocked calls do not write',
+  );
+  check(limit(A, 'rl-write', 3).allowed, true, 'rate limit: buckets are independent');
+  check(limit(B, 'rl-read', 3).allowed, true, 'rate limit: users are independent');
+  check(limit(A, 'rl-short', 1).allowed, true, 'rate limit: first call of the window');
+  check(limit(A, 'rl-short', 1).allowed, false, 'rate limit: blocked inside the window');
+  // Reinício da janela: a linha passa a pertencer à janela anterior, e a seguinte começa do zero.
+  sql(
+    `update workspace_private.rate_limits set window_start=window_start-3600 where actor='${A}' and bucket='rl-short'`,
+  );
+  check(limit(A, 'rl-short', 1).allowed, true, 'rate limit: the window restarts');
+  check(limit(A, 'rl-short', 1).allowed, false, 'rate limit: the new window also blocks');
+  rejected(() => limit(A, '', 3), '22023');
+  rejected(() => limit(A, 'rl-read', 0), '22023');
+  rejected(() => limit(A, 'rl-read', 3, 0), '22023');
+  rejected(() => limit(A, 'rl-read', 3, 3601), '22023');
+  rejected(() => sql(`select public.workspace_rate_limit('${A}','x',1,60)`, 'anon'), '42501');
+  rejected(
+    () => sql(`select public.workspace_rate_limit('${A}','x',1,60)`, 'authenticated', A),
+    '42501',
+  );
+  rejected(() => sql('select * from workspace_private.rate_limits', 'authenticated', A), '42501');
+  sql(
+    `insert into workspace_private.rate_limits(actor,bucket,window_start,hits) values('${A}','rl-old',1,5)`,
+  );
+  check(
+    json('select workspace_private.rate_limit_purge(3600)', 'service_role') >= 1,
+    true,
+    'rate limit: old windows are purged',
+  );
+  check(
+    json(`select count(*)::int from workspace_private.rate_limits where bucket='rl-old'`),
+    0,
+    'rate limit: purge removed the old row',
+  );
   console.log(
     JSON.stringify(
       {

@@ -7,7 +7,36 @@ export interface WorkspaceDependencies {
   randomToken: () => string;
   hash: (raw: string) => Promise<string>;
   preview: (tokenHash: string) => Promise<unknown>;
+  // Limite por usuário e categoria de ação (contador atômico no Postgres). Opcional: sem ele não há limite.
+  limit?: (
+    actor: string,
+    bucket: string,
+    max: number,
+    windowSeconds: number,
+  ) => Promise<{ allowed: boolean; retry_after?: number }>;
 }
+// Limite de requisições por usuário autenticado (UID), por categoria, em janelas fixas de um minuto.
+// Leitura tem folga para o `pull` encadeado de históricos grandes.
+export const RATE_WINDOW_SECONDS = 60;
+export const RATE_LIMITS = { read: 120, write: 60, manage: 10 } as const;
+export const RATE_TIMEOUT_MS = 1500;
+export const actionCategory: Record<string, keyof typeof RATE_LIMITS> = {
+  list: 'read',
+  access: 'read',
+  pull: 'read',
+  members: 'read',
+  apply: 'write',
+  copy: 'write',
+  materialize_fixed_credit: 'write',
+  create: 'manage',
+  invite: 'manage',
+  inspect_invite: 'manage',
+  accept: 'manage',
+  remove: 'manage',
+  leave: 'manage',
+  close: 'manage',
+  revoke_invite: 'manage',
+};
 const actions = new Set([
   'list',
   'create',
@@ -69,9 +98,10 @@ export async function workspaceHandler(
     ...(deps.allowedOrigins.includes(origin) ? { 'Access-Control-Allow-Origin': origin } : {}),
     'Access-Control-Allow-Headers': 'authorization,content-type,apikey,x-client-info',
     'Access-Control-Allow-Methods': 'POST,OPTIONS',
+    'Access-Control-Expose-Headers': 'Retry-After',
   };
-  const reply = (status: number, body: unknown) =>
-    new Response(JSON.stringify(body), { status, headers });
+  const reply = (status: number, body: unknown, extra: Record<string, string> = {}) =>
+    new Response(JSON.stringify(body), { status, headers: { ...headers, ...extra } });
   if (!deps.enabled) return reply(404, { error: 'Recurso ainda não ativado.' });
   if (!deps.allowedOrigins.includes(origin)) return reply(403, { error: 'Origem não permitida.' });
   if (req.method === 'OPTIONS') return reply(200, { ok: true });
@@ -122,6 +152,40 @@ export async function workspaceHandler(
     const input = { ...body.input };
     delete input.actor;
     delete input.user_id_claim;
+    const bucket = actionCategory[action];
+    if (deps.limit && bucket) {
+      // Falha aberta: o limitador nunca pode derrubar uma operação legítima (o app funciona offline-first).
+      let verdict: { allowed: boolean; retry_after?: number } | undefined;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        verdict = await Promise.race([
+          deps.limit(actor.uid, bucket, RATE_LIMITS[bucket], RATE_WINDOW_SECONDS),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error('timeout')), RATE_TIMEOUT_MS);
+          }),
+        ]);
+      } catch (e) {
+        // Só o tipo do erro: nada de UID, token, corpo ou mensagem do banco.
+        console.error('rate_limit_unavailable', (e as { code?: string }).code ?? 'unknown');
+      } finally {
+        clearTimeout(timer);
+      }
+      if (verdict && verdict.allowed === false) {
+        const retryAfter = Math.max(
+          1,
+          Math.ceil(Number(verdict.retry_after) || RATE_WINDOW_SECONDS),
+        );
+        return reply(
+          429,
+          {
+            code: 'rate_limited',
+            error: 'Muitas solicitações em pouco tempo. Aguarde um instante e tente de novo.',
+            retryAfter,
+          },
+          { 'Retry-After': String(retryAfter) },
+        );
+      }
+    }
     let inviteToken: string | undefined;
     if (action === 'invite') {
       const email = String(input.email ?? '')

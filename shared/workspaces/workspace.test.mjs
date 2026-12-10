@@ -700,3 +700,34 @@ test('conflito de versão continua indo para revisão e não é tratado como rec
   expect(op.rejected).toBeUndefined();
   expect(await f.b.status()).toBe('Precisa de atenção');
 });
+
+test('429 rate_limited é falha temporária: nada vai para a quarentena e a fila segue na ordem quando liberar', async () => {
+  const f = await setup();
+  let limited = true;
+  const attempts = [];
+  failRequests(f.b, (action, input) => {
+    if (action !== 'apply') return null;
+    attempts.push(input.operation.changes[0].id);
+    return limited
+      ? new WorkspaceError('rate_limited', 'Muitas solicitações em pouco tempo.')
+      : null;
+  });
+  await f.b.commitFinance((s) => saveGoal(s, { id: 'g1', name: 'Um', target: 1000 }));
+  await f.b.commitFinance((s) => saveGoal(s, { id: 'g2', name: 'Dois', target: 1000 }));
+  await f.b.flush();
+  // Limitado: as duas continuam pendentes, sem motivo de recusa, e o aparelho não pede revisão.
+  const stuck = await ops(f.b);
+  expect(stuck.map((o) => o.status)).toEqual(['pending', 'pending']);
+  expect(stuck.every((o) => o.rejected === undefined)).toBe(true);
+  expect(await f.b.status()).not.toBe('Precisa de atenção');
+  expect((await f.b.db.workspaceConflicts.toArray()).length).toBe(0);
+  // Só a primeira foi tentada: a ordem é respeitada e não se insiste nas demais.
+  expect(new Set(attempts).size).toBe(1);
+  // Novas gravações continuam aceitas localmente (a fila apenas espera).
+  await f.b.commitFinance((s) => saveGoal(s, { id: 'g3', name: 'Três', target: 1000 }));
+  limited = false;
+  await f.b.flush();
+  expect(await ops(f.b)).toEqual([]);
+  await f.a.pull();
+  expect((await f.a.finance()).goals.map((g) => g.id).sort()).toEqual(['g1', 'g2', 'g3']);
+});

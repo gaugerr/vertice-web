@@ -51,6 +51,16 @@ Deno.serve((req) =>
       if (error) throw error;
       return data;
     },
+    limit: async (actor, bucket, max, windowSeconds) => {
+      const { data, error } = await service.rpc('workspace_rate_limit', {
+        p_actor: actor,
+        p_bucket: bucket,
+        p_max: max,
+        p_window_seconds: windowSeconds,
+      });
+      if (error) throw error;
+      return data;
+    },
     preview: async (tokenHash) => {
       const { data, error } = await service.rpc('workspace_invite_preview', {
         p_token_hash: tokenHash,
