@@ -1,5 +1,6 @@
-> **Preview desligada em 07/12/2026.** Este diretório guarda só o código do Financeiro (domínio,
-> tela em `app.js`, CSS e `partials/`), montado pelo app principal em `src/features/finance/pages/FinanceApp.tsx`.
+> **Preview desligada em 07/12/2026.** Este diretório guarda o domínio do Financeiro, o controlador `app.js`
+> (store único, shell e ponte), o CSS e `partials/`. As telas são React em `src/features/finance/` (ver
+> `docs/INTEGRACAO-FINANCEIRO.md`) e o app principal as monta em `src/features/finance/pages/FinanceApp.tsx`.
 > Casca, iframe de compras, build e checks de navegador da preview estão no histórico (commit `98db566`).
 > Trechos abaixo que citam `shell.js`, `shopping.tsx`, `build.mjs` ou o projeto Pages descrevem a preview antiga.
 
