@@ -34,17 +34,12 @@ summary {
 header {
   background: #13131b;
 }
-header .menu-toggle,
 .icon-button {
   min-width: 44px;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-.area-strip {
-  background: #13131b;
-  border-color: var(--border);
 }
 body.area-finance main#main,
 body.area-settings main#main,
@@ -1034,15 +1029,8 @@ footer {
   body:is(.area-finance, .area-settings, .area-shared) #finance-tabs {
     padding-inline: max(20px, calc((100% - 1160px) / 2 + 20px));
   }
-  body:is(.area-finance, .area-settings, .area-shared) .area-strip {
-    padding-inline: max(36px, calc((100% - 1160px) / 2));
-  }
 }
 @media (max-width: 640px) {
-  .area-strip {
-    flex-wrap: wrap;
-    row-gap: 4px;
-  }
   #finance-tabs {
     position: fixed;
     inset: auto 0 0 0;
@@ -1911,20 +1899,6 @@ label:has(+ .manage-link) {
   .overview-balance .monthly-result strong {
     font-size: 28px;
   }
-}
-/* Esqueleto inicial: enquanto o app não termina de carregar, o topo e o conteúdo ficam
-   inertes e o esqueleto ocupa o lugar. Só o título e o indicador de sincronização seguem visíveis. */
-html[data-app-loading] #menu-toggle {
-  color: transparent;
-  border-color: transparent;
-  background: linear-gradient(90deg, #22202b 25%, #302c3e 37%, #22202b 63%);
-  background-size: 400% 100%;
-  animation: sk-shimmer 1.4s ease infinite;
-  pointer-events: none;
-}
-html[data-app-loading] .area-strip,
-html[data-app-loading] #main {
-  display: none;
 }
 
 /* Telas de até 360 px: Análises fica dentro de Mais, para a barra caber sem cortar abas. */
