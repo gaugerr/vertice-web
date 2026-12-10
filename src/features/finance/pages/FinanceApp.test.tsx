@@ -117,10 +117,14 @@ it('Análises e Patrimônio saem do app antigo: só o React as desenha, e o app 
   await waitFor(() =>
     expect(screen.getByTestId('where').textContent).toBe('/financeiro/planning/goals'),
   );
+  // Metas também é do React; o app antigo só reassume em telas ainda não migradas.
+  await waitFor(() => expect(react.textContent).toContain('Suas metas'));
+  expect(legacy.hidden).toBe(true);
+  fireEvent.click(container.querySelector('#finance-tabs [data-view="transactions"]')!);
   await waitFor(() => expect(legacy.hidden).toBe(false));
   expect(react.hidden).toBe(true);
   expect(react.childElementCount).toBe(0);
-  expect(legacy.textContent).toContain('Suas metas');
+  expect(legacy.textContent).toContain('Lançamentos de');
 }, 10000);
 
 it('o Resumo em React aciona o app antigo: abre o formulário e leva a Orçamento (também em React)', async () => {
@@ -212,3 +216,61 @@ it('com um diálogo React aberto, a alteração concorrente não recarrega a tel
   // O valor do outro dispositivo foi preservado.
   expect((await client.finance()).monthlyBudgets?.[month]?.D01).toBe(50000);
 }, 10000);
+
+it('Metas em React: o botão "Nova meta" da barra abre o formulário React e tudo grava, em centavos, no store único', async () => {
+  const ws = await open();
+  const client = ws.client as {
+    finance(): Promise<{
+      goals?: {
+        name: string;
+        target: number;
+        current: number;
+        contributions?: { amount: number }[];
+      }[];
+    }>;
+  };
+  const { container } = at('/financeiro/planning/goals', ws);
+  const react = container.querySelector<HTMLElement>('#finance-react-screen')!;
+  const legacy = container.querySelector<HTMLElement>('#content')!;
+  await waitFor(() => expect(react.textContent).toContain('Crie uma meta para começar'), {
+    timeout: 4000,
+  });
+  expect(legacy.hidden).toBe(true);
+  expect(legacy.childElementCount).toBe(0);
+
+  // "Nova meta" é o botão do app antigo, que passa o pedido ao React.
+  fireEvent.click(screen.getByRole('button', { name: 'Nova meta' }));
+  expect(container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(false);
+  let dialog = container.querySelector<HTMLElement>('#finance-react-dialog')!;
+  const type = (label: string, value: string) =>
+    fireEvent.change(within(dialog).getByLabelText(label), { target: { value } });
+  type('Nome da meta', 'Viagem');
+  type('Objetivo (R$)', '1000');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+  await waitFor(() => expect(container.querySelector('#finance-react-dialog')).toBeNull());
+  await waitFor(() => expect(react.textContent).toContain('Viagem'));
+  expect(container.querySelector('#toast')!.textContent).toBe('Salvo. Acompanhe a sincronização.');
+
+  // Dois aportes: 0,10 + 0,20 = 0,30 exatos.
+  for (const amount of ['0,10', '0,20']) {
+    fireEvent.click(within(react).getByRole('button', { name: /Guardar/ }));
+    dialog = container.querySelector<HTMLElement>('#finance-react-dialog')!;
+    type('Valor do aporte (R$)', amount);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(container.querySelector('#finance-react-dialog')).toBeNull());
+  }
+  await waitFor(() => expect(react.querySelector('.goal-total')!.textContent).toMatch(/R\$\s0,30/));
+  let saved = (await client.finance()).goals!;
+  expect(saved).toEqual([expect.objectContaining({ name: 'Viagem', target: 100000, current: 30 })]);
+
+  // Histórico: desfazer um aporte retira o valor só da meta e o histórico continua aberto.
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  fireEvent.click(within(react).getByRole('button', { name: 'Ver aportes' }));
+  dialog = container.querySelector<HTMLElement>('#finance-react-dialog')!;
+  expect(dialog.querySelectorAll('.contribution-row')).toHaveLength(2);
+  fireEvent.click(within(dialog).getByRole('button', { name: /Desfazer aporte de R\$\s0,20/ }));
+  await waitFor(() => expect(dialog.querySelectorAll('.contribution-row')).toHaveLength(1));
+  expect(container.querySelector('#toast')!.textContent).toBe('Aporte desfeito.');
+  saved = (await client.finance()).goals!;
+  expect(saved[0].current).toBe(10);
+}, 15000);

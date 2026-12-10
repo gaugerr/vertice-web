@@ -38,10 +38,6 @@ import {
   adjustFixed,
   endFixed,
   validMonth,
-  saveGoal,
-  saveContribution,
-  removeContribution,
-  removeGoal,
 } from './finance-domain.mjs';
 import { createBackup, readBackup, BACKUP_LIMIT } from './finance-backup.mjs';
 import { STORAGE_KEY } from './finance-store.mjs';
@@ -161,7 +157,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
   function empty(message) {
     return `<div class="empty">${message}</div>`;
   }
-  const actionIcon = icon;
   function row(e, full = false, grouped = false) {
     const c = category(e.categoryId),
       fixed = e.source === 'fixed';
@@ -179,57 +174,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       ? `${e.paid ? 'Pago' : 'Último pagamento'} em ${dateName(e.paymentDate)}`
       : dateName(e.date);
     return `<article class="transaction"><span class="txn-icon ${e.type === 'income' ? 'income' : ''}" aria-hidden="true">${categoryIcon(c.icon)}</span><div class="txn-info"><strong>${esc(e.name)}${e.seriesId ? ` · ${e.seriesIndex}/${e.seriesCount}` : ''}</strong><small>${esc(c.name)}${!c.active ? ' · arquivada' : ''}${source}${grouped ? '' : ' · ' + date}</small>${e.observation ? `<p class="record-note">${esc(e.observation)}</p>` : ''}</div><div class="txn-side"><div class="txn-amount ${e.type === 'income' ? 'green' : ''}">${e.type === 'income' ? '+' : '−'} ${money(e.amount)}</div>${statusHtml}</div>${full ? `<div class="txn-actions">${fixed ? `<details class="row-menu"><summary aria-label="Mais ações de ${esc(e.name)}">${icon('more')}</summary><div class="row-menu-items">${e.paid ? '' : `<button data-fixed-action="pay" data-id="${esc(e.accountId)}">${icon('check')}Pagar</button>`}<button data-fixed-action="details" data-id="${esc(e.accountId)}">${icon('search')}Detalhes</button></div></details>` : `<details class="row-menu"><summary aria-label="Mais ações de ${esc(e.name)}">${icon('more')}</summary><div class="row-menu-items"><button data-entry-edit="${esc(e.id)}">${icon('edit')}Editar</button><button data-entry-copy="${esc(e.id)}">${icon('copy')}Copiar</button><button class="danger-action" data-entry-delete="${esc(e.id)}">${icon('trash')}Excluir</button></div></details>`}</div>` : ''}</article>`;
-  }
-  function goals(compact = false) {
-    const list = compact ? state.goals.slice(0, 2) : state.goals;
-    return (
-      (list.length
-        ? list
-            .map(
-              (g) =>
-                `<article class="goal"><div class="goal-heading"><h3>${esc(g.name)}</h3>${compact ? '' : `<div class="txn-actions"><button data-goal-edit="${esc(g.id)}" aria-label="Editar meta ${esc(g.name)}" title="Editar meta">${actionIcon('edit')}</button><button class="danger-action" data-goal-delete="${esc(g.id)}" aria-label="Excluir meta ${esc(g.name)}" title="Excluir meta">${actionIcon('trash')}</button></div>`}</div><p>${esc(g.subtitle || '')}</p><div class="goal-total">${money(g.current)} <small>de ${money(g.target)}</small></div><div class="track"><div style="width:${Math.min(100, (g.current / g.target) * 100)}%;background:var(--mint)"></div></div><div class="goal-actions"><span>${g.current >= g.target ? 'Meta atingida' : `Faltam ${money(g.target - g.current)} · ${Math.round((g.current / g.target) * 100)}% concluído`}</span><button class="text-button" data-goal="${esc(g.id)}">${icon('plus')} Guardar</button></div>${compact ? '' : `<button class="text-button" data-goal-history="${esc(g.id)}">Ver aportes</button>`}</article>`,
-            )
-            .join('')
-        : empty('Crie uma meta para começar a guardar.')) +
-      '<p class="muted">Os valores guardados nas metas não descontam automaticamente do saldo do mês.</p>'
-    );
-  }
-  function openGoal(id) {
-    const g = state.goals.find((g) => g.id === id);
-    showForm(
-      'goal-edit',
-      g ? 'Editar meta' : 'Nova meta',
-      `${field('Nome da meta', 'name', g?.name || '', 'text', 'required maxlength="150"')}${field('Objetivo (R$)', 'target', g ? decimal(g.target) : '', 'text', 'required inputmode="decimal"')}${g ? '' : field('Já guardado (R$)', 'openingAmount', '0,00', 'text', 'required inputmode="decimal"')}${field('Descrição (opcional)', 'subtitle', g?.subtitle || '', 'text', 'maxlength="1000"')}`,
-      { id: g?.id || crypto.randomUUID() },
-    );
-  }
-  function openContribution(goalId, id) {
-    const g = state.goals.find((g) => g.id === goalId);
-    const c = g.contributions?.find((c) => c.id === id);
-    $('#goal-history').close();
-    showForm(
-      'goal',
-      c ? 'Corrigir aporte' : 'Guardar para sua meta',
-      `<p class="muted">${esc(g.name)} · este registro acompanha a meta, sem movimentar o saldo mensal.</p>${field('Valor do aporte (R$)', 'amount', c ? decimal(c.amount) : '', 'text', 'required inputmode="decimal"')}${field('Data do aporte', 'date', c?.date || today(), 'date', 'required')}`,
-      { id: goalId, contributionId: c?.id || crypto.randomUUID() },
-    );
-  }
-  function openGoalHistory(id) {
-    const g = state.goals.find((g) => g.id === id);
-    $('#goal-history-content').innerHTML =
-      `<div class="dialog-heading"><h2>Aportes · ${esc(g.name)}</h2><button class="icon-button" data-close aria-label="Fechar">${icon('close')}</button></div><p class="muted">Já guardado antes deste histórico: ${money(g.openingAmount ?? g.current)}.</p>${
-        g.contributions?.length
-          ? g.contributions
-              .slice()
-              .sort((a, b) => b.date.localeCompare(a.date))
-              .map(
-                (c) =>
-                  `<div class="contribution-row"><div><strong>${money(c.amount)}</strong><small>${dateName(c.date)}</small></div><div class="txn-actions"><button data-contribution-edit="${esc(c.id)}" data-goal-id="${esc(id)}" aria-label="Corrigir aporte de ${money(c.amount)}" title="Corrigir aporte">${actionIcon('edit')}</button><button class="danger-action" data-contribution-delete="${esc(c.id)}" data-goal-id="${esc(id)}" aria-label="Desfazer aporte de ${money(c.amount)}" title="Desfazer aporte">${actionIcon('trash')}</button></div></div>`,
-              )
-              .join('')
-          : empty('Nenhum aporte registrado neste histórico.')
-      }`;
-    $('#goal-history').showModal();
   }
   function option(value, label, selected) {
     return `<option value="${esc(value)}" ${value === selected ? 'selected' : ''}>${esc(label)}</option>`;
@@ -376,9 +320,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       renderTransactions();
     } else if (view === 'fixed') $('#content').innerHTML = fixedPage();
     else if (view === 'wallets') $('#content').innerHTML = walletsPage();
-    else
-      $('#content').innerHTML =
-        `<div class="main-grid">${panel('Suas metas', 'Acompanhe quanto já conseguiu guardar.', goals())}</div>`;
   }
   function catalogOptions(kind, current, type, required = true) {
     const list = state[kind].filter(
@@ -766,7 +707,7 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
   $('#export-finance').disabled = Boolean(loadError);
   $('#import-finance').disabled = Boolean(loadError);
   $('#new-entry').onclick = () =>
-    view === 'fixed' ? openFixed() : view === 'goals' ? openGoal() : openEntry();
+    view === 'fixed' ? openFixed() : view === 'goals' ? bridge?.requestNew() : openEntry();
   const FIELD_NAMES = {
     amount: 'Valor',
     name: 'Descrição',
@@ -900,22 +841,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
           else if (context.kind === 'adjust')
             adjustFixed(s, context.id, context.month, cents(get('amount')), get('observation'));
           else if (context.kind === 'end') endFixed(s, context.id, get('endMonth'));
-          else if (context.kind === 'goal-edit')
-            saveGoal(s, {
-              id: context.id,
-              name: get('name'),
-              target: cents(get('target')),
-              subtitle: get('subtitle'),
-              openingAmount: get('openingAmount')
-                ? cents(get('openingAmount'), { allowZero: true })
-                : 0,
-            });
-          else if (context.kind === 'goal')
-            saveContribution(s, context.id, {
-              id: context.contributionId,
-              amount: cents(get('amount')),
-              date: get('date'),
-            });
         },
         context.kind === 'entry' ? entrySaved : 'Salvo. Acompanhe a sincronização.',
       );
@@ -1170,23 +1095,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
           }
         }
       }
-      if (b.dataset.goalEdit) openGoal(b.dataset.goalEdit);
-      if (b.dataset.goalDelete && confirm('Excluir esta meta e seu histórico de aportes?'))
-        await transact((s) => removeGoal(s, b.dataset.goalDelete), 'Meta excluída.');
-      if (b.dataset.goal) openContribution(b.dataset.goal);
-      if (b.dataset.goalHistory) openGoalHistory(b.dataset.goalHistory);
-      if (b.dataset.contributionEdit)
-        openContribution(b.dataset.goalId, b.dataset.contributionEdit);
-      if (
-        b.dataset.contributionDelete &&
-        confirm('Desfazer este aporte? O valor será retirado apenas da meta.')
-      ) {
-        await transact(
-          (s) => removeContribution(s, b.dataset.goalId, b.dataset.contributionDelete),
-          'Aporte desfeito.',
-        );
-        openGoalHistory(b.dataset.goalId);
-      }
     } catch (error) {
       if ($('#catalog-dialog').open) $('#catalog-error').textContent = error.message;
       else toast(error.message);
@@ -1234,7 +1142,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
         if (
           $('#financial-dialog').open ||
           $('#catalog-dialog').open ||
-          $('#goal-history').open ||
           $('#finance-react-dialog')
         ) {
           toast('O financeiro mudou. Revise antes de salvar.');

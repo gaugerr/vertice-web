@@ -25,13 +25,24 @@ export interface FinanceBridge {
   publish(next: { state: FinanceState; month: string } | null): void;
   attach(next: FinanceCommands | null): void;
   commands: FinanceCommands;
+  // O botão "Novo ..." da barra é do app antigo; a tela em React que o trata se inscreve aqui.
+  requestNew(): void;
+  onNew(listener: () => void): () => void;
 }
 
 export function createFinanceBridge(): FinanceBridge {
   let snapshot: FinanceSnapshot | null = null;
   let attached: FinanceCommands | null = null;
   const listeners = new Set<() => void>();
+  const newListeners = new Set<() => void>();
   return {
+    requestNew() {
+      for (const listener of newListeners) listener();
+    },
+    onNew(listener) {
+      newListeners.add(listener);
+      return () => void newListeners.delete(listener);
+    },
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);

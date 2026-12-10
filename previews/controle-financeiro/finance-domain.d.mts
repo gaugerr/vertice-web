@@ -6,13 +6,22 @@ export interface FinanceCategory {
   color: string;
   active: boolean;
 }
+export interface FinanceGoal {
+  id: string;
+  name: string;
+  target: number;
+  subtitle: string;
+  current: number;
+  openingAmount?: number;
+  contributions?: { id: string; date: string; amount: number }[];
+}
 export interface FinanceState {
   revision: number;
   categories: FinanceCategory[];
   methods: { id: string; name: string }[];
   entries: unknown[];
   fixedAccounts?: unknown[];
-  goals?: unknown[];
+  goals?: FinanceGoal[];
   monthlyLimits?: Record<string, number | null>;
   [key: string]: unknown;
 }
@@ -89,3 +98,20 @@ export function budgetsFor(s: FinanceState, month: string): Record<string, numbe
 export function copyPreviousBudget(s: FinanceState, month: string): void;
 export function adjacentMonth(month: string, step: number): string | null;
 export function cents(input: string, options?: { allowZero?: boolean }): number;
+export function saveGoal(
+  s: FinanceState,
+  goal: {
+    id: string;
+    name: string;
+    target: number;
+    subtitle?: string;
+    openingAmount?: number;
+  },
+): void;
+export function saveContribution(
+  s: FinanceState,
+  goalId: string,
+  contribution: { id: string; date: string; amount: number },
+): void;
+export function removeContribution(s: FinanceState, goalId: string, id: string): void;
+export function removeGoal(s: FinanceState, id: string): void;
