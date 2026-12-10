@@ -14,7 +14,6 @@ import '../../../../previews/controle-financeiro/workspace.css';
 import tabs from '../../../../previews/controle-financeiro/partials/finance-tabs.html?raw';
 import area from '../../../../previews/controle-financeiro/partials/finance-area.html?raw';
 import dialogs from '../../../../previews/controle-financeiro/partials/finance-dialogs.html?raw';
-import backup from '../../../../previews/controle-financeiro/partials/finance-backup.html?raw';
 import { today } from '../../../shared/lib/date';
 import { AreaSwitch } from '../components/FinanceEntry';
 import { createFinanceBridge } from '../bridge';
@@ -22,6 +21,7 @@ import { AnalysisScreen } from '../screens/AnalysisScreen';
 import { BudgetScreen } from '../screens/BudgetScreen';
 import { CatalogDialog } from '../screens/CatalogDialog';
 import { EntryDialog } from '../screens/EntryDialog';
+import { FinanceBackup } from '../screens/FinanceBackup';
 import { FixedAccountsScreen } from '../screens/FixedAccountsScreen';
 import { FixedDialogs } from '../screens/FixedDialogs';
 import { GoalsScreen } from '../screens/GoalsScreen';
@@ -37,7 +37,8 @@ const moreViews = [
 ] as const;
 const pathOf = (view: string) =>
   view === 'overview' ? '/financeiro' : `/financeiro/${financeRoute(view)}`;
-const markup = { __html: `${tabs}${area}<div class="main-grid">${backup}</div>${dialogs}` };
+const top = { __html: `${tabs}${area}` };
+const bottom = { __html: dialogs };
 
 // Ponte: monta o Financeiro da preview (JS puro, sobre o DOM) na rota, sobre o espaço da conta.
 export default function FinanceApp() {
@@ -157,7 +158,11 @@ export default function FinanceApp() {
             Formas de pagamento
           </button>
         </nav>
-        <div dangerouslySetInnerHTML={markup} />
+        <div dangerouslySetInnerHTML={top} />
+        <div className="main-grid">
+          <FinanceBackup snapshot={snapshot} commands={bridge.commands} todayIso={today()} />
+        </div>
+        <div dangerouslySetInnerHTML={bottom} />
         {/* Diálogos das contas fixas: sempre montados, para qualquer tela os abrir pela ponte. */}
         {snapshot && <FixedDialogs snapshot={snapshot} bridge={bridge} />}
         {snapshot && <EntryDialog snapshot={snapshot} bridge={bridge} />}

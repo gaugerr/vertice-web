@@ -10,7 +10,6 @@ export interface FullBackup {
   notes: string[];
 }
 const loadFinance = () =>
-  // @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
   import('../../../previews/controle-financeiro/finance-backup.mjs') as Promise<{
     createBackup(state: unknown, exportedAt?: string): string;
     readBackup(raw: string, notes?: string[]): unknown;

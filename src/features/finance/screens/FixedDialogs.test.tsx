@@ -23,6 +23,8 @@ function setup(state: FinanceState = fixedFixture(), month = MONTH) {
   });
   const notify = vi.fn();
   bridge.attach({
+    restore: async () => {},
+    previousBackup: async () => null,
     showCategory() {},
     showPending() {},
     reviewMonth() {},

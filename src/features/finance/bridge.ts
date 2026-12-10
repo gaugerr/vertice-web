@@ -38,6 +38,10 @@ export interface LegacyCommands {
   showPending(): void;
   reviewMonth(month: string): void;
   notify(message: string): void;
+  // Restaura um backup já validado pelo único store (guarda a cópia anterior e confere a revisão).
+  restore(imported: FinanceState): Promise<void>;
+  // Estado guardado antes da última restauração, ou null.
+  previousBackup(): Promise<FinanceState | null>;
   // Grava pelo único WorkspaceFinanceStore (o do app antigo): valida, versiona e sincroniza.
   commit(change: (state: FinanceState) => void, message: string): Promise<void>;
 }
@@ -160,6 +164,11 @@ export function createFinanceBridge(): FinanceBridge {
       showPending: () => attached?.showPending(),
       reviewMonth: (month) => attached?.reviewMonth(month),
       notify: (message) => attached?.notify(message),
+      restore: async (imported) => {
+        if (!attached) throw new Error('O Financeiro não está disponível agora.');
+        await attached.restore(imported);
+      },
+      previousBackup: async () => (await attached?.previousBackup()) ?? null,
       commit: async (change, message) => {
         if (!attached) throw new Error('O Financeiro não está disponível agora.');
         await attached.commit(change, message);

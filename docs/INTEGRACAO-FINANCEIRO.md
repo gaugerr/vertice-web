@@ -135,7 +135,7 @@ JSON único e `revision`. Não usa Dexie nem `ShoppingRepository`. Há uma só i
 - O React lê com `useSyncExternalStore(bridge.subscribe, bridge.getSnapshot)` em `FinanceApp` e passa o snapshot
   por props às telas (puras, testáveis).
 - Ações vão por `bridge.commands`. As que o app antigo atende (`showCategory`, `showPending`, `reviewMonth`,
-  `notify`, `commit`) são registradas pelo `app.js` com `bridge.attach`; o restante (`openEntry`, `copyEntry`,
+  `notify`, `restore`, `previousBackup`, `commit`) são registradas pelo `app.js` com `bridge.attach`; o restante (`openEntry`, `copyEntry`,
   `newEntry`, `openFixed`, `newFixed`, `payFixed`, `openCatalog`, `catalogSaved`) é do React e a ponte atende sozinha.
   As telas nunca recebem o store nem variáveis da closure.
 - **Escrita:** a tela chama `commands.commit(change, mensagem)`, que roda `transact` do `app.js`: o mesmo
@@ -166,7 +166,15 @@ JSON único e `revision`. Não usa Dexie nem `ShoppingRepository`. Há uma só i
   (`saveLedgerEntry`, `stopSeries`, `deleteLedgerEntry`, `paidCopy`, `seriesPreview`); o id nasce com o diálogo, então
   tentar de novo depois de uma falha não duplica. O CSS do formulário (`#financial-dialog`/`#financial-form`) foi
   estendido a `#entry-dialog` (cada regra ganhou o seletor novo; nada foi apagado). `FinanceDialog` aceita `kind`
-  (`data-kind` do formulário). O `#financial-dialog` do app antigo agora serve só à restauração do backup.
+  (`data-kind` do formulário). O `#financial-dialog` do app antigo foi removido com o Backup.
+- **Backup:** `FinanceBackup.tsx` (painel abaixo de qualquer tela, no lugar do antigo `partials/finance-backup.html`).
+  Exporta o estado do snapshot com `createBackup` (formato v1, sem alteração) e restaura em dois passos: lê o arquivo
+  (recusa acima de 5 MB) e o valida com `readBackup` (JSON, `app`, `formatVersion`, referências, ids e cores; as
+  notas de conversão de cartão antigo aparecem na confirmação), e só depois do diálogo (`FinanceDialog`) chama
+  `commands.restore`. O store continua único e é o do `app.js`: `restore` roda `store.restore` (guarda a cópia anterior
+  em `workspaceMeta` e confere a `revision`) e `previousBackup` lê essa cópia. Com o diálogo aberto o `app.js` não recarrega
+  o estado, então uma alteração de outro aparelho vira conflito ao confirmar, nunca sobrescrita em silêncio. O
+  `#financial-dialog` do app antigo foi removido.
 - **Linha de lançamento:** `TransactionRow.tsx` é a linha do app antigo; o menu "Mais ações" recebe os itens por
   `actions` (conta fixa: Pagar e Detalhes; avulso: Editar, Copiar e Excluir) e `grouped` omite a data dentro de um
   grupo por dia.
@@ -190,8 +198,9 @@ formulário ou diálogo usa `FinanceDialog` (nunca o `#financial-dialog` antigo)
 | Análises     | `/financeiro/analysis`                           | `src/features/finance/screens/AnalysisScreen.tsx`      |
 | Patrimônio   | `/financeiro/more/wealth`                        | `src/features/finance/screens/WealthScreen.tsx`        |
 
-Só o Backup segue no app antigo (exportar, restaurar, `#financial-dialog`). Próxima: Backup.
-`app.js`, `partials/` e o CSS antigo só saem depois dela. O `app.js` foi de 842 para 366 linhas com Lançamentos.
+Todas as telas estão em React. O `app.js` (267 linhas) ficou só com o store, o redesenho, o mês, a barra e os atalhos,
+a tela de erro de carregamento e a escolha da tela. Próximo (fora do escopo de cada tela): remover o que sobrou do
+`app.js`, de `partials/` e do CSS antigo.
 O painel "Orçamento mensal" é um só (`MonthlyBudget.tsx`), usado no Resumo e no Orçamento, a partir de `overviewData`. Valores são centavos inteiros
 (`cents()` do domínio, a partir de texto); o Financeiro não usa big.js, que é das Compras.
 
@@ -207,7 +216,7 @@ pelo mesmo `commit`. Ficam no app antigo o seletor de mês e o botão "Novo ..."
 acrescente ali as funções que ela importar.
 
 **Bundle (com espaços ligados, como em produção):** chunk inicial 224,9 KiB (inalterado). Total: 286,9 KiB antes das
-telas, 288,4 com Análises e Patrimônio, 289,4 com o Resumo, 289,9 com o Orçamento, 290,6 com as Metas, 292,5 com as Contas fixas 292,5 com as Contas, 292,6 com os Cadastros e 291,1 com Lançamentos (o `app.js` antigo encolheu mais do que o chunk novo cresceu). O inicial subiu 0,1 (225,0). O build local sem espaços não inclui `FinanceApp`: meça com `VITE_WORKSPACES=1` e `VITE_WORKSPACE_PUBLIC_JWK`.
+telas, 288,4 com Análises e Patrimônio, 289,4 com o Resumo, 289,9 com o Orçamento, 290,6 com as Metas, 292,5 com as Contas fixas 292,5 com as Contas, 292,6 com os Cadastros 291,1 com Lançamentos e 290,8 com o Backup (o `app.js` antigo encolheu mais do que o chunk novo cresceu). O inicial subiu 0,1 (225,0). O build local sem espaços não inclui `FinanceApp`: meça com `VITE_WORKSPACES=1` e `VITE_WORKSPACE_PUBLIC_JWK`.
 
 **Pendências:** o CSS antigo segue inteiro; o `e2e-hosted` não foi rodado.
 

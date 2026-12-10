@@ -101,7 +101,15 @@ function setup(initial: FinanceState = fixture(), month = MONTH) {
     current = next;
     act(() => setState(next));
   });
-  bridge.attach({ showCategory() {}, showPending() {}, reviewMonth() {}, notify, commit });
+  bridge.attach({
+    restore: async () => {},
+    previousBackup: async () => null,
+    showCategory() {},
+    showPending() {},
+    reviewMonth() {},
+    notify,
+    commit,
+  });
   const entries: EntryRequest[] = [];
   const fixed: FixedRequest[] = [];
   bridge.onEntry((r) => entries.push(r));

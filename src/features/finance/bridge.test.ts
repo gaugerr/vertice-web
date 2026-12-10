@@ -44,6 +44,8 @@ describe('createFinanceBridge', () => {
       showPending: vi.fn(),
       reviewMonth: vi.fn(),
       notify: vi.fn(),
+      restore: vi.fn(async () => {}),
+      previousBackup: vi.fn(async () => null),
       commit: vi.fn(async () => {}),
     };
     bridge.commands.showCategory('D01');
@@ -64,6 +66,8 @@ describe('createFinanceBridge', () => {
     await expect(bridge.commands.commit(change, 'ok')).rejects.toThrow('não está disponível');
     const commit = vi.fn(async () => {});
     bridge.attach({
+      restore: async () => {},
+      previousBackup: async () => null,
       showCategory: vi.fn(),
       showPending: vi.fn(),
       reviewMonth: vi.fn(),
