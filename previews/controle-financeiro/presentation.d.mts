@@ -9,3 +9,4 @@ export function paymentStatus(input: {
   partial: boolean;
   credit: boolean;
 }): { key: 'received' | 'partial' | 'pending' | 'credit' | 'paid'; label: string };
+export function dayLabel(iso: string, todayIso: string): string;

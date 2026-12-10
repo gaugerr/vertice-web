@@ -12,13 +12,29 @@ export type FixedRequest =
   | { kind: 'edit'; id?: string }
   | { kind: 'pay'; id: string }
   | { kind: 'details'; id: string };
+// Pedidos do formulário de lançamento, atendidos pelo React (qualquer tela os pode pedir).
+export type EntryRequest = { kind: 'new' } | { kind: 'edit' | 'copy'; id: string };
+// Filtros da lista de Lançamentos. Vivem na ponte (e não na tela) para que os atalhos de outras telas
+// os definam antes de a lista abrir e para que sobrevivam à troca de tela, como no app antigo.
+export interface TransactionFilters {
+  query: string;
+  category: string;
+  method: string;
+  status: string;
+  source: string;
+  type: string;
+}
+export const noFilters: TransactionFilters = {
+  query: '',
+  category: 'all',
+  method: 'all',
+  status: 'all',
+  source: 'all',
+  type: 'all',
+};
 // Comandos que o app antigo atende (`attach`).
 export interface LegacyCommands {
-  // Um cadastro foi salvo: os selects do formulário antigo escolhem o item (como sempre fizeram).
-  selectCatalog(kind: CatalogKind, id: string): void;
   showCategory(categoryId: string): void;
-  openEntry(entryId: string): void;
-  newEntry(): void;
   showPending(): void;
   reviewMonth(month: string): void;
   notify(message: string): void;
@@ -27,8 +43,11 @@ export interface LegacyCommands {
 }
 // Comandos das telas: os do app antigo, mais os de contas fixas, que são do React.
 export interface FinanceCommands extends LegacyCommands {
+  openEntry(entryId: string): void;
+  copyEntry(entryId: string): void;
+  newEntry(): void;
   openCatalog(kind: CatalogKind): void;
-  // Avisa o formulário antigo e os formulários do React de que um cadastro foi salvo.
+  // Avisa os formulários do React de que um cadastro foi salvo.
   catalogSaved(kind: CatalogKind, id: string): void;
   openFixed(accountId: string): void;
   newFixed(): void;
@@ -40,9 +59,15 @@ export interface FinanceBridge {
   publish(next: { state: FinanceState; month: string } | null): void;
   attach(next: LegacyCommands | null): void;
   commands: FinanceCommands;
+  getFilters(): TransactionFilters;
+  // Substitui os filtros (o que não for informado volta ao padrão "todos").
+  setFilters(next: Partial<TransactionFilters>): void;
+  subscribeFilters(listener: () => void): () => void;
   // O botão "Novo ..." da barra é do app antigo; a tela em React que o trata se inscreve aqui.
   requestNew(): void;
   onNew(listener: () => void): () => void;
+  requestEntry(request: EntryRequest): void;
+  onEntry(listener: (request: EntryRequest) => void): () => void;
   requestFixed(request: FixedRequest): void;
   onFixed(listener: (request: FixedRequest) => void): () => void;
   requestCatalog(kind: CatalogKind): void;
@@ -58,6 +83,12 @@ export function createFinanceBridge(): FinanceBridge {
   const requestCatalog = (kind: CatalogKind) => {
     for (const listener of catalogListeners) listener(kind);
   };
+  const entryListeners = new Set<(request: EntryRequest) => void>();
+  const requestEntry = (request: EntryRequest) => {
+    for (const listener of entryListeners) listener(request);
+  };
+  let filters = noFilters;
+  const filterListeners = new Set<() => void>();
   const fixedListeners = new Set<(request: FixedRequest) => void>();
   const requestFixed = (request: FixedRequest) => {
     for (const listener of fixedListeners) listener(request);
@@ -65,6 +96,20 @@ export function createFinanceBridge(): FinanceBridge {
   const listeners = new Set<() => void>();
   const newListeners = new Set<() => void>();
   return {
+    requestEntry,
+    onEntry(listener) {
+      entryListeners.add(listener);
+      return () => void entryListeners.delete(listener);
+    },
+    getFilters: () => filters,
+    setFilters(next) {
+      filters = { ...noFilters, ...next };
+      for (const listener of filterListeners) listener();
+    },
+    subscribeFilters(listener) {
+      filterListeners.add(listener);
+      return () => void filterListeners.delete(listener);
+    },
     requestCatalog,
     onCatalog(listener) {
       catalogListeners.add(listener);
@@ -101,16 +146,15 @@ export function createFinanceBridge(): FinanceBridge {
       attached = next;
     },
     commands: {
-      selectCatalog: (kind, id) => attached?.selectCatalog(kind, id),
       showCategory: (id) => attached?.showCategory(id),
-      openEntry: (id) => attached?.openEntry(id),
+      openEntry: (id) => requestEntry({ kind: 'edit', id }),
+      copyEntry: (id) => requestEntry({ kind: 'copy', id }),
       openCatalog: requestCatalog,
       catalogSaved: (kind, id) => {
-        attached?.selectCatalog(kind, id);
         for (const listener of savedListeners) listener(kind, id);
       },
       openFixed: (id) => requestFixed({ kind: 'details', id }),
-      newEntry: () => attached?.newEntry(),
+      newEntry: () => requestEntry({ kind: 'new' }),
       newFixed: () => requestFixed({ kind: 'edit' }),
       payFixed: (id) => requestFixed({ kind: 'pay', id }),
       showPending: () => attached?.showPending(),

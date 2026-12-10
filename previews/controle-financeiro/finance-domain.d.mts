@@ -58,11 +58,28 @@ export interface FinanceGoal {
   openingAmount?: number;
   contributions?: { id: string; date: string; amount: number }[];
 }
+export interface FinanceEntry {
+  id: string;
+  name: string;
+  type: 'income' | 'expense';
+  amount: number;
+  date: string;
+  categoryId: string;
+  paymentMethodId: string | null;
+  walletId?: string;
+  paid: boolean;
+  paidAmount?: number | null;
+  observation?: string;
+  seriesId?: string;
+  seriesKind?: 'installments' | 'repeat';
+  seriesIndex?: number;
+  seriesCount?: number;
+}
 export interface FinanceState {
   revision: number;
   categories: FinanceCategory[];
   methods: FinanceMethod[];
-  entries: unknown[];
+  entries: FinanceEntry[];
   fixedAccounts?: FixedAccount[];
   occurrences?: Record<string, { payment?: FixedPayment; skipped?: boolean }>;
   wallets?: FinanceWallet[];
@@ -103,7 +120,7 @@ export interface SummaryTotals {
   remainingAfterSaving: number;
 }
 export function monthlyRows(s: FinanceState, month: string): FinanceRow[];
-export function summaryTotals(s: FinanceState, month: string): SummaryTotals;
+export function summaryTotals(s: FinanceState, month: string, rows?: FinanceRow[]): SummaryTotals;
 export function investedTotal(s: FinanceState, todayIso: string): number;
 export function savingsMessage(totals: { income: number; invested: number }): string;
 export function monthProjection(
@@ -125,6 +142,7 @@ export function overviewData(
   month: string,
 ): {
   categories: (FinanceCategory & { value: number })[];
+  otherIds: string[];
   budget: {
     defined: boolean;
     scope: 'global' | 'categories';

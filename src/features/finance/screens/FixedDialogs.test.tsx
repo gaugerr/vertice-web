@@ -23,10 +23,7 @@ function setup(state: FinanceState = fixedFixture(), month = MONTH) {
   });
   const notify = vi.fn();
   bridge.attach({
-    selectCatalog() {},
     showCategory() {},
-    openEntry() {},
-    newEntry() {},
     showPending() {},
     reviewMonth() {},
     notify,

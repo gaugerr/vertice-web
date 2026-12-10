@@ -730,13 +730,15 @@ label textarea:focus {
   margin: 0;
   padding: 0;
 }
-#financial-form[data-kind='entry'] .field-amount {
+#financial-form[data-kind='entry'] .field-amount,
+#entry-dialog form[data-kind='entry'] .field-amount {
   padding: 18px;
   border-radius: 15px;
   background: #24202f;
   color: #d9c7ff;
 }
-#financial-form[data-kind='entry'] .field-amount input {
+#financial-form[data-kind='entry'] .field-amount input,
+#entry-dialog form[data-kind='entry'] .field-amount input {
   font-size: 32px;
   font-weight: 600;
   letter-spacing: -1px;
@@ -1011,7 +1013,8 @@ footer {
   width: 14px;
   height: 14px;
 }
-#financial-form[data-kind='entry'] .field-amount input {
+#financial-form[data-kind='entry'] .field-amount input,
+#entry-dialog form[data-kind='entry'] .field-amount input {
   outline-offset: 4px;
 }
 @media (max-width: 360px) {
@@ -1298,19 +1301,23 @@ dialog.area-drawer {
 }
 
 /* Formulário de lançamentos: valor em destaque, tipo em segmento, opções recolhidas. */
-#financial-form[data-kind='entry'] .form-fields {
+#financial-form[data-kind='entry'] .form-fields,
+#entry-dialog form[data-kind='entry'] .form-fields {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
-#financial-form[data-kind='entry'] fieldset {
+#financial-form[data-kind='entry'] fieldset,
+#entry-dialog form[data-kind='entry'] fieldset {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 #financial-form[data-kind='entry'] legend,
-#financial-form[data-kind='entry'] .type-switch legend {
+#financial-form[data-kind='entry'] .type-switch legend,
+#entry-dialog form[data-kind='entry'] legend,
+#entry-dialog form[data-kind='entry'] .type-switch legend {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1359,7 +1366,8 @@ dialog.area-drawer {
   inherits: true;
   initial-value: #b69bff;
 }
-#financial-dialog {
+#financial-dialog,
+#entry-dialog {
   --tone: #b69bff;
   --tint: #b69bff;
   background: color-mix(in srgb, var(--tint) 14%, var(--surface));
@@ -1370,18 +1378,22 @@ dialog.area-drawer {
     background-color 0.35s ease,
     border-color 0.35s ease;
 }
-#financial-dialog:has(input[name='type'][value='expense']:checked) {
+#financial-dialog:has(input[name='type'][value='expense']:checked),
+#entry-dialog:has(input[name='type'][value='expense']:checked) {
   --tone: #f4a8b7;
   --tint: #e0474c;
 }
-#financial-dialog:has(input[name='type'][value='income']:checked) {
+#financial-dialog:has(input[name='type'][value='income']:checked),
+#entry-dialog:has(input[name='type'][value='income']:checked) {
   --tone: #a3e5c5;
   --tint: #3ccf91;
 }
-#financial-dialog .dialog-actions {
+#financial-dialog .dialog-actions,
+#entry-dialog .dialog-actions {
   background: transparent;
 }
-#financial-dialog .dialog-actions .primary {
+#financial-dialog .dialog-actions .primary,
+#entry-dialog .dialog-actions .primary {
   background: var(--tone);
   transition: background-color 0.35s ease;
 }
@@ -1722,7 +1734,8 @@ dialog.area-drawer {
 }
 @media (prefers-reduced-motion: reduce) {
   #financial-dialog,
-  .type-switch span {
+  .type-switch span,
+  #entry-dialog {
     transition: none;
   }
 }
@@ -1746,7 +1759,8 @@ dialog.area-drawer {
   font-size: 18px;
   font-weight: 600;
 }
-#financial-form[data-kind='entry'] .field-amount input {
+#financial-form[data-kind='entry'] .field-amount input,
+#entry-dialog form[data-kind='entry'] .field-amount input {
   flex: 1;
   min-width: 0;
   padding: 0;
@@ -1757,7 +1771,8 @@ dialog.area-drawer {
   font-variant-numeric: tabular-nums;
   box-shadow: none;
 }
-#financial-form[data-kind='entry'] .field-amount input:focus-visible {
+#financial-form[data-kind='entry'] .field-amount input:focus-visible,
+#entry-dialog form[data-kind='entry'] .field-amount input:focus-visible {
   outline: none;
 }
 .money-input:focus-within {
@@ -1787,7 +1802,8 @@ dialog.area-drawer {
   .money-input {
     min-height: 66px;
   }
-  #financial-form[data-kind='entry'] .field-amount input {
+  #financial-form[data-kind='entry'] .field-amount input,
+  #entry-dialog form[data-kind='entry'] .field-amount input {
     font-size: 30px;
   }
   .type-switch span {
@@ -2299,7 +2315,8 @@ html[data-app-loading] .app-skeleton {
 }
 
 /* Lançamento: a barra de botões não cobre o fim do formulário. */
-#financial-form[data-kind='entry'] .dialog-actions {
+#financial-form[data-kind='entry'] .dialog-actions,
+#entry-dialog form[data-kind='entry'] .dialog-actions {
   position: static;
   margin-top: 20px;
 }

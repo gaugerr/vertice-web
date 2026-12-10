@@ -134,9 +134,9 @@ JSON único e `revision`. Não usa Dexie nem `ShoppingRepository`. Há uma só i
   quando `state` ou `month` mudam; sem espaço carregado, publica `null`.
 - O React lê com `useSyncExternalStore(bridge.subscribe, bridge.getSnapshot)` em `FinanceApp` e passa o snapshot
   por props às telas (puras, testáveis).
-- Ações que ainda dependem do app antigo vão por `bridge.commands` (`showCategory`, `openEntry`, `openFixed`,
-  `newEntry`, `newFixed`, `payFixed`, `showPending`, `reviewMonth`, `notify`, `commit`), registradas pelo `app.js` com
-  `bridge.attach`.
+- Ações vão por `bridge.commands`. As que o app antigo atende (`showCategory`, `showPending`, `reviewMonth`,
+  `notify`, `commit`) são registradas pelo `app.js` com `bridge.attach`; o restante (`openEntry`, `copyEntry`,
+  `newEntry`, `openFixed`, `newFixed`, `payFixed`, `openCatalog`, `catalogSaved`) é do React e a ponte atende sozinha.
   As telas nunca recebem o store nem variáveis da closure.
 - **Escrita:** a tela chama `commands.commit(change, mensagem)`, que roda `transact` do `app.js`: o mesmo
   `store.commit` (valida, confere `revision`, grava e sincroniza), o redesenho e o aviso. A função `change` usa as
@@ -146,25 +146,35 @@ JSON único e `revision`. Não usa Dexie nem `ShoppingRepository`. Há uma só i
   e levam o foco ao primeiro. Com um `FinanceDialog` aberto, o `app.js` não recarrega o estado por alterações
   concorrentes (só avisa), para o store acusar conflito ao salvar em vez de sobrescrever.
 - **Botão da barra:** "Nova meta" (e os demais "Novo ...") é do app antigo. Para uma tela em React, o `app.js` chama
-  `bridge.requestNew()` e a tela se inscreve com `bridge.onNew(...)`.
+  `bridge.requestNew()` (Metas), `requestFixed` (Contas fixas) ou `requestEntry({ kind: 'new' })` (lançamento), e a
+  tela ou o diálogo se inscreve (`onNew`, `onFixed`, `onEntry`).
 - **Diálogos de contas fixas:** são do React e ficam sempre montados (`FixedDialogs.tsx`, dentro de `.finance-root`,
   fora do contêiner que o app antigo esconde), porque várias telas os abrem: Resumo e Análises pelos comandos
-  `payFixed`/`openFixed`/`newFixed`, e o menu das linhas em Lançamentos (ainda do app antigo) por
-  `bridge.requestFixed(...)`. O pedido leva o mês da tela no momento do clique. A ponte atende esses pedidos
-  sozinha (`bridge.onFixed`); o app antigo não participa.
+  `payFixed`/`openFixed`/`newFixed`, e o menu das linhas em Lançamentos pelos mesmos comandos. O pedido leva o mês
+  da tela no momento do clique. A ponte atende esses pedidos sozinha (`bridge.onFixed`); o app antigo não participa.
 - **Cadastros (categorias e formas de pagamento):** `CatalogDialog.tsx`, sempre montado, abre por cima do que
   estiver aberto (`id="catalog-dialog"`, as regras de CSS antigas valem). Quem o abre: o menu "Mais do Financeiro" e a
   gaveta (`?cadastro=`), o formulário de conta fixa (`openCatalog`) e o atalho "Editar" do formulário antigo de
-  lançamento (`bridge.requestCatalog`, que o `app.js` repassa). Ao salvar, `catalogSaved(kind, id)` avisa o formulário
-  antigo (`selectCatalog`, que escolhe o item no select) e os do React (`onCatalogSaved`). Os selects acompanham o
-  estado: o `app.js` refaz as opções do formulário antigo a cada redesenho. Não há exclusão, só arquivar e reativar.
+  lançamento. Ao salvar, `catalogSaved(kind, id)` avisa os formulários do React (`onCatalogSaved`), que escolhem o
+  item novo; as opções vêm do estado e acompanham qualquer alteração. Não há exclusão, só arquivar e reativar.
+- **Lançamentos:** `TransactionsScreen.tsx` (lista) e `EntryDialog.tsx` (formulário, sempre montado como os demais
+  diálogos, `id="entry-dialog"`). O mês continua na barra do app antigo e chega pelo snapshot. Os **filtros** vivem
+  na ponte (`getFilters`/`setFilters`/`subscribeFilters`, lidos com `useSyncExternalStore`): os atalhos do Resumo e das
+  Análises (`showCategory`, `showPending`, `reviewMonth`) os definem no `app.js` antes de abrir a lista, e eles
+  sobrevivem à troca de tela, como antes. `setFilters` substitui tudo: o que não for informado volta a "todos".
+  O formulário usa estado controlado (tipo, categoria, forma, "pago", parcelas) e as funções do domínio
+  (`saveLedgerEntry`, `stopSeries`, `deleteLedgerEntry`, `paidCopy`, `seriesPreview`); o id nasce com o diálogo, então
+  tentar de novo depois de uma falha não duplica. O CSS do formulário (`#financial-dialog`/`#financial-form`) foi
+  estendido a `#entry-dialog` (cada regra ganhou o seletor novo; nada foi apagado). `FinanceDialog` aceita `kind`
+  (`data-kind` do formulário). O `#financial-dialog` do app antigo agora serve só à restauração do backup.
 - **Linha de lançamento:** `TransactionRow.tsx` é a linha do app antigo; o menu "Mais ações" recebe os itens por
-  `actions`. Hoje só traz os de conta fixa; Lançamentos acrescentará os de lançamento avulso.
+  `actions` (conta fixa: Pagar e Detalhes; avulso: Editar, Copiar e Excluir) e `grouped` omite a data dentro de um
+  grupo por dia.
 
 **Renderização:** as telas em `reactViews` (`finance-navigation.mjs`) são desenhadas por portal em
 `#finance-react-screen`, contêiner que o app antigo nunca escreve. Ao entrar numa delas, o `render()` antigo
 esconde e esvazia o `#content` e não roda construtores nem handlers dessas telas. Tela de React que precisa de
-formulário ou diálogo ainda abre os do app antigo (`#financial-dialog`) via `commands`.
+formulário ou diálogo usa `FinanceDialog` (nunca o `#financial-dialog` antigo).
 
 **Telas migradas**
 
@@ -176,11 +186,12 @@ formulário ou diálogo ainda abre os do app antigo (`#financial-dialog`) via `c
 | Contas fixas | `/financeiro/planning/fixed`                     | `src/features/finance/screens/FixedAccountsScreen.tsx` |
 | Contas       | `/financeiro/more/wallets`                       | `src/features/finance/screens/WalletsScreen.tsx`       |
 | Cadastros    | menu "Mais", gaveta (`?cadastro=`) e formulários | `src/features/finance/screens/CatalogDialog.tsx`       |
+| Lançamentos  | `/financeiro/transactions`                       | `src/features/finance/screens/TransactionsScreen.tsx`  |
 | Análises     | `/financeiro/analysis`                           | `src/features/finance/screens/AnalysisScreen.tsx`      |
 | Patrimônio   | `/financeiro/more/wealth`                        | `src/features/finance/screens/WealthScreen.tsx`        |
 
-Lançamentos e Backup seguem no app antigo. Próxima: Lançamentos (com o formulário).
-Ordem prevista: Lançamentos, Backup; `app.js`, `partials/` e o CSS antigo só saem depois da última.
+Só o Backup segue no app antigo (exportar, restaurar, `#financial-dialog`). Próxima: Backup.
+`app.js`, `partials/` e o CSS antigo só saem depois dela. O `app.js` foi de 842 para 366 linhas com Lançamentos.
 O painel "Orçamento mensal" é um só (`MonthlyBudget.tsx`), usado no Resumo e no Orçamento, a partir de `overviewData`. Valores são centavos inteiros
 (`cents()` do domínio, a partir de texto); o Financeiro não usa big.js, que é das Compras.
 
@@ -196,7 +207,7 @@ pelo mesmo `commit`. Ficam no app antigo o seletor de mês e o botão "Novo ..."
 acrescente ali as funções que ela importar.
 
 **Bundle (com espaços ligados, como em produção):** chunk inicial 224,9 KiB (inalterado). Total: 286,9 KiB antes das
-telas, 288,4 com Análises e Patrimônio, 289,4 com o Resumo, 289,9 com o Orçamento, 290,6 com as Metas, 292,5 com as Contas fixas 292,5 com as Contas e 292,6 com os Cadastros (o `app.js` antigo encolheu o que o chunk novo cresceu). O build local sem espaços não inclui `FinanceApp`: meça com `VITE_WORKSPACES=1` e `VITE_WORKSPACE_PUBLIC_JWK`.
+telas, 288,4 com Análises e Patrimônio, 289,4 com o Resumo, 289,9 com o Orçamento, 290,6 com as Metas, 292,5 com as Contas fixas 292,5 com as Contas, 292,6 com os Cadastros e 291,1 com Lançamentos (o `app.js` antigo encolheu mais do que o chunk novo cresceu). O inicial subiu 0,1 (225,0). O build local sem espaços não inclui `FinanceApp`: meça com `VITE_WORKSPACES=1` e `VITE_WORKSPACE_PUBLIC_JWK`.
 
 **Pendências:** o CSS antigo segue inteiro; o `e2e-hosted` não foi rodado.
 

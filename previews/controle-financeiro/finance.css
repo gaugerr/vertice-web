@@ -75,7 +75,8 @@
   margin-bottom: 18px;
 }
 #financial-form > label,
-#catalog-form > label {
+#catalog-form > label,
+#entry-dialog form > label {
   margin: 17px 0;
 }
 textarea {
@@ -101,7 +102,8 @@ textarea {
   overflow: auto;
 }
 #financial-dialog,
-#finance-react-dialog {
+#finance-react-dialog,
+#entry-dialog {
   max-height: calc(100dvh - 30px);
   overflow: auto;
 }
@@ -161,11 +163,13 @@ textarea {
   color: #a798b6;
   font-size: 11px;
 }
-#financial-dialog .form-grid {
+#financial-dialog .form-grid,
+#entry-dialog .form-grid {
   margin-bottom: 17px;
 }
 #financial-dialog p.muted,
-#finance-react-dialog p.muted {
+#finance-react-dialog p.muted,
+#entry-dialog p.muted {
   line-height: 1.8;
   margin: 15px 0;
 }
@@ -175,7 +179,8 @@ textarea {
 .recovery-actions + p {
   margin-top: 20px;
 }
-#financial-dialog input[readonly] {
+#financial-dialog input[readonly],
+#entry-dialog input[readonly] {
   opacity: 0.65;
 }
 #catalog-form .dialog-actions {
@@ -185,7 +190,8 @@ textarea {
   line-height: 1.7;
 }
 #financial-dialog .dialog-heading h2,
-#finance-react-dialog .dialog-heading h2 {
+#finance-react-dialog .dialog-heading h2,
+#entry-dialog .dialog-heading h2 {
   overflow-wrap: anywhere;
 }
 .record-note:empty {
@@ -726,7 +732,8 @@ textarea {
 .entry-details > label {
   margin: 15px 0;
 }
-#financial-form [name='amount'] {
+#financial-form [name='amount'],
+#entry-dialog form [name='amount'] {
   font-size: 22px;
 }
 #finance-area[data-view='wallets'] #content > .panel,

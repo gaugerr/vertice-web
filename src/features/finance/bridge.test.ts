@@ -40,10 +40,7 @@ describe('createFinanceBridge', () => {
   it('encaminha os comandos ao app antigo e ignora-os depois de desanexar', () => {
     const bridge = createFinanceBridge();
     const attached = {
-      selectCatalog: vi.fn(),
       showCategory: vi.fn(),
-      openEntry: vi.fn(),
-      newEntry: vi.fn(),
       showPending: vi.fn(),
       reviewMonth: vi.fn(),
       notify: vi.fn(),
@@ -52,17 +49,13 @@ describe('createFinanceBridge', () => {
     bridge.commands.showCategory('D01');
     bridge.attach(attached);
     bridge.commands.showCategory('D03');
-    bridge.commands.openEntry('e1');
-    bridge.commands.newEntry();
     bridge.commands.reviewMonth('2026-10');
     expect(attached.showCategory).toHaveBeenCalledOnce();
     expect(attached.showCategory).toHaveBeenCalledWith('D03');
-    expect(attached.openEntry).toHaveBeenCalledWith('e1');
-    expect(attached.newEntry).toHaveBeenCalledOnce();
     expect(attached.reviewMonth).toHaveBeenCalledWith('2026-10');
     bridge.attach(null);
-    bridge.commands.openEntry('e2');
-    expect(attached.openEntry).toHaveBeenCalledOnce();
+    bridge.commands.showCategory('D04');
+    expect(attached.showCategory).toHaveBeenCalledOnce();
   });
 
   it('grava pelo store do app antigo e falha, em vez de ignorar, sem app anexado', async () => {
@@ -71,10 +64,7 @@ describe('createFinanceBridge', () => {
     await expect(bridge.commands.commit(change, 'ok')).rejects.toThrow('não está disponível');
     const commit = vi.fn(async () => {});
     bridge.attach({
-      selectCatalog: vi.fn(),
       showCategory: vi.fn(),
-      openEntry: vi.fn(),
-      newEntry: vi.fn(),
       showPending: vi.fn(),
       reviewMonth: vi.fn(),
       notify: vi.fn(),
@@ -101,5 +91,38 @@ describe('createFinanceBridge', () => {
       { kind: 'pay', id: 'f2' },
       { kind: 'edit', id: 'f3' },
     ]);
+  });
+
+  it('pedidos de lançamento e filtros ficam na ponte e chegam a quem está inscrito', () => {
+    const bridge = createFinanceBridge();
+    bridge.commands.newEntry();
+    const requests: unknown[] = [];
+    const off = bridge.onEntry((request) => requests.push(request));
+    bridge.commands.newEntry();
+    bridge.commands.openEntry('e1');
+    bridge.commands.copyEntry('e2');
+    off();
+    bridge.commands.openEntry('e3');
+    expect(requests).toEqual([
+      { kind: 'new' },
+      { kind: 'edit', id: 'e1' },
+      { kind: 'copy', id: 'e2' },
+    ]);
+    const listener = vi.fn();
+    const stop = bridge.subscribeFilters(listener);
+    bridge.setFilters({ category: 'D01', type: 'expense' });
+    // O que não é informado volta ao padrão: um atalho nunca herda a busca da vez anterior.
+    expect(bridge.getFilters()).toMatchObject({
+      query: '',
+      category: 'D01',
+      type: 'expense',
+      status: 'all',
+    });
+    bridge.setFilters({});
+    expect(bridge.getFilters().category).toBe('all');
+    expect(listener).toHaveBeenCalledTimes(2);
+    stop();
+    bridge.setFilters({ query: 'x' });
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 });

@@ -11,6 +11,7 @@ export function FinanceDialog({
   onClose,
   onSave,
   submitLabel = 'Salvar',
+  kind,
   children,
 }: {
   id?: string;
@@ -18,6 +19,8 @@ export function FinanceDialog({
   onClose: () => void;
   onSave?: (data: FormData) => Promise<void>;
   submitLabel?: string;
+  // Vai para `data-kind` do formulário (o CSS do formulário de lançamento depende dele).
+  kind?: string;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -81,6 +84,7 @@ export function FinanceDialog({
     >
       {onSave ? (
         <form
+          data-kind={kind}
           onSubmit={(event) => void submit(event)}
           onInvalidCapture={invalid}
           onInput={(event) => (event.target as HTMLElement).removeAttribute('aria-invalid')}

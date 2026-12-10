@@ -12,7 +12,10 @@ import {
   saveFixed,
   type FinanceState,
 } from '../../../../previews/controle-financeiro/finance-domain.mjs';
-import { saveWallet } from '../../../../previews/controle-financeiro/finance-ledger.mjs';
+import {
+  saveLedgerEntry,
+  saveWallet,
+} from '../../../../previews/controle-financeiro/finance-ledger.mjs';
 import { account } from '../screens/fixedFixture';
 import FinanceApp from './FinanceApp';
 
@@ -107,7 +110,7 @@ it('?cadastro= abre o cadastro pedido pela gaveta', async () => {
   );
 }, 10000);
 
-it('Análises e Patrimônio saem do app antigo: só o React as desenha, e o app antigo reassume nas demais', async () => {
+it('Análises, Patrimônio, Metas e Lançamentos saem do app antigo: só o React as desenha', async () => {
   const { container } = at('/financeiro/analysis', await open());
   const legacy = container.querySelector<HTMLElement>('#content')!;
   const react = container.querySelector<HTMLElement>('#finance-react-screen')!;
@@ -127,22 +130,23 @@ it('Análises e Patrimônio saem do app antigo: só o React as desenha, e o app 
   await waitFor(() => expect(react.textContent).toContain('Suas metas'));
   expect(legacy.hidden).toBe(true);
   fireEvent.click(container.querySelector('#finance-tabs [data-view="transactions"]')!);
-  await waitFor(() => expect(legacy.hidden).toBe(false));
-  expect(react.hidden).toBe(true);
-  expect(react.childElementCount).toBe(0);
-  expect(legacy.textContent).toContain('Lançamentos de');
+  await waitFor(() => expect(react.textContent).toContain('Lançamentos de'));
+  expect(legacy.hidden).toBe(true);
+  expect(legacy.childElementCount).toBe(0);
 }, 10000);
 
-it('o Resumo em React aciona o app antigo: abre o formulário e leva a Orçamento (também em React)', async () => {
+it('o Resumo em React abre o formulário de lançamento (também em React) e leva a Orçamento', async () => {
   const { container } = at('/financeiro', await open());
   const react = container.querySelector<HTMLElement>('#finance-react-screen')!;
   await waitFor(() => expect(react.textContent).toContain('Vamos começar'), { timeout: 4000 });
   fireEvent.click(within(react).getByRole('button', { name: /Novo lançamento/ }));
-  await waitFor(() =>
-    expect(container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(true),
-  );
-  expect(container.querySelector('#financial-dialog-title')!.textContent).toContain('lançamento');
-  fireEvent.click(container.querySelector('#financial-form [data-close]')!);
+  await waitFor(() => expect(container.querySelector('#entry-dialog')).not.toBeNull());
+  // O formulário é do React: o diálogo do app antigo não abre.
+  expect(container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(false);
+  const entry = container.querySelector<HTMLElement>('#entry-dialog')!;
+  expect(within(entry).getByRole('heading', { name: 'Novo lançamento' })).toBeTruthy();
+  fireEvent.click(within(entry).getByRole('button', { name: 'Cancelar' }));
+  await waitFor(() => expect(container.querySelector('#entry-dialog')).toBeNull());
   fireEvent.click(within(react).getByRole('button', { name: 'Planejar' }));
   await waitFor(() =>
     expect(screen.getByTestId('where').textContent).toBe('/financeiro/planning/budget'),
@@ -151,11 +155,9 @@ it('o Resumo em React aciona o app antigo: abre o formulário e leva a Orçament
   const legacy = container.querySelector<HTMLElement>('#content')!;
   expect(legacy.hidden).toBe(true);
   expect(legacy.childElementCount).toBe(0);
-  // Lançamentos ainda é do app antigo: ele reassume e o contêiner React esvazia.
   fireEvent.click(container.querySelector('#finance-tabs [data-view="transactions"]')!);
-  await waitFor(() => expect(legacy.hidden).toBe(false));
-  expect(react.hidden).toBe(true);
-  expect(react.childElementCount).toBe(0);
+  await waitFor(() => expect(react.textContent).toContain('Lançamentos de'));
+  expect(legacy.hidden).toBe(true);
 }, 10000);
 
 it('Orçamento em React grava pelo store único do app antigo e mostra o resultado na própria tela', async () => {
@@ -337,16 +339,15 @@ it('Contas fixas em React: cadastro, pagamento e os diálogos também servem às
     expect.objectContaining({ amount: 120050, settled: true }),
   ]);
 
-  // Lançamentos ainda é do app antigo: o menu da linha chama o diálogo do React pela ponte.
+  // O menu da linha de uma conta fixa, em Lançamentos, chama os mesmos diálogos.
   vi.spyOn(window, 'confirm').mockReturnValue(true);
   fireEvent.click(container.querySelector('#finance-tabs [data-view="transactions"]')!);
-  await waitFor(() => expect(legacy.hidden).toBe(false));
-  const legacyRow = await waitFor(() => {
-    const el = legacy.querySelector<HTMLElement>('[data-fixed-action="details"]');
-    expect(el).not.toBeNull();
+  const detailsButton = await waitFor(() => {
+    const el = [...react.querySelectorAll('button')].find((b) => b.textContent === 'Detalhes');
+    expect(el).toBeDefined();
     return el!;
   });
-  fireEvent.click(legacyRow);
+  fireEvent.click(detailsButton);
   dialog = container.querySelector<HTMLElement>('#finance-react-dialog')!;
   expect(container.querySelector('#fixed-detail')).toBeNull();
   expect(within(dialog).getByRole('heading', { name: 'Aluguel', level: 2 })).toBeTruthy();
@@ -624,7 +625,7 @@ describe('Cadastros em React, com o store real', () => {
     expect(rowOf(catalog(second.container), 'Cheque').textContent).toContain('Arquivada');
   }, 25000);
 
-  it('o formulário antigo de lançamento (Lançamentos ainda é do app antigo) acompanha o cadastro do React', async () => {
+  it('o formulário de lançamento acompanha o cadastro, sem recarregar', async () => {
     const ws = await open();
     const client = clientOf(ws);
     const { container } = at('/financeiro/transactions', ws);
@@ -633,13 +634,17 @@ describe('Cadastros em React, com o store real', () => {
       { timeout: 4000 },
     );
     fireEvent.click(container.querySelector('#new-entry')!);
-    const form = container.querySelector<HTMLElement>('#financial-dialog')!;
+    const form = await waitFor(() => {
+      const el = container.querySelector<HTMLElement>('#entry-dialog');
+      expect(el).not.toBeNull();
+      return el!;
+    });
     expect(form.hasAttribute('open')).toBe(true);
     const select = () => form.querySelector<HTMLSelectElement>('select[name=categoryId]')!;
     expect(optionsOf(form, 'categoryId')).toContain('Lazer');
 
-    // O atalho "Editar" do formulário antigo abre o cadastro do React, por cima, sem fechar o formulário.
-    fireEvent.click(form.querySelector('[data-catalog="categories"]')!);
+    // O atalho "Editar" do formulário abre o cadastro, por cima, sem fechar o formulário.
+    fireEvent.click(within(form).getByRole('button', { name: 'Editar categorias' }));
     expect(form.hasAttribute('open')).toBe(true);
     expect(
       within(catalog(container)).getByText(/Ao fechar, você volta ao lançamento/),
@@ -658,7 +663,7 @@ describe('Cadastros em React, com o store real', () => {
     );
     await waitFor(() => expect(optionsOf(form, 'categoryId')).not.toContain('Lazer'));
     expect(select().value).toBe(hobby.id);
-    // O que o usuário já tinha preenchido no formulário antigo continua lá.
+    // O que o usuário já tinha preenchido no formulário continua lá.
     expect(form.hasAttribute('open')).toBe(true);
   }, 25000);
 
@@ -694,4 +699,254 @@ describe('Cadastros em React, com o store real', () => {
       'Pix do casal',
     );
   }, 25000);
+});
+
+describe('Lançamentos em React, com o store real', () => {
+  type Saved = {
+    entries: {
+      id: string;
+      name: string;
+      amount: number;
+      type: string;
+      paid: boolean;
+      date: string;
+      categoryId: string;
+      paymentMethodId: string | null;
+    }[];
+  };
+  const clientOf = (ws: AccountWorkspace) =>
+    ws.client as {
+      finance(): Promise<Saved>;
+      commitFinance(change: (state: FinanceState) => void): Promise<unknown>;
+    };
+  const field = (root: HTMLElement, label: string) =>
+    within(root).getByLabelText(label === 'Valor' ? /^Valor/ : label) as HTMLInputElement;
+  const type = (root: HTMLElement, label: string, value: string) =>
+    fireEvent.change(field(root, label), { target: { value } });
+  const list = (container: HTMLElement) =>
+    container.querySelector<HTMLElement>('#finance-react-screen #transaction-list')!;
+  const rowOf = (container: HTMLElement, name: string) =>
+    within(list(container)).getByText(name, { selector: 'strong' }).closest('article')!;
+  const entryDialog = (container: HTMLElement) =>
+    container.querySelector<HTMLElement>('#entry-dialog')!;
+  const found = <T,>(read: () => T | null | undefined) =>
+    waitFor(() => {
+      const value = read();
+      expect(value).toBeTruthy();
+      return value!;
+    });
+
+  it('cria, edita, copia e exclui; os valores persistem em centavos e sobrevivem a recarregar', async () => {
+    const ws = await open();
+    const client = clientOf(ws);
+    const first = at('/financeiro/transactions', ws);
+    const container = first.container;
+    await waitFor(() => expect(list(container)).not.toBeNull(), { timeout: 4000 });
+    expect(container.querySelector<HTMLElement>('#content')!.childElementCount).toBe(0);
+    expect(within(list(container)).getByText(/Nenhum lançamento em/)).toBeTruthy();
+
+    // Criar pelo botão da barra: o diálogo é do React e o do app antigo não abre.
+    fireEvent.click(container.querySelector('#new-entry')!);
+    const form = await found(() => entryDialog(container));
+    expect(container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(false);
+    type(form, 'Valor', '35,9');
+    type(form, 'Descrição', 'Pizza <b>');
+    type(form, 'Categoria', 'D04');
+    type(form, 'Forma de pagamento', 'P2');
+    fireEvent.click(within(form).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(container.querySelector('#entry-dialog')).toBeNull());
+    expect(container.querySelector('#toast')!.textContent).toMatch(
+      /Despesa de R\$.*35,90 registrada/,
+    );
+    // A lista atualiza sozinha e mostra o nome como texto.
+    expect(rowOf(container, 'Pizza <b>').textContent).toContain('Alimentação Fora');
+    expect(list(container).querySelector('b')).toBeNull();
+    let saved = await client.finance();
+    expect(saved.entries).toHaveLength(1);
+    expect(saved.entries[0]).toMatchObject({
+      name: 'Pizza <b>',
+      amount: 3590,
+      type: 'expense',
+      paid: true,
+      categoryId: 'D04',
+      paymentMethodId: 'P2',
+    });
+
+    // Editar pelo menu da linha: o mesmo registro é atualizado.
+    const id = saved.entries[0].id;
+    fireEvent.click(
+      within(rowOf(container, 'Pizza <b>')).getByRole('button', { name: 'Editar', hidden: true }),
+    );
+    const edit = await found(() => entryDialog(container));
+    expect(within(edit).getByRole('heading', { name: 'Editar lançamento' })).toBeTruthy();
+    expect(field(edit, 'Valor').value).toBe('35,90');
+    type(edit, 'Valor', '40');
+    fireEvent.click(within(edit).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(container.querySelector('#entry-dialog')).toBeNull());
+    saved = await client.finance();
+    expect(saved.entries).toHaveLength(1);
+    expect(saved.entries[0]).toMatchObject({ id, amount: 4000 });
+
+    // Copiar cria outro lançamento e não mexe no original.
+    fireEvent.click(
+      within(rowOf(container, 'Pizza <b>')).getByRole('button', { name: 'Copiar', hidden: true }),
+    );
+    const copy = await found(() => entryDialog(container));
+    expect(within(copy).getByRole('heading', { name: 'Copiar lançamento' })).toBeTruthy();
+    type(copy, 'Descrição', 'Pizza de novo');
+    fireEvent.click(within(copy).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(container.querySelector('#entry-dialog')).toBeNull());
+    saved = await client.finance();
+    expect(saved.entries.map((e) => e.name).sort()).toEqual(['Pizza <b>', 'Pizza de novo']);
+    expect(saved.entries.find((e) => e.id === id)!.amount).toBe(4000);
+
+    // Recarregar: os dados continuam, em centavos.
+    first.unmount();
+    const second = at('/financeiro/transactions', ws);
+    await waitFor(() => expect(list(second.container)).not.toBeNull(), { timeout: 4000 });
+    await found(() => rowOf(second.container, 'Pizza de novo'));
+    expect(rowOf(second.container, 'Pizza <b>').textContent).toMatch(/40,00/);
+
+    // Excluir só depois de confirmar.
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const menu = () =>
+      within(rowOf(second.container, 'Pizza de novo')).getByRole('button', {
+        name: 'Excluir',
+        hidden: true,
+      });
+    fireEvent.click(menu());
+    expect((await client.finance()).entries).toHaveLength(2);
+    confirm.mockReturnValue(true);
+    fireEvent.click(menu());
+    await waitFor(() =>
+      expect(within(list(second.container)).queryByText('Pizza de novo')).toBeNull(),
+    );
+    expect((await client.finance()).entries.map((e) => e.name)).toEqual(['Pizza <b>']);
+    expect(second.container.querySelector('#toast')!.textContent).toBe('Lançamento excluído.');
+  }, 30000);
+
+  it('a navegação entre meses (do app antigo) troca a lista, e os atalhos do Resumo chegam já filtrados', async () => {
+    const ws = await open();
+    const client = clientOf(ws);
+    const thisMonth = today().slice(0, 7);
+    const next = new Date(`${thisMonth}-15T12:00:00`);
+    next.setMonth(next.getMonth() + 1);
+    const nextMonth = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+    await client.commitFinance((s) => {
+      saveLedgerEntry(s, {
+        id: 'a',
+        name: 'Deste mês',
+        amount: 1000,
+        date: `${thisMonth}-02`,
+        categoryId: 'D03',
+        paymentMethodId: 'P2',
+        type: 'expense',
+        paid: false,
+        observation: '',
+      });
+      saveLedgerEntry(s, {
+        id: 'b',
+        name: 'Do próximo',
+        amount: 2000,
+        date: `${nextMonth}-02`,
+        categoryId: 'D03',
+        paymentMethodId: 'P2',
+        type: 'expense',
+        paid: true,
+        observation: '',
+      });
+    });
+    const previous = new Date(`${thisMonth}-15T12:00:00`);
+    previous.setMonth(previous.getMonth() - 1);
+    const prevMonth = `${previous.getFullYear()}-${String(previous.getMonth() + 1).padStart(2, '0')}`;
+    await client.commitFinance((s) => {
+      saveLedgerEntry(s, {
+        id: 'c',
+        name: 'Mês passado',
+        amount: 3000,
+        date: `${prevMonth}-10`,
+        categoryId: 'D03',
+        paymentMethodId: 'P2',
+        type: 'expense',
+        paid: false,
+        observation: '',
+      });
+    });
+    const { container } = at('/financeiro/transactions', ws);
+    await found(() => rowOf(container, 'Deste mês'));
+    expect(within(list(container)).queryByText('Do próximo')).toBeNull();
+    fireEvent.click(container.querySelector('#next-month')!);
+    await found(() => rowOf(container, 'Do próximo'));
+    expect(within(list(container)).queryByText('Deste mês')).toBeNull();
+    expect(container.querySelector('#month')!.textContent).toBe(
+      container
+        .querySelector('#finance-react-screen .panel-heading h2')!
+        .textContent!.replace('Lançamentos de ', '')
+        .replace(/^./, (c) => c.toUpperCase()),
+    );
+    fireEvent.click(container.querySelector('#prev-month')!);
+    await found(() => rowOf(container, 'Deste mês'));
+
+    // "Abrir mês", nas pendências anteriores do Resumo, abre Lançamentos naquele mês, já filtrado.
+    fireEvent.click(container.querySelector('#finance-tabs [data-view="overview"]')!);
+    const overview = container.querySelector<HTMLElement>('#finance-react-screen')!;
+    fireEvent.click(
+      await found(() =>
+        within(overview).queryByRole('button', { name: 'Abrir mês', hidden: true }),
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('where').textContent).toBe('/financeiro/transactions'),
+    );
+    await found(() => rowOf(container, 'Mês passado'));
+    expect((within(container).getByLabelText('Mostrar') as HTMLSelectElement).value).toBe(
+      'expense-pending',
+    );
+    expect(within(list(container)).queryByText('Deste mês')).toBeNull();
+  }, 30000);
+
+  it('com o formulário aberto, uma alteração concorrente do mesmo lançamento não é sobrescrita em silêncio', async () => {
+    const ws = await open();
+    const client = clientOf(ws);
+    await client.commitFinance((s) => {
+      saveLedgerEntry(s, {
+        id: 'k',
+        name: 'Aluguel do galpão',
+        amount: 100000,
+        date: today(),
+        categoryId: 'D01',
+        paymentMethodId: 'P2',
+        type: 'expense',
+        paid: false,
+        observation: '',
+      });
+    });
+    const { container } = at('/financeiro/transactions', ws);
+    fireEvent.click(
+      within(await found(() => rowOf(container, 'Aluguel do galpão'))).getByRole('button', {
+        name: 'Editar',
+        hidden: true,
+      }),
+    );
+    const form = await found(() => entryDialog(container));
+
+    // Outro dispositivo muda o valor do mesmo lançamento.
+    await client.commitFinance((s) => {
+      s.entries.find((e) => e.id === 'k')!.amount = 150000;
+    });
+    await waitFor(() =>
+      expect(container.querySelector('#toast')!.textContent).toBe(
+        'O financeiro mudou. Revise antes de salvar.',
+      ),
+    );
+    // A tela não foi recarregada por baixo do formulário.
+    expect(rowOf(container, 'Aluguel do galpão').textContent).toMatch(/1\.000,00/);
+    type(form, 'Valor', '900');
+    fireEvent.click(within(form).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() =>
+      expect(within(form).getByRole('alert').textContent).toContain('Este registro foi alterado'),
+    );
+    expect((await client.finance()).entries.find((e) => e.id === 'k')!.amount).toBe(150000);
+    expect(entryDialog(container)).not.toBeNull();
+  }, 30000);
 });
