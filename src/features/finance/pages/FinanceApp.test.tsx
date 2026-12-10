@@ -99,7 +99,10 @@ it('sem espaço da conta, avisa em vez de montar', () => {
 it('?cadastro= abre o cadastro pedido pela gaveta', async () => {
   const { container } = at('/financeiro?cadastro=categories', await open());
   await waitFor(
-    () => expect(container.querySelector('#catalog-title')!.textContent).toContain('Categorias'),
+    () =>
+      expect(container.querySelector('#catalog-dialog h2')!.textContent).toBe(
+        'Categorias financeiras',
+      ),
     { timeout: 4000 },
   );
 }, 10000);
@@ -550,4 +553,145 @@ describe('Contas em React, com o store real', () => {
     );
     expect((await client.finance()).wallets![0].name).toBe('Conta do casal');
   }, 20000);
+});
+
+describe('Cadastros em React, com o store real', () => {
+  type Saved = {
+    categories: { id: string; name: string; type: string; active: boolean }[];
+    methods: { id: string; name: string; active: boolean }[];
+  };
+  const clientOf = (ws: AccountWorkspace) =>
+    ws.client as {
+      finance(): Promise<Saved>;
+      commitFinance(change: (state: FinanceState) => void): Promise<unknown>;
+    };
+  const catalog = (container: HTMLElement) =>
+    container.querySelector<HTMLElement>('#catalog-dialog')!;
+  const rowOf = (root: HTMLElement, name: string) =>
+    [...root.querySelectorAll<HTMLElement>('.catalog-row')].find((r) =>
+      r.textContent!.includes(name),
+    )!;
+  const optionsOf = (root: ParentNode, name: string) =>
+    [...root.querySelectorAll<HTMLOptionElement>(`select[name=${name}] option`)].map(
+      (o) => o.textContent,
+    );
+
+  it('criar, arquivar e ver as opções mudarem no formulário de conta fixa aberto, sem recarregar; persiste', async () => {
+    const ws = await open();
+    const client = clientOf(ws);
+    const first = at('/financeiro/planning/fixed', ws);
+    const { container } = first;
+    await waitFor(
+      () => expect(container.querySelector('#finance-react-screen .empty')).not.toBeNull(),
+      { timeout: 4000 },
+    );
+    // Menu "Mais do Financeiro": o cadastro abre pelo React; o diálogo antigo não existe mais.
+    expect(container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Formas de pagamento' }));
+    expect(
+      within(catalog(container)).getByRole('heading', { name: 'Formas de pagamento' }),
+    ).toBeTruthy();
+    fireEvent.change(within(catalog(container)).getByLabelText('Nome'), {
+      target: { value: 'Cheque' },
+    });
+    fireEvent.click(within(catalog(container)).getByRole('button', { name: 'Salvar cadastro' }));
+    await waitFor(() =>
+      expect(container.querySelector('#toast')!.textContent).toBe('Cadastro salvo.'),
+    );
+    expect((await client.finance()).methods.map((m) => m.name)).toContain('Cheque');
+    fireEvent.click(within(catalog(container)).getByRole('button', { name: 'Fechar' }));
+    await waitFor(() => expect(container.querySelector('#catalog-dialog')).toBeNull());
+
+    // A nova opção já aparece no formulário, sem recarregar a aplicação.
+    fireEvent.click(screen.getByRole('button', { name: 'Nova conta fixa' }));
+    const form = container.querySelector<HTMLElement>('#finance-react-dialog')!;
+    expect(optionsOf(form, 'paymentMethodId')).toContain('Cheque');
+
+    // Cadastro aberto por cima do formulário: arquivar a opção a tira do formulário aberto.
+    fireEvent.click(within(form).getByRole('button', { name: 'Editar formas de pagamento' }));
+    expect(container.querySelector('#financial-dialog')!.hasAttribute('open')).toBe(false);
+    fireEvent.click(
+      within(rowOf(catalog(container), 'Cheque')).getByRole('button', { name: 'Arquivar' }),
+    );
+    await waitFor(() => expect(optionsOf(form, 'paymentMethodId')).not.toContain('Cheque'));
+    expect((await client.finance()).methods.find((m) => m.name === 'Cheque')!.active).toBe(false);
+
+    // Recarregar: os cadastros continuam, e o arquivado fica na aba Arquivadas.
+    first.unmount();
+    const second = at('/financeiro?cadastro=methods', ws);
+    await waitFor(() => expect(catalog(second.container)).not.toBeNull(), { timeout: 4000 });
+    fireEvent.click(within(catalog(second.container)).getByRole('button', { name: /Arquivadas/ }));
+    expect(rowOf(catalog(second.container), 'Cheque').textContent).toContain('Arquivada');
+  }, 25000);
+
+  it('o formulário antigo de lançamento (Lançamentos ainda é do app antigo) acompanha o cadastro do React', async () => {
+    const ws = await open();
+    const client = clientOf(ws);
+    const { container } = at('/financeiro/transactions', ws);
+    await waitFor(
+      () => expect(container.querySelector('#page-title')!.textContent).toBe('Lançamentos'),
+      { timeout: 4000 },
+    );
+    fireEvent.click(container.querySelector('#new-entry')!);
+    const form = container.querySelector<HTMLElement>('#financial-dialog')!;
+    expect(form.hasAttribute('open')).toBe(true);
+    const select = () => form.querySelector<HTMLSelectElement>('select[name=categoryId]')!;
+    expect(optionsOf(form, 'categoryId')).toContain('Lazer');
+
+    // O atalho "Editar" do formulário antigo abre o cadastro do React, por cima, sem fechar o formulário.
+    fireEvent.click(form.querySelector('[data-catalog="categories"]')!);
+    expect(form.hasAttribute('open')).toBe(true);
+    expect(
+      within(catalog(container)).getByText(/Ao fechar, você volta ao lançamento/),
+    ).toBeTruthy();
+    fireEvent.change(within(catalog(container)).getByLabelText('Nome'), {
+      target: { value: 'Hobby' },
+    });
+    fireEvent.click(within(catalog(container)).getByRole('button', { name: 'Salvar cadastro' }));
+    await waitFor(() => expect(optionsOf(form, 'categoryId')).toContain('Hobby'));
+    // O cadastro novo fica escolhido ao voltar.
+    const hobby = (await client.finance()).categories.find((c) => c.name === 'Hobby')!;
+    await waitFor(() => expect(select().value).toBe(hobby.id));
+
+    fireEvent.click(
+      within(rowOf(catalog(container), 'Lazer')).getByRole('button', { name: 'Arquivar' }),
+    );
+    await waitFor(() => expect(optionsOf(form, 'categoryId')).not.toContain('Lazer'));
+    expect(select().value).toBe(hobby.id);
+    // O que o usuário já tinha preenchido no formulário antigo continua lá.
+    expect(form.hasAttribute('open')).toBe(true);
+  }, 25000);
+
+  it('com o cadastro aberto, uma alteração concorrente do mesmo item não é sobrescrita em silêncio', async () => {
+    const ws = await open();
+    const client = clientOf(ws);
+    const { container } = at('/financeiro/planning/fixed', ws);
+    await waitFor(
+      () => expect(container.querySelector('#finance-react-screen .empty')).not.toBeNull(),
+      { timeout: 4000 },
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Formas de pagamento' }));
+    const dialog = catalog(container);
+    const pix = (await client.finance()).methods.find((m) => m.name === 'Pix')!;
+    fireEvent.click(within(rowOf(dialog, 'Pix')).getByRole('button', { name: 'Renomear' }));
+
+    // Outro dispositivo renomeia a mesma forma enquanto o cadastro está aberto.
+    await client.commitFinance((s) => {
+      s.methods.find((m) => m.id === pix.id)!.name = 'Pix do casal';
+    });
+    await waitFor(() =>
+      expect(container.querySelector('#toast')!.textContent).toBe(
+        'O financeiro mudou. Revise antes de salvar.',
+      ),
+    );
+    expect(rowOf(dialog, 'Pix').textContent).not.toContain('Pix do casal');
+    fireEvent.change(within(dialog).getByLabelText('Nome'), { target: { value: 'Meu Pix' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar cadastro' }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole('alert').textContent).toContain('Este registro foi alterado'),
+    );
+    expect((await client.finance()).methods.find((m) => m.id === pix.id)!.name).toBe(
+      'Pix do casal',
+    );
+  }, 25000);
 });

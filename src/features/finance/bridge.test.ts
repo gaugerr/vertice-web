@@ -40,6 +40,7 @@ describe('createFinanceBridge', () => {
   it('encaminha os comandos ao app antigo e ignora-os depois de desanexar', () => {
     const bridge = createFinanceBridge();
     const attached = {
+      selectCatalog: vi.fn(),
       showCategory: vi.fn(),
       openEntry: vi.fn(),
       newEntry: vi.fn(),
@@ -70,6 +71,7 @@ describe('createFinanceBridge', () => {
     await expect(bridge.commands.commit(change, 'ok')).rejects.toThrow('não está disponível');
     const commit = vi.fn(async () => {});
     bridge.attach({
+      selectCatalog: vi.fn(),
       showCategory: vi.fn(),
       openEntry: vi.fn(),
       newEntry: vi.fn(),

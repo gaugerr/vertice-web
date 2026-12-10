@@ -15,15 +15,7 @@ import { stopSeries, saveLedgerEntry, deleteLedgerEntry } from './finance-ledger
 import { planningViews, reactViews, financeGroup } from './finance-navigation.mjs';
 import { isCreditMethod, paidCopy, seriesPreview, seriesSummary } from './entry-form.mjs';
 import { paymentStatus, dayLabel } from './presentation.mjs';
-import {
-  cents,
-  monthlyRows,
-  summaryTotals,
-  overviewData,
-  saveCatalog,
-  toggleCatalog,
-  validMonth,
-} from './finance-domain.mjs';
+import { cents, monthlyRows, summaryTotals, overviewData, validMonth } from './finance-domain.mjs';
 import { createBackup, readBackup, BACKUP_LIMIT } from './finance-backup.mjs';
 import { STORAGE_KEY } from './finance-store.mjs';
 // Monta o Financeiro sobre o DOM já presente (casca da preview ou rota do app principal).
@@ -83,8 +75,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
   let view = 'overview',
     month = today().slice(0, 7),
     editing = null,
-    catalogKind = 'categories',
-    catalogFilter = 'active',
     planningView = 'budget';
   const filters = {
     query: '',
@@ -237,6 +227,8 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
   }
   function render() {
     bridge?.publish(loadError ? null : { state, month });
+    // O formulário antigo de lançamento (se aberto) acompanha cadastros alterados por qualquer tela.
+    if (!loadError) refreshFormCatalogs();
     window.dispatchEvent(new CustomEvent('vertice:finance-view', { detail: { view } }));
     hydrateIcons();
     $('#finance-area').dataset.view = view;
@@ -258,7 +250,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     $('#new-entry').innerHTML = icon('plus') + `<span class="btn-label">${newEntryLabel}</span>`;
     $('#new-entry').setAttribute('aria-label', newEntryLabel);
     $('#new-entry').disabled = Boolean(loadError);
-    document.querySelectorAll('[data-catalog]').forEach((b) => (b.disabled = Boolean(loadError)));
     // Análises, Patrimônio e Contas não têm botão na barra: o ☰ mostra que a tela está na gaveta.
     document
       .getElementById('menu-toggle')
@@ -438,45 +429,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       : 'Informe valor, data e de 2 a 120 parcelas ou meses.';
   }
   // Status exibido nas listas: crédito não é "Pago", é um gasto lançado no crédito.
-  function openCatalog(kind) {
-    catalogKind = kind;
-    catalogFilter = 'active';
-    $('#catalog-title').textContent =
-      kind === 'categories' ? 'Categorias financeiras' : 'Formas de pagamento';
-    $('#catalog-id').value = '';
-    $('#catalog-name').value = '';
-    $('#catalog-type').disabled = false;
-    $('#catalog-type-label').hidden = kind !== 'categories';
-    $('#catalog-error').textContent = '';
-    $('#catalog-return').hidden = !($('#financial-dialog').open || $('#finance-react-dialog'));
-    renderCatalog();
-    $('#catalog-dialog').showModal();
-  }
-  function renderCatalog() {
-    const all = state[catalogKind],
-      active = all.filter((c) => c.active),
-      archived = all.filter((c) => !c.active),
-      shown = catalogFilter === 'archived' ? archived : active;
-    $('#catalog-count-active').textContent = `(${active.length})`;
-    $('#catalog-count-archived').textContent = `(${archived.length})`;
-    document.querySelectorAll('[data-catalog-filter]').forEach((b) => {
-      b.setAttribute('aria-pressed', String(b.dataset.catalogFilter === catalogFilter));
-    });
-    $('#catalog-list').innerHTML = shown.length
-      ? shown
-          .map(
-            (c) =>
-              `<div class="catalog-row"><div><strong>${esc(c.name)}</strong><small>${catalogKind === 'categories' ? (c.type === 'income' ? 'Receita' : 'Despesa') + ' · ' : ''}${c.active ? 'Ativa' : 'Arquivada'}</small></div><div class="catalog-actions"><button class="text-button" data-catalog-edit="${c.id}">Renomear</button><button class="text-button" data-catalog-toggle="${c.id}">${c.active ? 'Arquivar' : 'Reativar'}</button></div></div>`,
-          )
-          .join('')
-      : `<p class="muted catalog-empty">${catalogFilter === 'archived' ? 'Nenhum cadastro arquivado.' : 'Nenhum cadastro ativo.'}</p>`;
-  }
-  $('#catalog-tabs').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-catalog-filter]');
-    if (!b) return;
-    catalogFilter = b.dataset.catalogFilter;
-    renderCatalog();
-  });
   function refreshFormCatalogs() {
     const cat = $('#financial-form select[name=categoryId]');
     if (cat) {
@@ -670,39 +622,6 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       e.target.removeAttribute('aria-busy');
     }
   });
-  $('#catalog-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const id = $('#catalog-id').value || crypto.randomUUID();
-    try {
-      await transact(
-        (s) =>
-          saveCatalog(s, catalogKind, {
-            id,
-            name: $('#catalog-name').value,
-            type: $('#catalog-type').value,
-          }),
-        'Cadastro salvo.',
-      );
-      $('#catalog-id').value = '';
-      $('#catalog-name').value = '';
-      $('#catalog-type').disabled = false;
-      $('#catalog-error').textContent = '';
-      renderCatalog();
-      refreshFormCatalogs();
-      // Com o lançamento aberto, o cadastro novo fica escolhido ao voltar.
-      const select = $(
-        '#financial-form select[name=' +
-          (catalogKind === 'categories' ? 'categoryId' : 'paymentMethodId') +
-          ']',
-      );
-      if (select && [...select.options].some((o) => o.value === id)) {
-        select.value = id;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-    } catch (error) {
-      $('#catalog-error').textContent = error.message;
-    }
-  });
   $('#prev-month').onclick = () => changeMonth(-1);
   $('#next-month').onclick = () => changeMonth(1);
   // Abre Lançamentos já filtrados (atalho das análises e da revisão do mês).
@@ -818,30 +737,8 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       if (b.id === 'download-preserved') await downloadPreserved();
       if (b.id === 'retry-load') window.location.reload();
       if (loadError) return;
-      if (b.dataset.catalog) openCatalog(b.dataset.catalog);
-      if (b.dataset.catalogEdit) {
-        const c = state[catalogKind].find((c) => c.id === b.dataset.catalogEdit);
-        $('#catalog-id').value = c.id;
-        $('#catalog-name').value = c.name;
-        if (catalogKind === 'categories') {
-          $('#catalog-type').value = c.type;
-          $('#catalog-type').disabled = true;
-        }
-        $('#catalog-name').focus();
-      }
-      if (b.id === 'catalog-new') {
-        $('#catalog-id').value = '';
-        $('#catalog-name').value = '';
-        $('#catalog-type').disabled = false;
-      }
-      if (b.dataset.catalogToggle) {
-        await transact(
-          (s) => toggleCatalog(s, catalogKind, b.dataset.catalogToggle),
-          'Cadastro atualizado; o histórico foi preservado.',
-        );
-        renderCatalog();
-        refreshFormCatalogs();
-      }
+      // Os atalhos "Editar" do formulário antigo de lançamento abrem o cadastro, que é do React.
+      if (b.dataset.catalog) bridge?.requestCatalog(b.dataset.catalog);
       if (b.dataset.entryEdit) openEntry(b.dataset.entryEdit);
       if (b.dataset.entryCopy) openEntry(b.dataset.entryCopy, true);
       if (
@@ -863,8 +760,7 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
           id: b.dataset.id,
         });
     } catch (error) {
-      if ($('#catalog-dialog').open) $('#catalog-error').textContent = error.message;
-      else toast(error.message);
+      toast(error.message);
     }
   });
   listen(window, 'vertice:finance-navigate', (e) => {
@@ -878,6 +774,19 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
     }
   });
   bridge?.attach({
+    // Cadastro salvo no diálogo do React: o formulário antigo de lançamento (se aberto) escolhe o item.
+    selectCatalog: (kind, id) => {
+      refreshFormCatalogs();
+      const select = $(
+        '#financial-form select[name=' +
+          (kind === 'categories' ? 'categoryId' : 'paymentMethodId') +
+          ']',
+      );
+      if (select && [...select.options].some((o) => o.value === id)) {
+        select.value = id;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    },
     showCategory: (id) => openTransactions({ category: id }),
     openEntry: (id) => openEntry(id),
     newEntry: () => openEntry(),
@@ -903,11 +812,7 @@ export async function mountFinance({ open, FinanceStore, signal, bridge }) {
       try {
         const next = await workspaceClient.finance();
         if (signal?.aborted || next.revision === state?.revision) return;
-        if (
-          $('#financial-dialog').open ||
-          $('#catalog-dialog').open ||
-          $('#finance-react-dialog')
-        ) {
+        if ($('#financial-dialog').open || $('#catalog-dialog') || $('#finance-react-dialog')) {
           toast('O financeiro mudou. Revise antes de salvar.');
           return;
         }

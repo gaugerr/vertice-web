@@ -14,13 +14,13 @@ import {
 } from '../../../../previews/controle-financeiro/finance-domain.mjs';
 import { errorMessage } from '../../../shared/lib/errors';
 import { today } from '../../../shared/lib/date';
-import type { FinanceBridge } from '../bridge';
+import type { CatalogKind, FinanceBridge } from '../bridge';
 import { Field } from './Field';
 import { FinanceDialog } from './FinanceDialog';
 import { dateName, decimal, money, monthName } from './format';
 import { Icon } from './Panel';
 
-type Bridge = Pick<FinanceBridge, 'onFixed' | 'commands'>;
+type Bridge = Pick<FinanceBridge, 'onFixed' | 'onCatalogSaved' | 'commands'>;
 type Open = { month: string } & (
   | { kind: 'edit'; id?: string }
   | { kind: 'pay'; id: string; partial: boolean }
@@ -87,6 +87,7 @@ export function FixedDialogs({
         account={account}
         state={state}
         month={month}
+        bridge={bridge}
         onClose={close}
         onSave={(values) => save((s) => saveFixed(s, values))}
       />
@@ -219,23 +220,39 @@ function CatalogSelect({
   state,
   current,
   type,
+  bridge,
 }: {
   label: string;
   name: string;
-  kind: 'categories' | 'methods';
+  kind: CatalogKind;
   state: FinanceState;
   current: string;
   type?: string;
+  bridge: Bridge;
 }) {
   const list = (kind === 'categories' ? state.categories : state.methods).filter(
     (c) => (c.active || c.id === current) && (!type || ('type' in c && c.type === type)),
   );
   const title = kind === 'categories' ? 'Editar categorias' : 'Editar formas de pagamento';
+  const select = useRef<HTMLSelectElement>(null);
+  // Um cadastro salvo por cima do formulário fica escolhido ao voltar (como no formulário de lançamento).
+  const [saved, setSaved] = useState<string | null>(null);
+  useEffect(
+    () => bridge.onCatalogSaved((savedKind, id) => savedKind === kind && setSaved(id)),
+    [bridge, kind],
+  );
+  useEffect(() => {
+    // As opções vêm do estado: o cadastro novo só existe no select depois de o estado chegar.
+    if (saved && select.current && [...select.current.options].some((o) => o.value === saved)) {
+      select.current.value = saved;
+      setSaved(null);
+    }
+  }, [saved, state]);
   return (
     <div className="catalog-field">
       <label>
         {label}
-        <select name={name} required defaultValue={current}>
+        <select ref={select} name={name} required defaultValue={current}>
           <option value="">Selecione…</option>
           {list.map((c) => (
             <option key={c.id} value={c.id}>
@@ -245,13 +262,12 @@ function CatalogSelect({
           ))}
         </select>
       </label>
-      {/* O cadastro de categorias e formas ainda é do app antigo, que atende o data-catalog. */}
       <button
         type="button"
         className="text-button manage-link"
-        data-catalog={kind}
         aria-label={title}
         title={title}
+        onClick={() => bridge.commands.openCatalog(kind)}
       >
         <Icon name="edit" />
         Editar
@@ -264,12 +280,14 @@ function FixedForm({
   account: a,
   state,
   month,
+  bridge,
   onClose,
   onSave,
 }: {
   account?: FixedAccount;
   state: FinanceState;
   month: string;
+  bridge: Bridge;
   onClose: () => void;
   onSave: (values: Record<string, unknown>) => Promise<void>;
 }) {
@@ -327,6 +345,7 @@ function FixedForm({
           state={state}
           current={v?.categoryId ?? ''}
           type="expense"
+          bridge={bridge}
         />
         <CatalogSelect
           label="Forma de pagamento"
@@ -334,6 +353,7 @@ function FixedForm({
           kind="methods"
           state={state}
           current={v?.paymentMethodId ?? ''}
+          bridge={bridge}
         />
       </fieldset>
       <fieldset className="form-section">

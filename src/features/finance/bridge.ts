@@ -6,6 +6,7 @@ export interface FinanceSnapshot {
   readonly state: Readonly<FinanceState>;
   readonly month: string;
 }
+export type CatalogKind = 'categories' | 'methods';
 // Pedidos de diálogos de contas fixas, atendidos pelo React (qualquer tela os pode pedir).
 export type FixedRequest =
   | { kind: 'edit'; id?: string }
@@ -13,6 +14,8 @@ export type FixedRequest =
   | { kind: 'details'; id: string };
 // Comandos que o app antigo atende (`attach`).
 export interface LegacyCommands {
+  // Um cadastro foi salvo: os selects do formulário antigo escolhem o item (como sempre fizeram).
+  selectCatalog(kind: CatalogKind, id: string): void;
   showCategory(categoryId: string): void;
   openEntry(entryId: string): void;
   newEntry(): void;
@@ -24,6 +27,9 @@ export interface LegacyCommands {
 }
 // Comandos das telas: os do app antigo, mais os de contas fixas, que são do React.
 export interface FinanceCommands extends LegacyCommands {
+  openCatalog(kind: CatalogKind): void;
+  // Avisa o formulário antigo e os formulários do React de que um cadastro foi salvo.
+  catalogSaved(kind: CatalogKind, id: string): void;
   openFixed(accountId: string): void;
   newFixed(): void;
   payFixed(accountId: string): void;
@@ -39,11 +45,19 @@ export interface FinanceBridge {
   onNew(listener: () => void): () => void;
   requestFixed(request: FixedRequest): void;
   onFixed(listener: (request: FixedRequest) => void): () => void;
+  requestCatalog(kind: CatalogKind): void;
+  onCatalog(listener: (kind: CatalogKind) => void): () => void;
+  onCatalogSaved(listener: (kind: CatalogKind, id: string) => void): () => void;
 }
 
 export function createFinanceBridge(): FinanceBridge {
   let snapshot: FinanceSnapshot | null = null;
   let attached: LegacyCommands | null = null;
+  const catalogListeners = new Set<(kind: CatalogKind) => void>();
+  const savedListeners = new Set<(kind: CatalogKind, id: string) => void>();
+  const requestCatalog = (kind: CatalogKind) => {
+    for (const listener of catalogListeners) listener(kind);
+  };
   const fixedListeners = new Set<(request: FixedRequest) => void>();
   const requestFixed = (request: FixedRequest) => {
     for (const listener of fixedListeners) listener(request);
@@ -51,6 +65,15 @@ export function createFinanceBridge(): FinanceBridge {
   const listeners = new Set<() => void>();
   const newListeners = new Set<() => void>();
   return {
+    requestCatalog,
+    onCatalog(listener) {
+      catalogListeners.add(listener);
+      return () => void catalogListeners.delete(listener);
+    },
+    onCatalogSaved(listener) {
+      savedListeners.add(listener);
+      return () => void savedListeners.delete(listener);
+    },
     requestFixed,
     onFixed(listener) {
       fixedListeners.add(listener);
@@ -78,8 +101,14 @@ export function createFinanceBridge(): FinanceBridge {
       attached = next;
     },
     commands: {
+      selectCatalog: (kind, id) => attached?.selectCatalog(kind, id),
       showCategory: (id) => attached?.showCategory(id),
       openEntry: (id) => attached?.openEntry(id),
+      openCatalog: requestCatalog,
+      catalogSaved: (kind, id) => {
+        attached?.selectCatalog(kind, id);
+        for (const listener of savedListeners) listener(kind, id);
+      },
       openFixed: (id) => requestFixed({ kind: 'details', id }),
       newEntry: () => attached?.newEntry(),
       newFixed: () => requestFixed({ kind: 'edit' }),

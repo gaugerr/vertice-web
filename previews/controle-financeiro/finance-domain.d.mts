@@ -188,3 +188,9 @@ export function saveContribution(
 ): void;
 export function removeContribution(s: FinanceState, goalId: string, id: string): void;
 export function removeGoal(s: FinanceState, id: string): void;
+export function saveCatalog(
+  s: FinanceState,
+  kind: 'categories' | 'methods',
+  item: { id: string; name: string; type?: string },
+): void;
+export function toggleCatalog(s: FinanceState, kind: 'categories' | 'methods', id: string): void;
