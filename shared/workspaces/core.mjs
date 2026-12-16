@@ -724,7 +724,6 @@ export class WorkspaceFinanceStore {
   async restore(imported) {
     validateState(imported);
     const backup = await this.client.finance();
-    await this.client.db.workspaceMeta.put({ key: 'finance-before-restore', value: backup });
     await this.client.commitFinance(
       (s) => {
         const revision = s.revision;
@@ -734,6 +733,8 @@ export class WorkspaceFinanceStore {
       this.state?.revision,
       undefined,
     );
+    // Só depois do commit: uma restauração recusada não pode sobrescrever a cópia anterior boa.
+    await this.client.db.workspaceMeta.put({ key: 'finance-before-restore', value: backup });
     return this.load();
   }
 }

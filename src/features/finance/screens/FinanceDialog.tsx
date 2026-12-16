@@ -11,6 +11,7 @@ export function FinanceDialog({
   onClose,
   onSave,
   submitLabel = 'Salvar',
+  submitDisabled = false,
   kind,
   children,
 }: {
@@ -19,6 +20,7 @@ export function FinanceDialog({
   onClose: () => void;
   onSave?: (data: FormData) => Promise<void>;
   submitLabel?: string;
+  submitDisabled?: boolean;
   // Vai para `data-kind` do formulário (o CSS do formulário de lançamento depende dele).
   kind?: string;
   children: ReactNode;
@@ -99,7 +101,7 @@ export function FinanceDialog({
             <button type="button" className="secondary" onClick={onClose}>
               Cancelar
             </button>
-            <button type="submit" className="primary" disabled={busy}>
+            <button type="submit" className="primary" disabled={busy || submitDisabled}>
               {busy ? 'Salvando…' : submitLabel}
             </button>
           </div>

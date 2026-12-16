@@ -230,6 +230,14 @@ export async function workspaceHandler(
         code: 'validation',
         error: 'Os dados não puderam ser salvos. Revise os valores e vínculos.',
       });
+    // 57014 = statement_timeout: a operação é pesada demais para o banco e nunca caberá no tempo.
+    // Reenviar só repetiria o custo; vai para a quarentena do cliente, com os dados locais preservados.
+    if (error.code === '57014')
+      return reply(413, {
+        code: 'too_large',
+        error:
+          'Esta operação demorou demais no servidor. Seus dados locais foram preservados; divida a alteração em partes menores.',
+      });
     return reply(503, {
       code: 'network',
       error:

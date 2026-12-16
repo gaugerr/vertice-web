@@ -51,6 +51,11 @@ test('conflito de versão, acesso e falhas desconhecidas mantêm seus códigos',
   expect([down.status, (await down.json()).code]).toEqual([503, 'network']);
 });
 
+test('estouro de tempo do banco (57014) é recusa definitiva "too_large", não falha de rede reenviada para sempre', async () => {
+  const res = await call(apply, failWith({ code: '57014', message: 'canceling statement' }));
+  expect([res.status, (await res.json()).code]).toEqual([413, 'too_large']);
+});
+
 test('pedido malformado ou grande demais traz código próprio, para o cliente não reenviar', async () => {
   const bad = await call('{', async () => ({}));
   expect([bad.status, (await bad.json()).code]).toEqual([400, 'invalid_request']);

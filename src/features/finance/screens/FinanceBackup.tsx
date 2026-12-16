@@ -5,9 +5,14 @@ import {
   readBackup,
 } from '../../../../previews/controle-financeiro/finance-backup.mjs';
 import type { FinanceState } from '../../../../previews/controle-financeiro/finance-domain.mjs';
+import { changesBetween, financeRows } from '../../../../shared/workspaces/mapping.mjs';
 import { errorMessage } from '../../../shared/lib/errors';
 import type { FinanceCommands, FinanceSnapshot } from '../bridge';
 import { FinanceDialog } from './FinanceDialog';
+
+// Teto seguro de alterações numa única operação de sincronização: acima disso o servidor pode estourar
+// o tempo (statement_timeout) antes do limite formal de 5.000. Medido em ~1.000 alterações por 5 s.
+const SYNC_LIMIT = 1000;
 
 type Commands = Pick<FinanceCommands, 'restore' | 'previousBackup' | 'notify'>;
 
@@ -33,7 +38,11 @@ export function FinanceBackup({
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState('');
-  const [pending, setPending] = useState<{ imported: FinanceState; notes: string[] } | null>(null);
+  const [pending, setPending] = useState<{
+    imported: FinanceState;
+    notes: string[];
+    changes: number;
+  } | null>(null);
   const [hasPrevious, setHasPrevious] = useState(false);
   const ready = Boolean(snapshot);
   useEffect(() => {
@@ -63,7 +72,13 @@ export function FinanceBackup({
     try {
       if (file.size > BACKUP_LIMIT) throw new Error('Use um backup de até 5 MB.');
       const notes: string[] = [];
-      setPending({ imported: readBackup(await file.text(), notes), notes });
+      const imported = readBackup(await file.text(), notes);
+      // Quantas alterações a restauração vai enviar ao servidor: só as linhas que mudam em relação ao atual.
+      const changes = changesBetween(
+        financeRows(snapshot?.state ?? imported),
+        financeRows(imported),
+      ).length;
+      setPending({ imported, notes, changes });
       setStatus('Confira o conteúdo e confirme a restauração.');
     } catch (error) {
       setStatus(errorMessage(error));
@@ -120,6 +135,7 @@ export function FinanceBackup({
         <FinanceDialog
           title="Restaurar backup financeiro"
           submitLabel="Restaurar backup"
+          submitDisabled={pending.changes > SYNC_LIMIT}
           onClose={() => setPending(null)}
           onSave={async () => {
             await commands.restore(pending.imported);
@@ -133,6 +149,13 @@ export function FinanceBackup({
             <strong>{pending.imported.fixedAccounts?.length ?? 0} contas fixas</strong> e{' '}
             <strong>{pending.imported.goals?.length ?? 0} metas</strong>.
           </p>
+          {pending.changes > SYNC_LIMIT && (
+            <p role="alert">
+              Este backup altera {pending.changes} registros e é grande demais para ser restaurado
+              de uma vez (o limite seguro é {SYNC_LIMIT}). Nada foi alterado. Use um backup com
+              menos registros.
+            </p>
+          )}
           {pending.notes.map((note) => (
             <p className="muted" key={note}>
               {note}

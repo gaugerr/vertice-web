@@ -161,6 +161,23 @@ describe('restaurar', () => {
     expect(screen.queryByRole('button', { name: /cópia anterior/ })).toBeNull();
   });
 
+  it('backup que altera registros demais é recusado antes de confirmar, sem chamar a restauração', async () => {
+    const commands = setup({ state: emptyState() });
+    const big = emptyState();
+    big.revision = 1;
+    // Lançamento pago ocupa 2 linhas na sincronização: 600 passam do limite seguro de 1.000.
+    for (let i = 0; i < 600; i++) saveLedgerEntry(big, entry(`e${i}`, `Gasto ${i}`));
+    await choose(createBackup(big));
+    const confirm = dialog()!;
+    expect(within(confirm).getByText(/grande demais/)).toBeTruthy();
+    const submit = within(confirm).getByRole('button', {
+      name: 'Restaurar backup',
+    }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.click(submit);
+    expect(commands.restore).not.toHaveBeenCalled();
+  });
+
   it('falha ao restaurar fica no diálogo, que continua aberto, sem avisar sucesso', async () => {
     const commands = setup();
     commands.restore.mockRejectedValueOnce(
