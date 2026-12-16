@@ -4,6 +4,7 @@ import { DemoTransport, DEMO_ACTORS } from '../../../shared/workspaces/demo.mjs'
 // @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
 import { WorkspaceFinanceStore } from '../../../shared/workspaces/core.mjs';
 import { openAccountWorkspace, type AccountWorkspace } from '../../access/workspace';
+import { saveLedgerEntry } from '../../../previews/controle-financeiro/finance-ledger.mjs';
 import {
   saveBudget,
   type FinanceState,
@@ -165,6 +166,36 @@ describe('FinanceController', () => {
     const kept = (await controller.previousBackup())!;
     expect(budgets(kept)).toEqual([222]);
     expect(budgets(await client.finance())).toEqual([111]);
+  });
+
+  it('restore recusado por tamanho preserva a cópia anterior de uma restauração anterior', async () => {
+    const { controller } = await setup();
+    await controller.load();
+    const first = structuredClone(controller.state!);
+    await controller.transact((s) => saveBudget(s, month, 'D01', 222));
+    await controller.restore(first);
+    const kept = (await controller.previousBackup())!;
+    expect(budgets(kept)).toEqual([222]);
+    // O eco do servidor também sobe a revision: espera assentar, como nos outros testes.
+    await new Promise((r) => setTimeout(r, 50));
+    await controller.load();
+    // 2.600 lançamentos pagos viram mais de 5.000 linhas: o cliente recusa antes de gravar.
+    const big = structuredClone(first);
+    for (let i = 0; i < 2600; i++)
+      saveLedgerEntry(big, {
+        id: `e${i}`,
+        name: `Gasto ${i}`,
+        type: 'expense',
+        date: '2026-12-10',
+        amount: 100,
+        categoryId: 'D01',
+        paymentMethodId: 'P2',
+        paid: true,
+        observation: '',
+      });
+    await expect(controller.restore(big)).rejects.toMatchObject({ code: 'too_large' });
+    expect(budgets((await controller.previousBackup())!)).toEqual([222]);
+    expect(budgets(controller.state!)).toEqual(budgets(first));
   });
 
   it('restore inválido rejeita sem alterar o estado', async () => {
