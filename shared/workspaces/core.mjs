@@ -10,7 +10,7 @@ import {
   keyOf,
   isLegacyCardRecord,
 } from './mapping.mjs';
-import { validateState } from '../../previews/controle-financeiro/finance-domain.mjs';
+import { validateState } from '../../src/features/finance/domain/finance-domain.mjs';
 import { applyShoppingToFinance } from './shopping-finance.mjs';
 export const OFFLINE_MS = 86400000;
 export class WorkspaceError extends Error {
@@ -63,6 +63,13 @@ export class WorkspaceClient {
     this.transport = transport;
     this.clock = clock;
     this.db = workspaceDatabase(project, actor.uid, space.id);
+    // Exclusão do cache ("Sair" em qualquer aba): encerra de vez, sem reabrir um banco vazio.
+    // `false` impede o tratamento padrão do Dexie, que fecha mas reabre na próxima consulta.
+    this.db.on('versionchange', (event) => {
+      if (event.newVersion) return;
+      this.close();
+      return false;
+    });
     this.repository = new DexieShoppingRepository(this.db);
     this.listeners = new Set();
     this.running = null;
@@ -724,7 +731,6 @@ export class WorkspaceFinanceStore {
   async restore(imported) {
     validateState(imported);
     const backup = await this.client.finance();
-    await this.client.db.workspaceMeta.put({ key: 'finance-before-restore', value: backup });
     await this.client.commitFinance(
       (s) => {
         const revision = s.revision;
@@ -734,6 +740,8 @@ export class WorkspaceFinanceStore {
       this.state?.revision,
       undefined,
     );
+    // Só depois do commit: uma restauração recusada não pode sobrescrever a cópia anterior boa.
+    await this.client.db.workspaceMeta.put({ key: 'finance-before-restore', value: backup });
     return this.load();
   }
 }

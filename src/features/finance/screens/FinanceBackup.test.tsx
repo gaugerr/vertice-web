@@ -1,14 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import {
-  createBackup,
-  readBackup,
-} from '../../../../previews/controle-financeiro/finance-backup.mjs';
-import {
-  emptyState,
-  type FinanceState,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
-import { saveLedgerEntry } from '../../../../previews/controle-financeiro/finance-ledger.mjs';
+import { createBackup, readBackup } from '../domain/finance-backup.mjs';
+import { emptyState, type FinanceState } from '../domain/finance-domain.mjs';
+import { saveLedgerEntry } from '../domain/finance-ledger.mjs';
 import { FinanceBackup } from './FinanceBackup';
 
 // jsdom ainda não tem Blob.text() (os navegadores têm).
@@ -159,6 +153,32 @@ describe('restaurar', () => {
     expect(commands.restore).not.toHaveBeenCalled();
     expect(status()).toBe('Confira o conteúdo e confirme a restauração.');
     expect(screen.queryByRole('button', { name: /cópia anterior/ })).toBeNull();
+  });
+
+  it('backup que altera registros demais é recusado antes de confirmar, sem chamar a restauração', async () => {
+    const commands = setup({ state: emptyState() });
+    const big = emptyState();
+    big.revision = 1;
+    // Lançamento pago ocupa 2 linhas na sincronização: 1.100 passam do limite seguro de 2.000.
+    for (let i = 0; i < 1100; i++) saveLedgerEntry(big, entry(`e${i}`, `Gasto ${i}`));
+    await choose(createBackup(big));
+    const confirm = dialog()!;
+    expect(within(confirm).getByText(/grande demais/)).toBeTruthy();
+    const submit = within(confirm).getByRole('button', {
+      name: 'Restaurar backup',
+    }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.click(submit);
+    expect(commands.restore).not.toHaveBeenCalled();
+  });
+
+  it('sem o espaço carregado, o backup grande também é recusado', async () => {
+    setup({ state: null });
+    const big = emptyState();
+    big.revision = 1;
+    for (let i = 0; i < 1100; i++) saveLedgerEntry(big, entry(`e${i}`, `Gasto ${i}`));
+    await choose(createBackup(big));
+    expect(within(dialog()!).getByText(/grande demais/)).toBeTruthy();
   });
 
   it('falha ao restaurar fica no diálogo, que continua aberto, sem avisar sucesso', async () => {

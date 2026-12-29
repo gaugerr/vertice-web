@@ -7,8 +7,8 @@ import {
   type FinanceRow,
   type FinanceState,
   type OverdueRow,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
-import { isCreditMethod } from '../../../../previews/controle-financeiro/entry-form.mjs';
+} from '../domain/finance-domain.mjs';
+import { isCreditMethod } from '../domain/entry-form.mjs';
 import type { FinanceCommands, FinanceSnapshot } from '../bridge';
 import { dateName, money, monthName } from './format';
 import { MonthlyBudget } from './MonthlyBudget';

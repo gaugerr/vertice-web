@@ -5,7 +5,7 @@ import {
   saveContribution,
   saveGoal,
   type FinanceState,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
+} from '../domain/finance-domain.mjs';
 import { today } from '../../../shared/lib/date';
 import { GoalsScreen } from './GoalsScreen';
 

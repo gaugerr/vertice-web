@@ -4,7 +4,7 @@ import {
   saveFixed,
   skipFixed,
   fixedRows,
-} from '../../previews/controle-financeiro/finance-domain.mjs';
+} from '../../src/features/finance/domain/finance-domain.mjs';
 import { financeRows, readFinance, changesBetween } from './mapping.mjs';
 
 // Exclusão de uma competência precisa sobreviver à ida e volta pelo mapeamento de workspace.

@@ -11,7 +11,7 @@ import {
   undoFixed,
   type FinanceState,
   type FixedAccount,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
+} from '../domain/finance-domain.mjs';
 import { errorMessage } from '../../../shared/lib/errors';
 import { today } from '../../../shared/lib/date';
 import type { CatalogKind, FinanceBridge } from '../bridge';

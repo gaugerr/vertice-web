@@ -32,12 +32,16 @@ aparelhos nessa demonstração. Duas abas no mesmo navegador podem testar o casa
   revalidado antes da escrita, inclusive quando vem do cache.
 - Remoção bloqueia novas solicitações ao servidor. Filas antigas ficam em
   quarentena; um novo aceite preserva sua recuperação e inicia outra geração.
-- Recusa definitiva do servidor (HTTP 422 `validation`, 400 `invalid_request`, 413 `too_large`: nome repetido de
+- Recusa definitiva do servidor (HTTP 422 `validation`, 400 `invalid_request`, 413 `too_large`, inclusive o estouro de tempo do banco `57014` em `copy` ou acima de 100 alterações: nome repetido de
   categoria ou forma de pagamento, vínculo inexistente, regra do domínio) põe só aquela operação em quarentena
   (`status: 'quarantined'`, com `rejected: {code, message, at}`) e as seguintes continuam saindo. O aparelho mostra
   "Precisa de atenção", mantém os dados locais e a cópia de recuperação, e novas gravações esperam a revisão (como
   nos conflitos); "usar a versão do servidor" libera. Falhas de rede, 5xx e `client_update_required` não
   quarentenam: a operação segue `pending` e a ordem é mantida.
+- `apply` e `copy` crescem linearmente (migration `20261229120000`): no Postgres 17 em container, 2.000 alterações
+  levam ~2,5 s e 5.000 (teto) de 5 a 7 s, perto demais dos 8 s da API; por isso a restauração no app para em 2.000.
+  O espaço é bloqueado antes de ler o estado das regras de crédito e série. Ensaio:
+  `apply-scale-postgres.test.mjs` (com `POSTGRES_CONTAINER`).
 - Limite de requisições por usuário (UID) na função `workspaces`, em janelas fixas de 1 minuto, por categoria:
   leitura (`list`, `access`, `pull`, `members`) 120; escrita (`apply`, `copy`, `materialize_fixed_credit`) 60; gestão
   (`create`, `invite`, `inspect_invite`, `accept`, `remove`, `leave`, `close`, `revoke_invite`) 10. Excedido: HTTP 429,
@@ -144,7 +148,7 @@ POSTGRES_CONTAINER=<container-pg17> node node_modules/vitest/vitest.mjs run --co
 POSTGRES_CONTAINER=<container-pg17> node supabase/drafts/shared-spaces/verify.mjs
 
 # Financeiro existente
-node --test --test-isolation=none previews/controle-financeiro/finance-domain.test.mjs previews/controle-financeiro/finance-improvements.test.mjs
+node --test --test-isolation=none src/features/finance/domain/finance-domain.test.mjs src/features/finance/domain/finance-improvements.test.mjs
 ```
 
 A preview e os checks de navegador que dependiam dela (`browser-check`, `user-interface-browser-check`

@@ -1,10 +1,7 @@
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import {
-  emptyState,
-  type FinanceState,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
+import { emptyState, type FinanceState } from '../domain/finance-domain.mjs';
 import { createFinanceBridge } from '../bridge';
 import { CatalogDialog } from './CatalogDialog';
 import { FixedDialogs } from './FixedDialogs';

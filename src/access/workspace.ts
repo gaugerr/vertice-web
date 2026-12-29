@@ -81,6 +81,8 @@ interface Opened {
   stopSync?: () => void;
   close(): void;
 }
+export const workspaceProject = () =>
+  `app_${new URL(accessConfig.url || 'https://local.invalid').hostname.split('.')[0]}`;
 export async function openAccountWorkspace(
   account: Account,
   // Só os testes injetam o transporte; em produção usa a sessão do acesso.
@@ -97,7 +99,7 @@ export async function openAccountWorkspace(
   ]);
   const environment: Environment = {
     mode: 'account',
-    project: `app_${new URL(accessConfig.url || 'https://local.invalid').hostname.split('.')[0]}`,
+    project: workspaceProject(),
     configured: true,
     actor: { uid: account.uid, email: account.email, name: account.email, licensed: true },
     transport:

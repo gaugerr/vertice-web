@@ -1,7 +1,7 @@
 import Dexie from 'dexie';
 import { WorkspaceError, OFFLINE_MS } from './core.mjs';
 import { ENTITIES, keyOf, readFinance } from './mapping.mjs';
-import { isCreditMethodId } from '../../previews/controle-financeiro/finance-domain.mjs';
+import { isCreditMethodId } from '../../src/features/finance/domain/finance-domain.mjs';
 const OWNER = '11111111-1111-4111-8111-111111111111',
   GUEST = '22222222-2222-4222-8222-222222222222';
 export const DEMO_ACTORS = [

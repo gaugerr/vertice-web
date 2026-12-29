@@ -19,7 +19,11 @@ import {
   saveLedgerEntry,
   walletBalance,
 } from './finance-ledger.mjs';
-import { financeRows, readFinance, isLegacyCardRecord } from '../../shared/workspaces/mapping.mjs';
+import {
+  financeRows,
+  readFinance,
+  isLegacyCardRecord,
+} from '../../../../shared/workspaces/mapping.mjs';
 import { createBackup, readBackup } from './finance-backup.mjs';
 const setup = () => {
   const s = emptyState();

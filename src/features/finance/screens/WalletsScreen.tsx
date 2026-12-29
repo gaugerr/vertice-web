@@ -1,14 +1,6 @@
 import { useState } from 'react';
-import {
-  cents,
-  type FinanceState,
-  type FinanceWallet,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
-import {
-  saveMove,
-  saveWallet,
-  walletBalance,
-} from '../../../../previews/controle-financeiro/finance-ledger.mjs';
+import { cents, type FinanceState, type FinanceWallet } from '../domain/finance-domain.mjs';
+import { saveMove, saveWallet, walletBalance } from '../domain/finance-ledger.mjs';
 import { errorMessage } from '../../../shared/lib/errors';
 import type { FinanceCommands, FinanceSnapshot } from '../bridge';
 import { Field } from './Field';

@@ -1,5 +1,9 @@
 # Integração do Financeiro ao app principal
 
+> **Nota (29/12/2026):** o domínio, os testes `node:test` e o CSS saíram de `previews/controle-financeiro/`
+> para `src/features/finance/domain/` e `styles/` (ver `src/features/finance/README.md`). As menções a
+> `previews/` abaixo são históricas.
+
 Plano de 06/12/2026. Estado de partida: a preview (`previews/controle-financeiro/`)
 tem Compras + Financeiro + espaço pessoal/compartilhado e sincronização. O app principal
 (`src/`) tem acesso por licença, administração, PWA com atualização e testes, mas o

@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import {
-  saveCatalog,
-  toggleCatalog,
-  type FinanceState,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
+import { saveCatalog, toggleCatalog, type FinanceState } from '../domain/finance-domain.mjs';
 import { errorMessage } from '../../../shared/lib/errors';
 import type { CatalogKind, FinanceBridge } from '../bridge';
 import { FinanceDialog } from './FinanceDialog';

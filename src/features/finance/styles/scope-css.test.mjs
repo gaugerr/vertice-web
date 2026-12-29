@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scopeFinanceCss } from '../../tools/scope-finance-css.mjs';
+import { scopeFinanceCss } from '../../../../tools/scope-finance-css.mjs';
 
 test('envolve regras em @scope e mantém keyframes fora', () => {
   const out = scopeFinanceCss(

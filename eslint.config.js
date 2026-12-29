@@ -8,7 +8,6 @@ export default tseslint.config(
   {
     ignores: [
       'dist/**',
-      'previews/**/dist/**',
       'node_modules/**',
       'playwright-report/**',
       'test-results/**',

@@ -1,9 +1,4 @@
-import {
-  emptyState,
-  payFixed,
-  saveFixed,
-  type FinanceState,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
+import { emptyState, payFixed, saveFixed, type FinanceState } from '../domain/finance-domain.mjs';
 
 export const MONTH = '2026-11';
 export const TODAY = '2026-11-15';

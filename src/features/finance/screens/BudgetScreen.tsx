@@ -8,12 +8,9 @@ import {
   overviewData,
   saveBudget,
   type FinanceCategory,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
-import { saveMonthlyLimit } from '../../../../previews/controle-financeiro/finance-ledger.mjs';
-import {
-  budgetPercent,
-  budgetStatus,
-} from '../../../../previews/controle-financeiro/presentation.mjs';
+} from '../domain/finance-domain.mjs';
+import { saveMonthlyLimit } from '../domain/finance-ledger.mjs';
+import { budgetPercent, budgetStatus } from '../domain/presentation.mjs';
 import { errorMessage } from '../../../shared/lib/errors';
 import type { FinanceCommands, FinanceSnapshot } from '../bridge';
 import { FinanceDialog } from './FinanceDialog';

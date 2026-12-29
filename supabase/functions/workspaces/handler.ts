@@ -85,6 +85,8 @@ const ruleErrors = new Set([
   'invalid_source',
   'invalid_area',
 ]);
+const HEAVY_CHANGES = 100;
+
 export async function workspaceHandler(
   req: Request,
   deps: WorkspaceDependencies,
@@ -106,6 +108,7 @@ export async function workspaceHandler(
   if (!deps.allowedOrigins.includes(origin)) return reply(403, { error: 'Origem não permitida.' });
   if (req.method === 'OPTIONS') return reply(200, { ok: true });
   if (req.method !== 'POST') return reply(405, { error: 'Use POST.' });
+  let heavy = false;
   try {
     if (Number(req.headers.get('content-length') ?? 0) > 6 * 1024 * 1024)
       return reply(413, { code: 'too_large', error: 'Operação muito grande.' });
@@ -152,6 +155,7 @@ export async function workspaceHandler(
     const input = { ...body.input };
     delete input.actor;
     delete input.user_id_claim;
+    heavy = action === 'copy' || Number(input.operation?.changes?.length) > HEAVY_CHANGES;
     const bucket = actionCategory[action];
     if (deps.limit && bucket) {
       // Falha aberta: o limitador nunca pode derrubar uma operação legítima (o app funciona offline-first).
@@ -229,6 +233,14 @@ export async function workspaceHandler(
       return reply(422, {
         code: 'validation',
         error: 'Os dados não puderam ser salvos. Revise os valores e vínculos.',
+      });
+    // 57014 = statement_timeout. Numa operação grande, reenviar só repetiria o custo: vai para a quarentena
+    // do cliente, com os dados locais preservados. Numa pequena é lentidão passageira: segue como 503.
+    if (error.code === '57014' && heavy)
+      return reply(413, {
+        code: 'too_large',
+        error:
+          'Esta operação demorou demais no servidor. Seus dados locais foram preservados; divida a alteração em partes menores.',
       });
     return reply(503, {
       code: 'network',

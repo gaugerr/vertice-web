@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { encodeBackup } from './backup';
 import { encodeFullBackup, parseFullBackup } from './full-backup';
-import { createBackup } from '../../../previews/controle-financeiro/finance-backup.mjs';
-import { emptyState } from '../../../previews/controle-financeiro/finance-domain.mjs';
+import { createBackup } from '../../features/finance/domain/finance-backup.mjs';
+import { emptyState } from '../../features/finance/domain/finance-domain.mjs';
 
 const shopping = { lists: [], categories: [], items: [] };
 const space = { kind: 'personal', name: 'Pessoal' };

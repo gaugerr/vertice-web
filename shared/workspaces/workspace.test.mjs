@@ -19,7 +19,7 @@ import {
   saveContribution,
   saveCatalog,
   saveGoal,
-} from '../../previews/controle-financeiro/finance-domain.mjs';
+} from '../../src/features/finance/domain/finance-domain.mjs';
 import { generateKeyPair, exportJWK, SignJWT } from 'jose';
 import { verifyWorkspaceLease } from './lease.mjs';
 import { workspaceHandler } from '../../supabase/functions/workspaces/handler.ts';

@@ -1,4 +1,4 @@
-import type { FinanceState } from '../../../previews/controle-financeiro/finance-domain.mjs';
+import type { FinanceState } from './domain/finance-domain.mjs';
 
 // Ligação entre o Financeiro antigo (dono do store) e as telas em React: o React só lê um
 // snapshot imutável e pede ações; nunca recebe o store nem as variáveis do app antigo.

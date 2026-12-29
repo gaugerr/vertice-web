@@ -1,8 +1,5 @@
 import { useMemo } from 'react';
-import {
-  investedTotal,
-  summaryTotals,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
+import { investedTotal, summaryTotals } from '../domain/finance-domain.mjs';
 import type { FinanceSnapshot } from '../bridge';
 import { money } from './format';
 import { GoTo, Panel } from './Panel';
