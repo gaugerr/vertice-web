@@ -159,8 +159,8 @@ describe('restaurar', () => {
     const commands = setup({ state: emptyState() });
     const big = emptyState();
     big.revision = 1;
-    // Lançamento pago ocupa 2 linhas na sincronização: 600 passam do limite seguro de 1.000.
-    for (let i = 0; i < 600; i++) saveLedgerEntry(big, entry(`e${i}`, `Gasto ${i}`));
+    // Lançamento pago ocupa 2 linhas na sincronização: 1.100 passam do limite seguro de 2.000.
+    for (let i = 0; i < 1100; i++) saveLedgerEntry(big, entry(`e${i}`, `Gasto ${i}`));
     await choose(createBackup(big));
     const confirm = dialog()!;
     expect(within(confirm).getByText(/grande demais/)).toBeTruthy();
