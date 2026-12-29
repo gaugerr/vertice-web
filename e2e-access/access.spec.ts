@@ -28,7 +28,7 @@ async function logout(page: Page, url: string) {
   );
   await page.getByRole('button', { name: 'Sair da conta', exact: true }).click();
   expect((await response).ok()).toBe(true);
-  await expect(page.getByRole('dialog', { name: 'Vamos conferir seu acesso' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Entrar no Vértice' })).toBeVisible();
 }
 async function admin(action: unknown) {
   const auth = await signInTestUser('owner');

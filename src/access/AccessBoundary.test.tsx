@@ -132,3 +132,39 @@ it('requires discarding the old draft before mounting another account', async ()
   expect(screen.getByLabelText('Preço não salvo')).toHaveValue('');
   expect(confirmation).toHaveBeenCalledTimes(1);
 });
+
+it('oferece apagar só a cópia de segurança e desmonta a conta na saída explícita', async () => {
+  mocks.state.value = {
+    phase: 'active',
+    account,
+    lease: null,
+    message: '',
+    busy: false,
+    adminUid: null,
+    loggedOut: false,
+    logoutPrompt: { uid: account.uid, kind: 'unsent' },
+  };
+  const tree = () => (
+    <MemoryRouter>
+      <AccessBoundary>
+        <Draft />
+      </AccessBoundary>
+    </MemoryRouter>
+  );
+  const view = render(tree());
+  expect(screen.getByRole('button', { name: 'Sair mantendo os dados' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /apagar/ })).not.toBeInTheDocument();
+  mocks.state.value = { ...mocks.state.value, logoutPrompt: { uid: account.uid, kind: 'copies' } };
+  act(() => view.rerender(tree()));
+  expect(screen.getByRole('button', { name: 'Sair e apagar a cópia' })).toBeInTheDocument();
+  expect(await screen.findByLabelText('Preço não salvo')).toBeInTheDocument();
+  mocks.state.value = {
+    ...mocks.state.value,
+    phase: 'signedout',
+    account: null,
+    loggedOut: true,
+    logoutPrompt: null,
+  };
+  act(() => view.rerender(tree()));
+  expect(screen.queryByLabelText('Preço não salvo')).not.toBeInTheDocument();
+});

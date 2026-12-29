@@ -63,6 +63,13 @@ export class WorkspaceClient {
     this.transport = transport;
     this.clock = clock;
     this.db = workspaceDatabase(project, actor.uid, space.id);
+    // Exclusão do cache ("Sair" em qualquer aba): encerra de vez, sem reabrir um banco vazio.
+    // `false` impede o tratamento padrão do Dexie, que fecha mas reabre na próxima consulta.
+    this.db.on('versionchange', (event) => {
+      if (event.newVersion) return;
+      this.close();
+      return false;
+    });
     this.repository = new DexieShoppingRepository(this.db);
     this.listeners = new Set();
     this.running = null;
