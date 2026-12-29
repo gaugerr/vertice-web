@@ -178,6 +178,15 @@ describe('restaurar', () => {
     expect(commands.restore).not.toHaveBeenCalled();
   });
 
+  it('sem o espaço carregado, o backup grande também é recusado', async () => {
+    setup({ state: null });
+    const big = emptyState();
+    big.revision = 1;
+    for (let i = 0; i < 600; i++) saveLedgerEntry(big, entry(`e${i}`, `Gasto ${i}`));
+    await choose(createBackup(big));
+    expect(within(dialog()!).getByText(/grande demais/)).toBeTruthy();
+  });
+
   it('falha ao restaurar fica no diálogo, que continua aberto, sem avisar sucesso', async () => {
     const commands = setup();
     commands.restore.mockRejectedValueOnce(

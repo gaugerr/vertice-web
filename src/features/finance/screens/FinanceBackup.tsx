@@ -4,7 +4,10 @@ import {
   createBackup,
   readBackup,
 } from '../../../../previews/controle-financeiro/finance-backup.mjs';
-import type { FinanceState } from '../../../../previews/controle-financeiro/finance-domain.mjs';
+import {
+  emptyState,
+  type FinanceState,
+} from '../../../../previews/controle-financeiro/finance-domain.mjs';
 import { changesBetween, financeRows } from '../../../../shared/workspaces/mapping.mjs';
 import { errorMessage } from '../../../shared/lib/errors';
 import type { FinanceCommands, FinanceSnapshot } from '../bridge';
@@ -75,7 +78,7 @@ export function FinanceBackup({
       const imported = readBackup(await file.text(), notes);
       // Quantas alterações a restauração vai enviar ao servidor: só as linhas que mudam em relação ao atual.
       const changes = changesBetween(
-        financeRows(snapshot?.state ?? imported),
+        financeRows(snapshot?.state ?? emptyState()),
         financeRows(imported),
       ).length;
       setPending({ imported, notes, changes });
