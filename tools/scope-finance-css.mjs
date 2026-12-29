@@ -1,5 +1,5 @@
-// Isola o CSS do Financeiro (previews/controle-financeiro/*.css) dentro de `.finance-root`
-// no app principal. A preview copia os arquivos sem passar por aqui.
+// Isola o CSS do Financeiro (src/features/finance/styles/*.css) dentro de `.finance-root`
+// no app principal.
 const OUTSIDE = /^@(-webkit-)?(keyframes|property|font-face|import|charset)\b/;
 
 // Divide em regras de nível superior, respeitando comentários e strings.
@@ -50,7 +50,7 @@ export function financeScopePlugin() {
     name: 'finance-scope-css',
     enforce: 'pre',
     transform(code, id) {
-      if (!/previews\/controle-financeiro\/[\w-]+\.css$/.test(id.split('?')[0])) return null;
+      if (!/src\/features\/finance\/styles\/[\w-]+\.css$/.test(id.split('?')[0])) return null;
       return { code: scopeFinanceCss(code), map: null };
     },
   };

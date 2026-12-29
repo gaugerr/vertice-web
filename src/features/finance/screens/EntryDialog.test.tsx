@@ -6,11 +6,8 @@ import {
   saveCatalog,
   type FinanceEntry,
   type FinanceState,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
-import {
-  saveLedgerEntry,
-  saveWallet,
-} from '../../../../previews/controle-financeiro/finance-ledger.mjs';
+} from '../domain/finance-domain.mjs';
+import { saveLedgerEntry, saveWallet } from '../domain/finance-ledger.mjs';
 import { today } from '../../../shared/lib/date';
 import { createFinanceBridge, type CatalogKind } from '../bridge';
 import { EntryDialog } from './EntryDialog';

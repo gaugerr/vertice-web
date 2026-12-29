@@ -7,7 +7,7 @@ import { workspaceHandler } from '../../supabase/functions/workspaces/handler.ts
 import { HttpWorkspaceTransport } from './http.mjs';
 import { WorkspaceClient, WorkspaceError } from './core.mjs';
 import { DEMO_ACTORS } from './demo.mjs';
-import { saveCatalog, saveGoal } from '../../previews/controle-financeiro/finance-domain.mjs';
+import { saveCatalog, saveGoal } from '../../src/features/finance/domain/finance-domain.mjs';
 
 const SP = 'America/Sao_Paulo';
 const cleanup = [];

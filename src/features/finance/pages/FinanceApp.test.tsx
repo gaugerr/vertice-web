@@ -7,15 +7,8 @@ import { DemoTransport, DEMO_ACTORS } from '../../../../shared/workspaces/demo.m
 import { WorkspaceContext } from '../../../app/repository-context';
 import { openAccountWorkspace, type AccountWorkspace } from '../../../access/workspace';
 import { today } from '../../../shared/lib/date';
-import {
-  saveBudget,
-  saveFixed,
-  type FinanceState,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
-import {
-  saveLedgerEntry,
-  saveWallet,
-} from '../../../../previews/controle-financeiro/finance-ledger.mjs';
+import { saveBudget, saveFixed, type FinanceState } from '../domain/finance-domain.mjs';
+import { saveLedgerEntry, saveWallet } from '../domain/finance-ledger.mjs';
 import { account } from '../screens/fixedFixture';
 import FinanceApp from './FinanceApp';
 

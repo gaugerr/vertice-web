@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  BACKUP_LIMIT,
-  createBackup,
-  readBackup,
-} from '../../../../previews/controle-financeiro/finance-backup.mjs';
-import type { FinanceState } from '../../../../previews/controle-financeiro/finance-domain.mjs';
+import { BACKUP_LIMIT, createBackup, readBackup } from '../domain/finance-backup.mjs';
+import type { FinanceState } from '../domain/finance-domain.mjs';
 import { changesBetween, financeRows } from '../../../../shared/workspaces/mapping.mjs';
 import { errorMessage } from '../../../shared/lib/errors';
 import type { FinanceCommands, FinanceSnapshot } from '../bridge';

@@ -1,17 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import {
-  emptyState,
-  payFixed,
-  saveFixed,
-  type FinanceState,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
-import {
-  saveLedgerEntry,
-  saveMove,
-  saveWallet,
-  walletBalance,
-} from '../../../../previews/controle-financeiro/finance-ledger.mjs';
+import { emptyState, payFixed, saveFixed, type FinanceState } from '../domain/finance-domain.mjs';
+import { saveLedgerEntry, saveMove, saveWallet, walletBalance } from '../domain/finance-ledger.mjs';
 import { account } from './fixedFixture';
 import { WalletsScreen } from './WalletsScreen';
 

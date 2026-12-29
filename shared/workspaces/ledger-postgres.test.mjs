@@ -10,12 +10,12 @@ import {
   saveMove,
   saveLedgerEntry,
   walletBalance,
-} from '../../previews/controle-financeiro/finance-ledger.mjs';
+} from '../../src/features/finance/domain/finance-ledger.mjs';
 import {
   emptyState,
   monthlyRows,
   totals,
-} from '../../previews/controle-financeiro/finance-domain.mjs';
+} from '../../src/features/finance/domain/finance-domain.mjs';
 const uid = '11111111-1111-4111-8111-111111111111';
 test.skipIf(!process.env.POSTGRES_CONTAINER)(
   'PostgreSQL: contas, transferência e parcelas sem duplicidade, versão antiga bloqueada e conflito preservado',

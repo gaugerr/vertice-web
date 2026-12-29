@@ -144,7 +144,7 @@ POSTGRES_CONTAINER=<container-pg17> node node_modules/vitest/vitest.mjs run --co
 POSTGRES_CONTAINER=<container-pg17> node supabase/drafts/shared-spaces/verify.mjs
 
 # Financeiro existente
-node --test --test-isolation=none previews/controle-financeiro/finance-domain.test.mjs previews/controle-financeiro/finance-improvements.test.mjs
+node --test --test-isolation=none src/features/finance/domain/finance-domain.test.mjs src/features/finance/domain/finance-improvements.test.mjs
 ```
 
 A preview e os checks de navegador que dependiam dela (`browser-check`, `user-interface-browser-check`

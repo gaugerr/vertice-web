@@ -1,10 +1,7 @@
 import { useRef, type ReactNode } from 'react';
-import type {
-  FinanceRow,
-  FinanceState,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
-import { isCreditMethod } from '../../../../previews/controle-financeiro/entry-form.mjs';
-import { paymentStatus } from '../../../../previews/controle-financeiro/presentation.mjs';
+import type { FinanceRow, FinanceState } from '../domain/finance-domain.mjs';
+import { isCreditMethod } from '../domain/entry-form.mjs';
+import { paymentStatus } from '../domain/presentation.mjs';
 import { dateName, money } from './format';
 import { Icon, type IconName } from './Panel';
 

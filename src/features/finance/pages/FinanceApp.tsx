@@ -1,16 +1,12 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Navigate, NavLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useWorkspaceClient } from '../../../app/repository-context';
-import {
-  financeRoute,
-  financeView,
-  planningViews,
-} from '../../../../previews/controle-financeiro/finance-navigation.mjs';
-import { validMonth } from '../../../../previews/controle-financeiro/finance-domain.mjs';
-import '../../../../previews/controle-financeiro/styles.css';
-import '../../../../previews/controle-financeiro/ui.css';
-import '../../../../previews/controle-financeiro/finance.css';
-import '../../../../previews/controle-financeiro/workspace.css';
+import { financeRoute, financeView, planningViews } from '../domain/finance-navigation.mjs';
+import { validMonth } from '../domain/finance-domain.mjs';
+import '../styles/styles.css';
+import '../styles/ui.css';
+import '../styles/finance.css';
+import '../styles/workspace.css';
 import { today } from '../../../shared/lib/date';
 import { AreaSwitch } from '../components/FinanceEntry';
 import { createFinanceBridge } from '../bridge';

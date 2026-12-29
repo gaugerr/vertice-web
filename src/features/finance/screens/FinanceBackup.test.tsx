@@ -1,14 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import {
-  createBackup,
-  readBackup,
-} from '../../../../previews/controle-financeiro/finance-backup.mjs';
-import {
-  emptyState,
-  type FinanceState,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
-import { saveLedgerEntry } from '../../../../previews/controle-financeiro/finance-ledger.mjs';
+import { createBackup, readBackup } from '../domain/finance-backup.mjs';
+import { emptyState, type FinanceState } from '../domain/finance-domain.mjs';
+import { saveLedgerEntry } from '../domain/finance-ledger.mjs';
 import { FinanceBackup } from './FinanceBackup';
 
 // jsdom ainda não tem Blob.text() (os navegadores têm).

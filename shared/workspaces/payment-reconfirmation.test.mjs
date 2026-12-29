@@ -6,7 +6,7 @@ import {
   payFixed,
   undoFixed,
   fixedRows,
-} from '../../previews/controle-financeiro/finance-domain.mjs';
+} from '../../src/features/finance/domain/finance-domain.mjs';
 
 test('pagar novamente após desfazer limpa a exclusão no protocolo de atualização do servidor', () => {
   const state = emptyState();

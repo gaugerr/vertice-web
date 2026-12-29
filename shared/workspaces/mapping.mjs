@@ -1,4 +1,4 @@
-import { emptyState, validateState } from '../../previews/controle-financeiro/finance-domain.mjs';
+import { emptyState, validateState } from '../../src/features/finance/domain/finance-domain.mjs';
 export const ENTITIES = [
   'shopping_lists',
   'shopping_categories',

@@ -7,7 +7,7 @@ import { workspaceHandler } from '../../supabase/functions/workspaces/handler.ts
 import { HttpWorkspaceTransport } from './http.mjs';
 import { WorkspaceClient } from './core.mjs';
 import { DEMO_ACTORS } from './demo.mjs';
-import { saveFixed, adjustFixed } from '../../previews/controle-financeiro/finance-domain.mjs';
+import { saveFixed, adjustFixed } from '../../src/features/finance/domain/finance-domain.mjs';
 
 const CREDIT = (over = {}) => ({
   id: 'academia',

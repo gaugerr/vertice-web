@@ -15,7 +15,7 @@ import {
   undoFixed,
   totals,
   monthlyRows,
-} from '../../previews/controle-financeiro/finance-domain.mjs';
+} from '../../src/features/finance/domain/finance-domain.mjs';
 test.skipIf(!process.env.POSTGRES_CONTAINER)(
   'cliente IndexedDB → serviço HTTP → PostgreSQL 17: compras, financeiro e dois participantes',
   async () => {

@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import {
-  emptyState,
-  type FinanceState,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
-import { saveLedgerEntry } from '../../../../previews/controle-financeiro/finance-ledger.mjs';
+import { emptyState, type FinanceState } from '../domain/finance-domain.mjs';
+import { saveLedgerEntry } from '../domain/finance-ledger.mjs';
 import { AnalysisScreen } from './AnalysisScreen';
 import { WealthScreen } from './WealthScreen';
 
