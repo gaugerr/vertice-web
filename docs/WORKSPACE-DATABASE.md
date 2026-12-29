@@ -106,3 +106,9 @@ configuração deliberadamente. Não remover o bloqueio de produção indiscrimi
 Depois validar duas contas Google reais e migração confirmada dos dados locais,
 mantendo backup/origem. Login real e sincronização entre aparelhos não são
 comprovados pelos testes de banco desta etapa.
+
+## Desempenho do `apply` (20261229120000)
+
+Aplicar a migration antes de publicar o app que aceita restaurações de até 2.000 alterações. Ela cria cinco
+índices e redefine `put_record`, `workspace_command_ledger_base`, `workspace_command` e `finance_post_check`,
+sem mudar contrato, códigos de erro nem privilégios.

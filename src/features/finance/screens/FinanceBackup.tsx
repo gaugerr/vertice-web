@@ -11,8 +11,9 @@ import type { FinanceCommands, FinanceSnapshot } from '../bridge';
 import { FinanceDialog } from './FinanceDialog';
 
 // Teto seguro de alterações numa única operação de sincronização: acima disso o servidor pode estourar
-// o tempo (statement_timeout) antes do limite formal de 5.000. Medido em ~1.000 alterações por 5 s.
-const SYNC_LIMIT = 1000;
+// o tempo (statement_timeout, 8 s) antes do limite formal de 5.000. Medido em container: ~2.000
+// alterações em 2,5 s. Depende da migration 20261229120000 aplicada antes de publicar o app.
+const SYNC_LIMIT = 2000;
 
 type Commands = Pick<FinanceCommands, 'restore' | 'previousBackup' | 'notify'>;
 

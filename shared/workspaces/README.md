@@ -38,6 +38,10 @@ aparelhos nessa demonstração. Duas abas no mesmo navegador podem testar o casa
   "Precisa de atenção", mantém os dados locais e a cópia de recuperação, e novas gravações esperam a revisão (como
   nos conflitos); "usar a versão do servidor" libera. Falhas de rede, 5xx e `client_update_required` não
   quarentenam: a operação segue `pending` e a ordem é mantida.
+- `apply` e `copy` crescem linearmente (migration `20261229120000`): no Postgres 17 em container, 2.000 alterações
+  levam ~2,5 s e 5.000 (teto) de 5 a 7 s, perto demais dos 8 s da API; por isso a restauração no app para em 2.000.
+  O espaço é bloqueado antes de ler o estado das regras de crédito e série. Ensaio:
+  `apply-scale-postgres.test.mjs` (com `POSTGRES_CONTAINER`).
 - Limite de requisições por usuário (UID) na função `workspaces`, em janelas fixas de 1 minuto, por categoria:
   leitura (`list`, `access`, `pull`, `members`) 120; escrita (`apply`, `copy`, `materialize_fixed_credit`) 60; gestão
   (`create`, `invite`, `inspect_invite`, `accept`, `remove`, `leave`, `close`, `revoke_invite`) 10. Excedido: HTTP 429,

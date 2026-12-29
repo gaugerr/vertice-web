@@ -1,12 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
-export function postgresFixture(container) {
+// `before`: aplica só as migrations anteriores a esse prefixo (comparação entre versões).
+export function postgresFixture(container, { before = '9' } = {}) {
   const name = 'test_' + crypto.randomUUID().replaceAll('-', '');
   const docker = (args, input) =>
     execFileSync(
       'docker',
       ['--host=unix:///var/run/docker.sock', 'exec', '-i', container, ...args],
-      { input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] },
+      // Lotes de 5.000 alterações devolvem vários MiB.
+      { input, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'] },
     ).trim();
   docker(['createdb', '-U', 'postgres', name]);
   const literal = (v) =>
@@ -48,7 +50,7 @@ export function postgresFixture(container) {
  insert into auth.identities values('11111111-1111-4111-8111-111111111111','google','{"email":"titular@exemplo.test","email_verified":true}'),('22222222-2222-4222-8222-222222222222','google','{"email":"parceiro@exemplo.test","email_verified":true}');`);
   const directory = new URL('../../supabase/migrations/', import.meta.url);
   const migrations = readdirSync(directory)
-    .filter((f) => f.endsWith('.sql'))
+    .filter((f) => f.endsWith('.sql') && f < before)
     .sort();
   for (const file of migrations.filter(
     (f) => !f.includes('enable_cakto_cron_scheduler') && !f.includes('workspace_preview_signing'),
@@ -76,6 +78,7 @@ export function postgresFixture(container) {
           'service_role',
         ),
       ),
+    database: name,
     query: (text) => sql(text),
     close: () => docker(['dropdb', '-U', 'postgres', name]),
   };
