@@ -1,12 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import {
-  emptyState,
-  saveFixed,
-  type FinanceState,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
-import { saveLedgerEntry } from '../../../../previews/controle-financeiro/finance-ledger.mjs';
+import { emptyState, saveFixed, type FinanceState } from '../domain/finance-domain.mjs';
+import { saveLedgerEntry } from '../domain/finance-ledger.mjs';
 import { createFinanceBridge, type EntryRequest, type FixedRequest } from '../bridge';
 import { account, MONTH, TODAY } from './fixedFixture';
 import { TransactionsScreen } from './TransactionsScreen';

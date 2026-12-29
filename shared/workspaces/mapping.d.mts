@@ -1,4 +1,4 @@
-import type { FinanceState } from '../../previews/controle-financeiro/finance-domain.mjs';
+import type { FinanceState } from '../../src/features/finance/domain/finance-domain.mjs';
 
 export interface FinanceRow {
   entity: string;

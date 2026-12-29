@@ -1,19 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  paidCopy,
-  seriesPreview,
-  seriesSummary,
-  isCreditMethod,
-} from '../../../../previews/controle-financeiro/entry-form.mjs';
-import {
-  cents,
-  type FinanceEntry,
-  type FinanceState,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
-import {
-  saveLedgerEntry,
-  stopSeries,
-} from '../../../../previews/controle-financeiro/finance-ledger.mjs';
+import { paidCopy, seriesPreview, seriesSummary, isCreditMethod } from '../domain/entry-form.mjs';
+import { cents, type FinanceEntry, type FinanceState } from '../domain/finance-domain.mjs';
+import { saveLedgerEntry, stopSeries } from '../domain/finance-ledger.mjs';
 import { today } from '../../../shared/lib/date';
 import { errorMessage } from '../../../shared/lib/errors';
 import type { CatalogKind, EntryRequest, FinanceBridge } from '../bridge';

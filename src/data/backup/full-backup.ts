@@ -10,7 +10,7 @@ export interface FullBackup {
   notes: string[];
 }
 const loadFinance = () =>
-  import('../../../previews/controle-financeiro/finance-backup.mjs') as Promise<{
+  import('../../features/finance/domain/finance-backup.mjs') as Promise<{
     createBackup(state: unknown, exportedAt?: string): string;
     readBackup(raw: string, notes?: string[]): unknown;
   }>;

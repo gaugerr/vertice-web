@@ -10,7 +10,7 @@ import {
   keyOf,
   isLegacyCardRecord,
 } from './mapping.mjs';
-import { validateState } from '../../previews/controle-financeiro/finance-domain.mjs';
+import { validateState } from '../../src/features/finance/domain/finance-domain.mjs';
 import { applyShoppingToFinance } from './shopping-finance.mjs';
 export const OFFLINE_MS = 86400000;
 export class WorkspaceError extends Error {

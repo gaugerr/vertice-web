@@ -8,7 +8,7 @@ import {
   savingsMessage,
   summaryTotals,
   type FinanceRow,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
+} from '../domain/finance-domain.mjs';
 import type { FinanceCommands, FinanceSnapshot } from '../bridge';
 import { compactMoney, money, monthName, shortMonth } from './format';
 import { Panel } from './Panel';

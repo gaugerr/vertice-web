@@ -1,8 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  financeGroup,
-  planningViews,
-} from '../../../../previews/controle-financeiro/finance-navigation.mjs';
+import { financeGroup, planningViews } from '../domain/finance-navigation.mjs';
 import { Icon, Panel } from '../screens/Panel';
 import { monthName } from '../screens/format';
 

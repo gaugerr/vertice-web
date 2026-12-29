@@ -4,11 +4,8 @@ import { DemoTransport, DEMO_ACTORS } from '../../../shared/workspaces/demo.mjs'
 // @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
 import { WorkspaceFinanceStore } from '../../../shared/workspaces/core.mjs';
 import { openAccountWorkspace, type AccountWorkspace } from '../../access/workspace';
-import { saveLedgerEntry } from '../../../previews/controle-financeiro/finance-ledger.mjs';
-import {
-  saveBudget,
-  type FinanceState,
-} from '../../../previews/controle-financeiro/finance-domain.mjs';
+import { saveLedgerEntry } from './domain/finance-ledger.mjs';
+import { saveBudget, type FinanceState } from './domain/finance-domain.mjs';
 import { CHANGED_MESSAGE, FinanceController, TOAST_MS, type FinanceClient } from './controller';
 
 const month = '2026-12';

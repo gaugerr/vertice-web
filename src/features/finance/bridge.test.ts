@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { FinanceState } from '../../../previews/controle-financeiro/finance-domain.mjs';
+import type { FinanceState } from './domain/finance-domain.mjs';
 import { createFinanceBridge } from './bridge';
 
 const state = (revision: number) =>

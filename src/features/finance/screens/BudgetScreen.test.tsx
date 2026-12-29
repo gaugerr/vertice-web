@@ -5,11 +5,8 @@ import {
   emptyState,
   saveBudget,
   type FinanceState,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
-import {
-  saveLedgerEntry,
-  saveMonthlyLimit,
-} from '../../../../previews/controle-financeiro/finance-ledger.mjs';
+} from '../domain/finance-domain.mjs';
+import { saveLedgerEntry, saveMonthlyLimit } from '../domain/finance-ledger.mjs';
 import { BudgetScreen } from './BudgetScreen';
 import { OverviewScreen } from './OverviewScreen';
 

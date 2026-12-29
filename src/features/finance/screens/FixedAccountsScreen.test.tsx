@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { emptyState } from '../../../../previews/controle-financeiro/finance-domain.mjs';
+import { emptyState } from '../domain/finance-domain.mjs';
 import { FixedAccountsScreen } from './FixedAccountsScreen';
 import { MONTH, TODAY, account, fixedFixture } from './fixedFixture';
-import { saveFixed } from '../../../../previews/controle-financeiro/finance-domain.mjs';
+import { saveFixed } from '../domain/finance-domain.mjs';
 
 afterEach(cleanup);
 function setup(state = fixedFixture()) {

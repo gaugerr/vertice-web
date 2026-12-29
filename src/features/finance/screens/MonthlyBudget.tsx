@@ -1,4 +1,4 @@
-import type { overviewData } from '../../../../previews/controle-financeiro/finance-domain.mjs';
+import type { overviewData } from '../domain/finance-domain.mjs';
 import { money } from './format';
 import { GoTo } from './Panel';
 

@@ -1,5 +1,5 @@
 import { spentCents } from '../../src/domain/services/money.ts';
-import { MAX_AMOUNT } from '../../previews/controle-financeiro/finance-domain.mjs';
+import { MAX_AMOUNT } from '../../src/features/finance/domain/finance-domain.mjs';
 
 // "Mercado" é a 3ª categoria de despesa do catálogo inicial (id estável).
 export const MARKET_CATEGORY_ID = 'D03';

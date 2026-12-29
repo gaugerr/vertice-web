@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { fixedRows } from '../../../../previews/controle-financeiro/finance-domain.mjs';
+import { fixedRows } from '../domain/finance-domain.mjs';
 import type { FinanceCommands, FinanceSnapshot } from '../bridge';
 import { money, monthName } from './format';
 import { Icon, Panel } from './Panel';

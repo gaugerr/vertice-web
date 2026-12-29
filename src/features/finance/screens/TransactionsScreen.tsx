@@ -4,9 +4,9 @@ import {
   overviewData,
   summaryTotals,
   type FinanceRow,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
-import { deleteLedgerEntry } from '../../../../previews/controle-financeiro/finance-ledger.mjs';
-import { dayLabel } from '../../../../previews/controle-financeiro/presentation.mjs';
+} from '../domain/finance-domain.mjs';
+import { deleteLedgerEntry } from '../domain/finance-ledger.mjs';
+import { dayLabel } from '../domain/presentation.mjs';
 import { errorMessage } from '../../../shared/lib/errors';
 import type { FinanceBridge, FinanceCommands, TransactionFilters } from '../bridge';
 import { money, monthName } from './format';

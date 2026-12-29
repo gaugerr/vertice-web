@@ -6,7 +6,7 @@ import {
   saveContribution,
   saveGoal,
   type FinanceGoal,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
+} from '../domain/finance-domain.mjs';
 import { errorMessage } from '../../../shared/lib/errors';
 import { today } from '../../../shared/lib/date';
 import type { FinanceCommands, FinanceSnapshot } from '../bridge';

@@ -1,15 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import {
-  emptyState,
-  saveBudget,
-  saveFixed,
-  type FinanceState,
-} from '../../../../previews/controle-financeiro/finance-domain.mjs';
-import {
-  saveLedgerEntry,
-  saveMonthlyLimit,
-} from '../../../../previews/controle-financeiro/finance-ledger.mjs';
+import { emptyState, saveBudget, saveFixed, type FinanceState } from '../domain/finance-domain.mjs';
+import { saveLedgerEntry, saveMonthlyLimit } from '../domain/finance-ledger.mjs';
 import { OverviewScreen } from './OverviewScreen';
 
 afterEach(cleanup);
