@@ -10,6 +10,10 @@ export interface AccessState {
   message: string;
   busy: boolean;
   adminUid: string | null;
+  // O usuário saiu por vontade própria: a tela da conta é desmontada.
+  loggedOut?: boolean;
+  // "Sair" aguardando decisão sobre dados que só existem neste aparelho.
+  logoutPrompt?: { uid: string; kind: 'unsent' | 'copies' } | null;
 }
 interface Cache {
   account: Account;
@@ -25,6 +29,8 @@ let state: AccessState = {
   message: '',
   busy: false,
   adminUid: null,
+  loggedOut: false,
+  logoutPrompt: null,
 };
 const listeners = new Set<() => void>();
 let started = false;
@@ -35,6 +41,7 @@ let baseline = { wall: Date.now(), monotonic: performance.now() };
 let highWater = 0;
 let activeToken = '';
 let cleanup: (() => void) | null = null;
+let leaving = false;
 function emit(patch: Partial<AccessState>) {
   state = { ...state, ...patch };
   listeners.forEach((fn) => fn());
@@ -86,6 +93,7 @@ async function restoreCache() {
       account: { uid: lease.uid, email: lease.email },
       adminUid: state.adminUid === lease.uid ? lease.uid : null,
       lease,
+      loggedOut: false,
       phase: usableUntil(lease.expiresAt, Date.now(), highWater, floor()) ? 'active' : 'expired',
       message: '',
     });
@@ -177,6 +185,7 @@ async function performRefresh() {
       account,
       lease,
       phase: 'active',
+      loggedOut: false,
       message: '',
       adminUid: response.admin === true ? uid : null,
     });
@@ -220,6 +229,8 @@ export const accessController = {
     );
   },
   async refresh(force = false) {
+    // Durante o "Sair" a sessão ainda existe: revalidar agora reabriria a conta.
+    if (leaving) return;
     if (inFlight) return inFlight;
     if (!force && Date.now() - lastAttempt < 60000) return;
     lastAttempt = Date.now();
@@ -312,10 +323,45 @@ export const accessController = {
       document.removeEventListener('visibilitychange', foreground);
     };
   },
-  async logout() {
-    await waitForWrites();
-    invalidate('signedout');
-    await getClient().auth.signOut({ scope: 'local' });
+  // Único caminho do "Sair". Só ele apaga o cache local: expiração, revogação, troca de conta e
+  // saída automática passam por `invalidate`, que preserva os dados.
+  async logout(choice?: 'keep' | 'discard-copies') {
+    if (leaving) return;
+    leaving = true;
+    emit({ busy: true });
+    try {
+      await waitForWrites();
+      const uid = state.account?.uid;
+      // Se o módulo não carregar, sai mantendo o cache.
+      const cache =
+        uid && choice !== 'keep' ? await import('./logout-cache').catch(() => null) : null;
+      if (uid && cache) {
+        const kind = await cache.inspectAccountCache(uid).catch(() => null);
+        if (state.account?.uid !== uid) return;
+        if (kind === 'unsent' || (kind === 'copies' && choice !== 'discard-copies')) {
+          emit({ logoutPrompt: { uid, kind } });
+          return;
+        }
+      }
+      invalidate('signedout');
+      emit({ loggedOut: true, logoutPrompt: null });
+      // Falha ou bloqueio na limpeza não impede a saída.
+      if (uid && cache)
+        await cache.wipeAccountCache(uid, choice === 'discard-copies').catch(() => undefined);
+      const { error } = await getClient().auth.signOut({ scope: 'local' });
+      // Sem rede o Supabase mantém a sessão salva, e ela reabriria a conta ao reconectar.
+      if (error) {
+        const key = `sb-${new URL(accessConfig.url).hostname.split('.')[0]}-auth-token`;
+        storageRemove(key);
+        storageRemove(`${key}-code-verifier`);
+      }
+    } finally {
+      leaving = false;
+      emit({ busy: false });
+    }
+  },
+  cancelLogout() {
+    emit({ logoutPrompt: null });
   },
   stop() {
     cleanup?.();

@@ -37,6 +37,7 @@ Fluxo obrigatório: tela → `useRepository()` → `ShoppingRepository` (`src/do
 - Servidor é a fonte de licença e de sincronização; o cliente nunca é a única cópia de dados que o usuário não possa recuperar do espaço.
 - Dexie está na versão 5 (`lists`, `categories`, `items`, `migrations`). Mudança de schema: nova `this.version(n)` preservando dados. Nunca apagar ou recriar o banco, renomear tabelas ou limpar armazenamento para corrigir a interface.
 - Bancos locais: `vertice_web` (modo `legacy`), `vertice_web_<projeto>_<uid>` (conta, `src/access/account-repository.ts`) e o cache de espaços (`shared/workspaces`). Não misturar.
+- Só o "Sair" explícito (`accessController.logout`, `src/access/logout-cache.ts`) apaga o cache de espaços da conta, e apenas sem envio pendente; cópias de segurança só locais exigem escolha. Expiração, revogação, troca de conta e saída automática não apagam nada.
 - Cascatas de exclusão, cópia, finalização e restauração são transacionais, com validação de relações e proteção entre abas.
 - Nenhuma operação de compra ou financeiro pode depender de rede para concluir. Autorização offline vale até 7 dias (`src/access/lease.ts`), valor único também para o runtime de espaços.
 - Service worker só existe em produção. Atualização pede ação do usuário e não pode descartar rascunhos.

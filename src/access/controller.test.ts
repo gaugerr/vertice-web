@@ -1,4 +1,5 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import Dexie from 'dexie';
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
   onAuthStateChange: vi.fn(),
@@ -216,6 +217,60 @@ describe('access lifecycle', () => {
     expect(controller.snapshot().account?.uid).toBe('other');
     expect(controller.snapshot().adminUid).toBeNull();
     expect(controller.canExport(uid)).toBe(false);
+  });
+});
+
+describe('saída e cache local', () => {
+  const name = `vertice_space_app_test_${uid}_casa`;
+  async function seed(status?: string) {
+    // @ts-expect-error Módulo compartilhado em JavaScript, sem declaração de tipos.
+    const { workspaceDatabase } = await import('../../shared/workspaces/core.mjs');
+    const db = workspaceDatabase('app_test', uid, 'casa');
+    await db.workspaceRecords.put({ key: 'r', entity: 'finance_entries', body: {} });
+    if (status) await db.workspaceOutbox.put({ id: 'op', status, createdAt: 1 });
+    db.close();
+  }
+  const exists = async () => (await Dexie.getDatabaseNames()).includes(name);
+  afterEach(() => Dexie.delete(name));
+
+  it('com envio pendente pergunta antes; manter os dados sai sem apagar', async () => {
+    await seed('pending');
+    await start();
+    await controller.logout();
+    expect(controller.snapshot().logoutPrompt).toEqual({ uid, kind: 'unsent' });
+    expect(controller.snapshot().phase).toBe('active');
+    expect(mocks.signOut).not.toHaveBeenCalled();
+    controller.cancelLogout();
+    expect(controller.snapshot().logoutPrompt).toBeNull();
+    await controller.logout('keep');
+    expect(controller.snapshot()).toMatchObject({ phase: 'signedout', loggedOut: true });
+    expect(await exists()).toBe(true);
+  });
+
+  it('sincronizado apaga; sem rede remove também a sessão salva', async () => {
+    await seed();
+    await start();
+    localStorage.setItem('sb-test-auth-token', 'sessao');
+    mocks.signOut.mockResolvedValue({ error: new TypeError('offline') });
+    await controller.logout();
+    expect(await exists()).toBe(false);
+    expect(localStorage.getItem('sb-test-auth-token')).toBeNull();
+    expect(controller.snapshot().phase).toBe('signedout');
+  });
+
+  it.each(['SIGNED_OUT', 'revoked', 'expired'])('saída automática (%s) não apaga', async (how) => {
+    await seed();
+    await start();
+    if (how === 'SIGNED_OUT') callback('SIGNED_OUT', null);
+    else if (how === 'revoked') {
+      mocks.call.mockResolvedValue({ status: 'revoked' });
+      await controller.refresh(true);
+    } else {
+      vi.setSystemTime(Date.now() + 604800001);
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+    expect(controller.snapshot().loggedOut).toBe(false);
+    expect(await exists()).toBe(true);
   });
 });
 

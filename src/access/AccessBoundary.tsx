@@ -18,6 +18,7 @@ import { useAccess } from './use-access';
 import { accessController } from './controller';
 import type { Account } from './lease';
 import { AccessScreen } from './AccessScreen';
+import { LogoutPrompt } from './LogoutPrompt';
 import { waitForWrites } from '../data/database/writes';
 import { downloadBackup, encodeBackup } from '../data/backup/backup';
 import { DexieShoppingRepository } from '../data/repositories/dexie-shopping-repository';
@@ -27,11 +28,22 @@ import { Splash } from '../shared/ui/Splash';
 import { InviteLanding } from './InviteLanding';
 import { INVITE_TOKEN, autoAcceptPending } from './invite-preview';
 export function AccessBoundary({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <AccountGate>{children}</AccountGate>
+      <LogoutPrompt />
+    </>
+  );
+}
+function AccountGate({ children }: { children: ReactNode }) {
   const state = useAccess();
-  const [mounted, setMounted] = useState<Account | null>(null);
+  const [kept, setMounted] = useState<Account | null>(null);
+  // Saída explícita desmonta a conta: os dados não ficam na tela nem em consultas abertas.
+  const mounted = state.loggedOut ? null : kept;
   useEffect(() => {
-    if (!mounted && state.phase === 'active' && state.account) setMounted(state.account);
-  }, [mounted, state]);
+    if (state.loggedOut) setMounted(null);
+    else if (!kept && state.phase === 'active' && state.account) setMounted(state.account);
+  }, [kept, state]);
   // Convidado: sem licença própria, mas com Google válido, só entra em espaço compartilhado por convite.
   if (!mounted && workspaceConfig.enabled && state.phase === 'denied' && state.account)
     return (
