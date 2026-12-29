@@ -176,7 +176,7 @@ describe('restaurar', () => {
     setup({ state: null });
     const big = emptyState();
     big.revision = 1;
-    for (let i = 0; i < 600; i++) saveLedgerEntry(big, entry(`e${i}`, `Gasto ${i}`));
+    for (let i = 0; i < 1100; i++) saveLedgerEntry(big, entry(`e${i}`, `Gasto ${i}`));
     await choose(createBackup(big));
     expect(within(dialog()!).getByText(/grande demais/)).toBeTruthy();
   });
