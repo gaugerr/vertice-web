@@ -3,8 +3,8 @@
 - `pages/`, `screens/`, `components/`: telas React. `controller.ts`: estado único; `bridge.ts`: ligação com os espaços.
 - `domain/`: regras em `.mjs` com tipos `.d.mts`, sem React. Também usadas por `shared/workspaces`.
   Testes com `node:test`: `npm test` os roda depois do Vitest.
-- `styles/`: CSS isolado em `.finance-root` por `tools/scope-finance-css.mjs` (só arquivos desta
-  pasta; a ordem dos imports em `pages/FinanceApp.tsx` importa).
+- `styles/finance.css`: todo o CSS do Financeiro, isolado em `.finance-root` por `@scope`. Altere a regra
+  existente do seletor em vez de acrescentar outra no fim.
 
 `finance-store.mjs` (localStorage) e `migrateV1` não têm consumidor em produção, só testes.
 
