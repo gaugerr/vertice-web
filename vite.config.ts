@@ -1,8 +1,6 @@
 import { loadEnv } from 'vite';
 // @ts-expect-error Build validation is shared with the Node setup tooling.
 import { validateAccess } from './tools/validate-access.mjs';
-// @ts-expect-error Plugin de build em JavaScript, sem declaração de tipos.
-import { financeScopePlugin } from './tools/scope-finance-css.mjs';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -12,7 +10,6 @@ export default defineConfig(({ mode }) => {
   validateAccess({ ...loadEnv(mode, process.cwd(), 'VITE_'), ...process.env });
   return {
     plugins: [
-      financeScopePlugin(),
       react(),
       tailwindcss(),
       VitePWA({

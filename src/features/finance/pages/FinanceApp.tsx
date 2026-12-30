@@ -3,10 +3,7 @@ import { Navigate, NavLink, useNavigate, useParams, useSearchParams } from 'reac
 import { useWorkspaceClient } from '../../../app/repository-context';
 import { financeRoute, financeView, planningViews } from '../domain/finance-navigation.mjs';
 import { validMonth } from '../domain/finance-domain.mjs';
-import '../styles/styles.css';
-import '../styles/ui.css';
 import '../styles/finance.css';
-import '../styles/workspace.css';
 import { today } from '../../../shared/lib/date';
 import { AreaSwitch } from '../components/FinanceEntry';
 import { createFinanceBridge } from '../bridge';

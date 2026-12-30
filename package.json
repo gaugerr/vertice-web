@@ -15,7 +15,7 @@
     "typecheck": "tsc -b --pretty false",
     "typecheck:cakto": "tsc --noEmit --allowImportingTsExtensions --module NodeNext --moduleResolution NodeNext --target ES2022 --lib ES2022,DOM --skipLibCheck --strict supabase/functions/cakto-webhook/handler.ts supabase/functions/cakto-webhook/handler.test.ts",
     "test:cakto": "node --experimental-strip-types --test --test-isolation=none supabase/functions/cakto-webhook/handler.test.ts",
-    "test": "vitest run && node --test src/features/finance/domain/*.test.mjs src/features/finance/styles/*.test.mjs",
+    "test": "vitest run && node --test src/features/finance/domain/*.test.mjs",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:workspace": "playwright test -c playwright.workspace.config.ts"

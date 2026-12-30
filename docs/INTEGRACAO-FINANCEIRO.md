@@ -106,7 +106,7 @@ Feito (3a, `fe11e70`: `mountFinance`; 3b, este passo): HTML do Financeiro em `pr
 (a preview e o app principal usam os mesmos trechos); `src/features/finance/pages/FinanceApp.tsx` monta o
 Financeiro na rota `/financeiro` quando `VITE_WORKSPACES=1` (senão a rota segue com o guia de planilhas;
 o guia também está em `/planilhas`). O CSS da preview entra isolado em `.finance-root` por `@scope`
-(`tools/scope-finance-css.mjs`, plugin do Vite). `mountFinance` aceita `signal` para cancelar a montagem.
+(na época por um plugin do Vite; hoje escrito direto em `styles/finance.css`). `mountFinance` aceita `signal` para cancelar a montagem.
 Medido com a flag ligada: chunk inicial 219,7 KiB, JS total 276 KiB.
 Fase 4a (`9511b72`): troca de espaço e estado da sincronização no cabeçalho. Fase 4b (`80a16c0`): `/espaco`.
 Fase 4c: rotas `/financeiro/<tela>` (mesmos nomes da preview: `transactions`, `planning/budget`,
@@ -222,9 +222,9 @@ pelo mesmo `commit`. O seletor de mês e o botão "Novo ..." da barra são do sh
 - `finance-store.mjs` (store em `localStorage`) e `migrateV1` não têm consumidor em produção, mas os testes de
   `finance-domain.test.mjs` e `finance-improvements.test.mjs` dependem deles. Remover os dois junto com esses testes
   é uma decisão à parte.
-- Seletores `.area-finance`, `.area-settings` e `.area-shared` no CSS: `tools/scope-finance-css.mjs` os reescreve em
-  tempo de build, então não são código morto e a poda de CSS os preservou. O CSS segue com regras duplicadas entre
-  `ui.css`, `finance.css` e `styles.css`; unificá-las exige conferência visual e não foi feita.
+- CSS unificado em 29/12/2026: os quatro arquivos viraram `styles/finance.css`, com `@scope` escrito no próprio CSS, e
+  o plugin `scope-finance-css` saiu. Conferido por estilo computado (todas as telas e diálogos, 280 a 1700 px, com
+  hover e foco): nenhuma diferença.
 - Removido: o ouvinte de `storage` e o de `[data-close]`, os ícones sem uso de `ui.mjs`, a referência ao
   `#financial-dialog` no `CatalogDialog` e cerca de 800 linhas de CSS sem consumidor (regras cujos seletores citam
   classes ou ids que nenhum fonte usa mais). Verificação: o estilo computado de 25 telas e diálogos, em 280, 390 e
@@ -295,10 +295,7 @@ computado de 25 telas e diálogos usada na limpeza.
   de `finance-domain.test.mjs` e `finance-improvements.test.mjs` os exercitam. Manter até o titular confirmar que nenhum
   dado da preview antiga (`vertice-finance-preview-v2` no `localStorage`) precisa ser importado; depois, remover os dois
   com esses testes.
-- CSS: 721 regras, 118 seletores definidos mais de uma vez (102 entre arquivos), só 10 com declarações idênticas. São
-  sobreposições de redesenhos, não cópias: unificar muda a cascata e só é seguro com a comparação de estilo computado.
-- `scope-finance-css`: necessário enquanto o CSS estiver em arquivos globais; cai se o CSS passar a ser escrito já
-  com `@scope`.
+- CSS: unificado, e `scope-finance-css` removido (ver acima).
 - Partials: os três têm consumidor até o passo 2 acima.
 
 ## Pontos abertos
